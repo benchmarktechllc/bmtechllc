@@ -6,7 +6,7 @@ Ordered vertical slices. Each one ships to production on its own. `docs/RUNBOOK.
 
 ```bash
 python -m pip install -e '.[dev]'
-pytest                # unit tests; integration tests need DATABASE_URL (Postgres service in CI)
+pytest                # integration tests need TEST_DATABASE_URL (Postgres service in CI); skipped locally without it
 ruff check .
 mypy --strict src
 ```
@@ -43,6 +43,8 @@ mypy --strict src
 ---
 
 ## Slice 2a: Store and dedup matches
+
+**Status (2026-11-20):** code, migrations, unit + integration tests, CI Postgres service, poll workflow and RUNBOOK done; standard checks pass locally against Postgres 16. Live CLI check against a scratch database: seed poll stored 569 of 570 matches from 3,279 entries in ~4.5 s; the re-poll stored 0 new. **Not done:** Neon setup, the first (seed) production poll, and the 7-day budget check. Slice 1's live runs are still outstanding too.
 
 **Goal:** Every matched entry is stored once in Postgres, with dedup keys, between digests. The digest itself is unchanged from slice 1.
 

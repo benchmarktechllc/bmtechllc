@@ -6,12 +6,14 @@ on:
       - "projects/internal-tools/article-aggregator/**"
       - ".github/workflows/article-aggregator.yml"
       - ".github/workflows/article-aggregator-digest.yml"
+      - ".github/workflows/article-aggregator-poll.yml"
   push:
     branches: [main]
     paths:
       - "projects/internal-tools/article-aggregator/**"
       - ".github/workflows/article-aggregator.yml"
       - ".github/workflows/article-aggregator-digest.yml"
+      - ".github/workflows/article-aggregator-poll.yml"
 
 permissions:
   contents: read
@@ -20,6 +22,18 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: article_aggregator_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Integration tests read TEST_DATABASE_URL (never DATABASE_URL) and fail if it is unset in CI.
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/article_aggregator_test
     defaults:
       run:
         working-directory: projects/internal-tools/article-aggregator
