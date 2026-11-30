@@ -52,6 +52,11 @@ Local sales demo: five fictional contractor websites plus a showcase page, in on
 
 ## Gotchas
 - `AGENTS.md` is a symlink to this file. Keep the Next.js managed block below intact, or `next dev` will rewrite this file to restore it.
+- Next type-checks `tests/` during `npm run build`: until every module a test imports exists, the build (and so e2e) fails. At the test-first step, expect unit failures only.
+- The Turbopack rule in `next.config.ts` sends every `*.css` through the Tailwind loader, so CSS-module class names aren't scoped. Use plain CSS with `data-*` selectors.
+- `partialPrefetching: false` (DECISIONS.md §5): dynamic pages must await `params` outside any `<Suspense>`/`loading.tsx`, or `notFound()` can't set the 404 status.
+- Playwright reuses any server already on :3100 (`reuseExistingServer`). Never run a dev server there; use :3000.
+- Chromium logs "Failed to load resource" for blocked requests and 404 documents. Allow it in the console guard only for the specific URL involved.
 - (add as you hit them, with the # key)
 
 <!-- BEGIN:nextjs-agent-rules -->
