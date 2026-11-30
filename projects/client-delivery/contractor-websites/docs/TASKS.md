@@ -1,0 +1,76 @@
+# Tasks
+
+Every slice runs the loop in `CLAUDE.md`: architect plan → user approval → frontend-dev + backend-dev build → tester → reviewer → BLOCKING findings shown → commit after user go-ahead. A slice gets at most two test-fix cycles. "Test and typecheck commands pass" means `npm run typecheck`, `npm run lint`, `npm run build` and `npm run test:e2e` (Desktop Chrome + Pixel 7, against `next start`) all exit 0, with the SPEC §9 bar met.
+
+Precondition (setup, after approval of these docs): the app is scaffolded with `create-next-app`, and `README.md`, `CLAUDE.md`, the agent files, hooks and skills are in place.
+
+## Slice 0: Showcase and site shells
+Goal: The presenter opens `/` in a local production build, sees five themed demo cards and reaches all five site routes, each already in its own theme with the demo banner.
+Context: SPEC.md sections 2, 3.0, 6, 8, 9; follow the pattern in `src/app/layout.tsx` (scaffold root layout)
+Acceptance criteria:
+- `/` shows five cards in build order, each rendered in its site's `data-theme` with the brand name, type tag, style name, three features and an "Open demo" link.
+- `/vance`, `/halvorsen`, `/marrow`, `/brightframe` and `/cinderwell` each return 200 and render a placeholder home in their own theme (distinct fonts, accent, radius per SPEC §6).
+- `DemoBanner` ("Fictional company · BMTech demo · Back to showcase", plus Reset demo) renders on every route through the layouts, not page code; "Back to showcase" returns to `/`.
+- `themes.css` defines all 14 tokens for all five themes; `SimulatedBadge` and `SimulatedNotice` exist with a smoke test.
+- Playwright config, axe helper, label-assertion helper and the console-error guard are in place and reusable.
+- Tests cover all six routes returning 200, banner presence per route, card links, theme attribute per site, axe on each route, mobile viewport; test and typecheck commands pass
+Out of scope: any site features, sim API routes, imagery beyond one hero photo per card, agent or skill configuration changes.
+
+## Slice 1: Teodor Vance, Builder
+Goal: A visitor reads Teodor's story, filters his portfolio, downloads his portfolio PDF and books a consultation slot.
+Context: SPEC.md sections 3.1, 4, 5 (journey 1), 7.1, 7.2; follow the pattern in `src/app/vance/layout.tsx` and `src/components/shared/DemoBanner.tsx`
+Acceptance criteria:
+- Home shows the bio, career timeline, certifications, testimonials and three reference cards, all loaded from `src/data/vance/*.json`.
+- `FilterableGrid` filters projects by category with the count and an empty state; the filter state is reflected in the URL query.
+- "Download portfolio (PDF)" downloads `public/vance/portfolio.pdf`, produced by `npm run make:pdf` from a print route.
+- `/vance/book` shows `BookingCalendar` with slots from `GET /api/sim/availability`; booking a slot shows `SimulatedNotice`, then removes the slot after reload (localStorage), and Reset demo restores it.
+- `SimulatedBadge` is visible on the calendar.
+- Tests cover filter combinations and the empty state, the URL-synced filter, PDF download response, availability API (weekly hours, blackouts, determinism), booking → notice → slot hidden → reset, labels, axe, mobile layout; test and typecheck commands pass
+Out of scope: other sites' pages, the map, the estimator, chat; restyling shared tokens for other themes.
+
+## Slice 2: Halvorsen Pierce Construction
+Goal: A visitor experiences the cinematic homepage, filters NYC projects on a synced map and grid, reads a case study, and submits an RFP and a subcontractor registration.
+Context: SPEC.md sections 3.2, 4, 5 (journey 2), 7.1; follow the pattern in `src/components/shared/FilterableGrid.tsx` and `src/app/vance/page.tsx`
+Acceptance criteria:
+- The home hero plays its CSS zoom and staged reveal, and shows a static final state under `prefers-reduced-motion`.
+- `/halvorsen/projects` filters by sector, borough, year and value band; `ProjectMap` (react-leaflet, client-only) shows only the filtered pins, and clicking a pin highlights and scrolls to its card (and the reverse).
+- If tiles fail to load, the list fallback still shows all filtered projects with no console errors.
+- Two case-study pages render from data with outcome metrics and a gallery; unknown slugs return 404.
+- The RFP and subcontractor forms validate required fields, list attached file names, and end in `SimulatedNotice`.
+- Tests cover filter combinations ↔ pin count, pin ↔ card sync, tile-failure fallback (routes blocked), reduced motion, case-study 404, form validation and simulated submit, labels, axe, mobile; test and typecheck commands pass
+Out of scope: the booking calendar, the estimator, uploads with previews, changes to Slice 1 behavior beyond shared-component bug fixes.
+
+## Slice 3: Atelier Marrow Renovation
+Goal: A visitor compares before-and-after renovations, browses galleries, gets a renovation cost range and books a consultation with photos and the estimate attached.
+Context: SPEC.md sections 3.3, 4, 5 (journey 3), 7.1, 7.2; follow the pattern in `src/components/shared/BookingCalendar.tsx` and `src/app/api/sim/availability/route.ts`
+Acceptance criteria:
+- `BeforeAfterSlider` works by mouse drag, touch and keyboard (arrow keys, `role="slider"` with `aria-valuenow`) on three pairs.
+- `Gallery` switches between Kitchens, Bathrooms and Inspiration tabs and opens a lightbox (Esc closes it, arrows navigate).
+- `/marrow/estimate` returns a low–high range with line items from `POST /api/sim/estimate`, which updates as inputs change and is labeled illustrative.
+- "Book a consultation with this estimate" carries the estimate to `/marrow/consult`, where the calendar booking and the inquiry with up to five photo previews (type and size validated) end in `SimulatedNotice`.
+- Tests cover slider keyboard/drag/touch, gallery tabs and lightbox keys, estimator math (tiers, options, range), estimate handoff, upload validation and preview, simulated submit, labels, axe, mobile; test and typecheck commands pass
+Out of scope: the receptionist, lead scoring, the outbox; any server-side storage of photos.
+
+## Slice 4: BrightFrame Build
+Goal: A visitor chats with the AI receptionist in English or Spanish, submits an intelligent estimate request that is scored and routed, books an appointment and sees the resulting follow-ups.
+Context: SPEC.md sections 3.4, 4, 5 (journey 4), 7.2, 7.3; follow the pattern in `src/app/api/sim/estimate/route.ts` and `src/app/marrow/consult/page.tsx`
+Acceptance criteria:
+- `ChatWidget` is on every BrightFrame page; quick replies and free text resolve the eight intents in EN and ES; "book" opens `BookingCalendar` inline; the fallback offers a handoff.
+- The EN/ES toggle switches all site copy and the receptionist language, and persists across pages.
+- `/brightframe/estimate` steps through project → budget/timeline → location → uploads → contact with per-step validation and back navigation.
+- `POST /api/sim/lead-score` returns the score, tier and breakdown per SPEC §7.3; `LeadScoreCard` shows the breakdown and reason chips, and the Hot, Warm and Nurture paths each show their next step.
+- `/brightframe/outbox` lists the email and SMS messages generated by `POST /api/sim/followups` for the user's actions, labeled "nothing was sent".
+- Tests cover each intent in both languages, the language toggle persistence, step validation, scoring boundaries (39/40, 69/70) and the three tier paths, outbox contents per path, labels, axe, mobile; test and typecheck commands pass
+Out of scope: any LLM or external API, languages beyond EN/ES, multilingual on other sites.
+
+## Slice 5: Cinderwell Contracting
+Goal: A client logs into the demo portal, tracks progress, milestones and schedule, browses photos and documents, approves a change order and reviews invoices.
+Context: SPEC.md sections 3.5, 4, 5 (journey 5), 7.1, 7.2; follow the pattern in `src/app/api/sim/lead-score/route.ts` and `src/components/shared/ResetDemoButton.tsx`
+Acceptance criteria:
+- Without the `cw_demo` cookie, any `/cinderwell/portal/*` URL redirects to `/cinderwell/login`; "Fill demo login" then submit lands on the dashboard; wrong credentials show an error; logout clears the cookie.
+- The dashboard shows progress %, budget used, days remaining, a milestone tracker and an upcoming-events calendar from seed data.
+- Files shows dated site photos (lightbox) and documents with a working download of the sample PDF.
+- Approving or rejecting a change order (with a comment) updates its status, the budget figures and the notification bell's unread count, and the change persists across reloads until Reset demo.
+- Invoices show status and totals; "Pay" is disabled with a Simulated tooltip.
+- Tests cover the guard redirect for each portal route, login success and failure, logout, the approve and reject effects on budget and notifications, persistence and reset, invoice totals, labels, axe, mobile; test and typecheck commands pass
+Out of scope: multiple users or projects, real auth libraries, payments, email or push notifications.
