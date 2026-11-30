@@ -1,0 +1,21 @@
+# Claude Code compatibility layer. Source instructions remain in .claude/agents/.
+
+[agents.architect]
+description = "Plans one slice of the contractor showcase before any code or tests are written."
+config_file = "agents/architect.toml"
+
+[agents.backend-dev]
+description = "Builds the contractor showcase simulation layer and pure backend logic; never edits tests."
+config_file = "agents/backend-dev.toml"
+
+[agents.frontend-dev]
+description = "Builds UI for the contractor showcase; never edits tests."
+config_file = "agents/frontend-dev.toml"
+
+[agents.reviewer]
+description = "Independently reviews a finished slice from its diff against the specification and acceptance criteria."
+config_file = "agents/reviewer.toml"
+
+[agents.tester]
+description = "Writes and verifies tests for a slice; never fixes product code."
+config_file = "agents/tester.toml"
