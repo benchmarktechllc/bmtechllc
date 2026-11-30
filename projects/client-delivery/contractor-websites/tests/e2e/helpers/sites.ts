@@ -90,6 +90,15 @@ export const ROUTES: RouteInfo[] = [
   ...SITES.map((s) => ({ name: s.id, path: s.path, site: s })),
 ];
 
+/** Slice 1: extra Teodor Vance routes. */
+export const VANCE_ROUTES: RouteInfo[] = [
+  { name: "vance-book", path: "/vance/book", site: SITES[0] },
+  { name: "vance-print", path: "/vance/portfolio/print", site: SITES[0] },
+];
+
+/** Every page covered by the cross-cutting route, a11y and mobile specs. */
+export const PAGES: RouteInfo[] = [...ROUTES, ...VANCE_ROUTES];
+
 /** Lowercase, letters only: "Instrument Serif", "instrument-serif" -> "instrumentserif". */
 export function fontKey(s: string): string {
   return s.toLowerCase().replace(/[^a-z]/g, "");

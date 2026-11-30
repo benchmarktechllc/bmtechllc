@@ -59,14 +59,11 @@ test.describe("site themes", () => {
         expect(parseFloat(t["--radius"])).toBe(site.radiusPx);
       });
 
-      test("h1 uses the display font and the style-name paragraph the body font", async ({
+      test("h1 uses the display font and the first main paragraph the body font", async ({
         page,
       }) => {
         const h1 = await family(page, `[data-theme="${site.id}"] main h1`);
-        const body = await family(
-          page,
-          `[data-theme="${site.id}"] main p:text-is("${site.styleName}")`,
-        );
+        const body = await family(page, `[data-theme="${site.id}"] main p`);
         expect(h1).toContain(site.displayFont);
         expect(body).toContain(site.bodyFont);
         // barlow vs barlow condensed: the body must not be the display face.

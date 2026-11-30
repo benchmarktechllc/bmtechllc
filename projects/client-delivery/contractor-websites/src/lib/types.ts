@@ -9,6 +9,8 @@ export interface ImageRef {
   alt: string;
   /** Key into public/images/CREDITS.md */
   credit: string;
+  /** Description of the intended photo; becomes the alt once a real photo replaces a placeholder. */
+  photoBrief?: string;
 }
 
 export interface Project {
@@ -129,4 +131,49 @@ export interface ShowcaseCard {
   /** Exactly three feature highlights. */
   features: string[];
   hero?: ImageRef;
+}
+
+export interface TimelineEntry {
+  year: number;
+  title: string;
+  detail: string;
+}
+
+export interface Certification {
+  id: string;
+  name: string;
+  issuer: string;
+  year: number;
+}
+
+export interface Reference {
+  id: string;
+  name: string;
+  role: string;
+  relation: string;
+}
+
+export interface VanceProfile {
+  positioning: string;
+  portrait?: ImageRef;
+  bio: string[];
+  timeline: TimelineEntry[];
+  certifications: Certification[];
+}
+
+export interface Slot {
+  id: string;
+  date: string;
+  start: string;
+  end: string;
+}
+
+export interface AvailabilityResponse {
+  simulated: true;
+  site: SiteId;
+  timezone: string;
+  slotMinutes: number;
+  from: string;
+  days: number;
+  slots: Slot[];
 }

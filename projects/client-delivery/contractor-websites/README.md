@@ -14,6 +14,7 @@ npm install
 npx playwright install chromium
 npm run build && npm run start   # demo at http://localhost:3000
 npm run typecheck && npm run lint && npm run test && npm run e2e
+npm run build && npm run make:pdf   # regenerate public/vance/portfolio.pdf after vance content changes
 git config core.hooksPath .githooks   # once per clone, from the repo root
 ```
 

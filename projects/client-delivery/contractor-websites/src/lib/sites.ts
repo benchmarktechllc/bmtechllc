@@ -8,3 +8,7 @@ export const SITE_ORDER = [
   "brightframe",
   "cinderwell",
 ] as const satisfies readonly SiteId[];
+
+export function isSiteId(v: unknown): v is SiteId {
+  return typeof v === "string" && (SITE_ORDER as readonly string[]).includes(v);
+}

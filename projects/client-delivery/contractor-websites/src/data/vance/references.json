@@ -1,0 +1,20 @@
+[
+  {
+    "id": "r1",
+    "name": "Helen Brandvold",
+    "role": "Architect, Brandvold Studio (fictional)",
+    "relation": "Designed three projects that Teodor built"
+  },
+  {
+    "id": "r2",
+    "name": "Samir Castellanos",
+    "role": "Electrical contractor (fictional)",
+    "relation": "Subcontractor on the rowhouse and farmhouse projects"
+  },
+  {
+    "id": "r3",
+    "name": "Nora Lindqvist",
+    "role": "Homeowner",
+    "relation": "Client for the Lakeside Galley Kitchen"
+  }
+]

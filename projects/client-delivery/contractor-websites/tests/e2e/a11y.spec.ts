@@ -1,10 +1,10 @@
 import { test } from "./fixtures";
 import { expectNoSeriousA11yViolations } from "./helpers/axe";
 import { expectDemoBanner } from "./helpers/labels";
-import { ROUTES } from "./helpers/sites";
+import { PAGES } from "./helpers/sites";
 
 test.describe("accessibility (axe, serious/critical)", () => {
-  for (const route of ROUTES) {
+  for (const route of PAGES) {
     test(`${route.path} has no serious or critical violations`, async ({
       page,
     }) => {

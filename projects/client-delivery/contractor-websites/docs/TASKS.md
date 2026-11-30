@@ -16,7 +16,7 @@ Acceptance criteria:
 - Tests cover all six routes returning 200, banner presence per route, card links, theme attribute per site, axe on each route, mobile viewport; test and typecheck commands pass
 Out of scope: any site features, sim API routes, imagery beyond one hero photo per card, agent or skill configuration changes.
 
-## Slice 1: Teodor Vance, Builder
+## Slice 1: Teodor Vance, Builder (done 2026-11-30)
 Goal: A visitor reads Teodor's story, filters his portfolio, downloads his portfolio PDF and books a consultation slot.
 Context: SPEC.md sections 3.1, 4, 5 (journey 1), 7.1, 7.2; follow the pattern in `src/app/vance/layout.tsx` and `src/components/shared/DemoBanner.tsx`
 Acceptance criteria:

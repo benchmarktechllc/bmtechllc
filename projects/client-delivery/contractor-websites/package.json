@@ -11,6 +11,7 @@
     "screenshots": "playwright test --grep @screenshot --pass-with-no-tests",
     "test": "vitest run",
     "e2e": "playwright test --pass-with-no-tests",
+    "make:pdf": "node scripts/make-pdf.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

@@ -1,1 +1,30 @@
-[]
+[
+  {
+    "id": "t1",
+    "author": "Marguerite Alder",
+    "role": "Homeowner",
+    "quote": "I appreciated that Teodor told us what he would not do as clearly as what he would. The kitchen finished on the date he gave us in week one.",
+    "rating": 5
+  },
+  {
+    "id": "t2",
+    "author": "Joel Okafor",
+    "role": "Homeowner",
+    "quote": "Calm, tidy and easy to reach. He walked me through every decision on the addition and never hurried me.",
+    "rating": 5
+  },
+  {
+    "id": "t3",
+    "author": "Priya Raman",
+    "role": "Property owner",
+    "quote": "The rowhouse was a mess when we started. He sequenced the trades well and the site was swept every evening.",
+    "rating": 5
+  },
+  {
+    "id": "t4",
+    "author": "Dennis Hallworth",
+    "role": "Homeowner",
+    "quote": "The deck has been through two winters without a problem. I would hire him again for the courtyard.",
+    "rating": 4
+  }
+]

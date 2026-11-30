@@ -2,6 +2,27 @@
 
 Session handoff: next steps and open questions. Updated at wrap-up.
 
+## 2026-11-30: Slice 1 done
+
+Next: Slice 2 (Halvorsen Pierce), via `/new-slice 2`.
+
+Decisions made this slice: Vance filters on Category + Year; booking is slot-only (no name field); filter state uses `replaceState`; `make:pdf` script added and `public/vance/portfolio.pdf` is committed.
+
+Before any client use:
+- `public/images/vance/*.webp` are generated gradient placeholders (Unsplash/Pexels refused automated downloads: 401/403). Supply licensed photos by hand at the same paths and aspect ratios (projects 3:2 at 1200x800, portrait 4:5 at 640x800), set each `alt` from its `photoBrief` in `src/data/vance/*.json`, update `public/images/CREDITS.md`, then `npm run build && npm run make:pdf`.
+- `public/images/CREDITS.md` first line still says photos are Unsplash/Pexels; reword while placeholders remain.
+
+Carried over from the Slice 1 review (NITs, not fixed):
+- `BookingCalendar`: `aria-pressed` buttons for a single choice (a radiogroup fits better); no `hover:` state on slot/Confirm buttons; the error message could say what to do next.
+- A second tab can book a slot another tab already booked (add a `storage` event listener).
+- Portfolio Suspense fallback has no controls, so a filtered deep link flashes 9 cards then 3, with layout shift.
+- `nextDayISO` uses browser-local date; computing `from` in `av.timezone` would be tidier (no past slots possible today).
+- `print:hidden` sits mid-class-list in `ResetDemoButton`.
+- Test gaps: the Auckland timezone e2e test passes partly because Dec 10 falls in every window; axe doesn't scan the booked or empty-filter states; the PDF test doesn't check the PDF contains the brand/fictional label.
+- Slices 3–5 must render `SimulatedNotice` inside a `SimulatedNoticeRegion`, or it won't be announced.
+
+Slice 0 NITs resolved this slice: persistent live region, validate-at-load (vance only), skip link (vance), `translate="no"` on the brand, `:focus-visible` in `@layer base`. Remaining Slice 0 NITs below still stand.
+
 ## 2026-11-30: Slice 0 done
 
 Next: Slice 1 (Teodor Vance), via `/new-slice 1`.

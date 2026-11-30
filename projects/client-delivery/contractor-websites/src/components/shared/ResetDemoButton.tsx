@@ -26,7 +26,7 @@ export function ResetDemoButton({ scope }: { scope: SiteId | "all" }) {
       type="button"
       disabled={!mounted}
       onClick={reset}
-      className="border-border rounded-theme hover:bg-bg border px-3 py-1 text-sm transition-colors duration-(--motion-ms) disabled:opacity-60 motion-reduce:transition-none"
+      className="border-border rounded-theme hover:bg-bg border px-3 print:hidden py-1 text-sm transition-colors duration-(--motion-ms) disabled:opacity-60 motion-reduce:transition-none"
     >
       Reset demo
     </button>

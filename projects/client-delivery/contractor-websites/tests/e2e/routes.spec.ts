@@ -1,9 +1,9 @@
 import { test, expect } from "./fixtures";
 import { expectDemoBanner } from "./helpers/labels";
-import { ROUTES, SITES } from "./helpers/sites";
+import { PAGES, SITES } from "./helpers/sites";
 
 test.describe("routes", () => {
-  for (const route of ROUTES) {
+  for (const route of PAGES) {
     test(`${route.path} returns 200 and renders the demo banner`, async ({
       page,
     }) => {
@@ -12,17 +12,21 @@ test.describe("routes", () => {
       await expectDemoBanner(page);
     });
 
-    test(`${route.path}: first Tab focuses "Back to showcase"`, async ({
+    // Vance routes render the skip link before the banner, so it takes the first Tab.
+    const isVance = route.path.startsWith("/vance");
+    const firstStop = isVance ? "Skip to content" : "Back to showcase";
+    test(`${route.path}: first Tab focuses "${firstStop}"`, async ({
       page,
     }) => {
       await page.goto(route.path);
       await expectDemoBanner(page);
       await page.keyboard.press("Tab");
-      await expect(
-        page
-          .getByRole("region", { name: "Demo banner" })
-          .getByRole("link", { name: "Back to showcase" }),
-      ).toBeFocused();
+      const target = isVance
+        ? page.getByRole("link", { name: "Skip to content" })
+        : page
+            .getByRole("region", { name: "Demo banner" })
+            .getByRole("link", { name: "Back to showcase" });
+      await expect(target).toBeFocused();
     });
   }
 

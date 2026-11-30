@@ -1,1 +1,155 @@
-[]
+[
+  {
+    "id": "lakeside-galley-kitchen",
+    "site": "vance",
+    "title": "Lakeside Galley Kitchen",
+    "slug": "lakeside-galley-kitchen",
+    "category": "Kitchens",
+    "year": 2021,
+    "images": [
+      {
+        "src": "/images/vance/lakeside-galley-kitchen.webp",
+        "alt": "Placeholder image for Lakeside Galley Kitchen",
+        "credit": "vance/lakeside-galley-kitchen",
+        "photoBrief": "A narrow galley kitchen with oak cabinets, a white countertop and a window looking out over the lake"
+      }
+    ],
+    "summary": "I opened the wall to the dining room and rebuilt the galley around one long run of cabinets. The homeowners wanted more counter space without losing the view."
+  },
+  {
+    "id": "pantry-first-family-kitchen",
+    "site": "vance",
+    "title": "Pantry-First Family Kitchen",
+    "slug": "pantry-first-family-kitchen",
+    "category": "Kitchens",
+    "year": 2023,
+    "images": [
+      {
+        "src": "/images/vance/pantry-first-family-kitchen.webp",
+        "alt": "Placeholder image for Pantry-First Family Kitchen",
+        "credit": "vance/pantry-first-family-kitchen",
+        "photoBrief": "A bright family kitchen with a large island, tall pantry cabinets and wide plank flooring"
+      }
+    ],
+    "summary": "We started with a walk-in pantry and let the rest of the kitchen follow it. A six-person island now handles homework, baking and Sunday breakfast."
+  },
+  {
+    "id": "quiet-oak-kitchen",
+    "site": "vance",
+    "title": "Quiet Oak Kitchen",
+    "slug": "quiet-oak-kitchen",
+    "category": "Kitchens",
+    "year": 2025,
+    "images": [
+      {
+        "src": "/images/vance/quiet-oak-kitchen.webp",
+        "alt": "Placeholder image for Quiet Oak Kitchen",
+        "credit": "vance/quiet-oak-kitchen",
+        "photoBrief": "A calm kitchen with warm oak cabinetry, a stone backsplash and brass hardware"
+      }
+    ],
+    "summary": "A restrained palette of oak, stone and soft white. I spent most of the budget on the joinery and the drawers, which is where people feel a kitchen every day."
+  },
+  {
+    "id": "rear-mudroom-addition",
+    "site": "vance",
+    "title": "Rear Mudroom Addition",
+    "slug": "rear-mudroom-addition",
+    "category": "Additions",
+    "year": 2020,
+    "images": [
+      {
+        "src": "/images/vance/rear-mudroom-addition.webp",
+        "alt": "Placeholder image for Rear Mudroom Addition",
+        "credit": "vance/rear-mudroom-addition",
+        "photoBrief": "A new rear mudroom addition with built-in bench seating and coat hooks beside a glazed back door"
+      }
+    ],
+    "summary": "A compact addition off the back door with a bench, hooks and a floor that handles wet boots. It also moved the laundry out of the hallway."
+  },
+  {
+    "id": "second-storey-primary-suite",
+    "site": "vance",
+    "title": "Second-Storey Primary Suite",
+    "slug": "second-storey-primary-suite",
+    "category": "Additions",
+    "year": 2024,
+    "images": [
+      {
+        "src": "/images/vance/second-storey-primary-suite.webp",
+        "alt": "Placeholder image for Second-Storey Primary Suite",
+        "credit": "vance/second-storey-primary-suite",
+        "photoBrief": "A bedroom addition under a pitched roof with a large window and a built-in wardrobe wall"
+      }
+    ],
+    "summary": "I framed a primary suite over the existing garage. Matching the old roofline took the most care, so the addition reads as part of the original house."
+  },
+  {
+    "id": "rowhouse-gut-renovation",
+    "site": "vance",
+    "title": "Rowhouse Gut Renovation",
+    "slug": "rowhouse-gut-renovation",
+    "category": "Whole-home",
+    "year": 2019,
+    "images": [
+      {
+        "src": "/images/vance/rowhouse-gut-renovation.webp",
+        "alt": "Placeholder image for Rowhouse Gut Renovation",
+        "credit": "vance/rowhouse-gut-renovation",
+        "photoBrief": "The open main floor of a renovated rowhouse with exposed brick, new floors and a staircase"
+      }
+    ],
+    "summary": "A full strip-out of a narrow rowhouse: new wiring, plumbing and insulation behind the original brick. The plan stayed open so light reaches the middle of the house."
+  },
+  {
+    "id": "farmhouse-restoration",
+    "site": "vance",
+    "title": "Farmhouse Restoration",
+    "slug": "farmhouse-restoration",
+    "category": "Whole-home",
+    "year": 2022,
+    "images": [
+      {
+        "src": "/images/vance/farmhouse-restoration.webp",
+        "alt": "Placeholder image for Farmhouse Restoration",
+        "credit": "vance/farmhouse-restoration",
+        "photoBrief": "A restored farmhouse living room with refinished wood floors, exposed beams and a stone fireplace"
+      }
+    ],
+    "summary": "I kept the beams, the floors and the fireplace, and replaced everything behind the walls. The house now feels as it did, only warmer and drier."
+  },
+  {
+    "id": "cedar-deck-and-steps",
+    "site": "vance",
+    "title": "Cedar Deck and Steps",
+    "slug": "cedar-deck-and-steps",
+    "category": "Outdoor",
+    "year": 2022,
+    "images": [
+      {
+        "src": "/images/vance/cedar-deck-and-steps.webp",
+        "alt": "Placeholder image for Cedar Deck and Steps",
+        "credit": "vance/cedar-deck-and-steps",
+        "photoBrief": "A cedar deck with wide steps leading down to a lawn and a simple railing"
+      }
+    ],
+    "summary": "A cedar deck sized for a table of eight, with wide steps down to the garden. The railing is deliberately low so the yard stays in view."
+  },
+  {
+    "id": "stone-courtyard-patio",
+    "site": "vance",
+    "title": "Stone Courtyard Patio",
+    "slug": "stone-courtyard-patio",
+    "category": "Outdoor",
+    "year": 2024,
+    "images": [
+      {
+        "src": "/images/vance/stone-courtyard-patio.webp",
+        "alt": "Placeholder image for Stone Courtyard Patio",
+        "credit": "vance/stone-courtyard-patio",
+        "photoBrief": "A stone patio in a walled courtyard with planting beds and a built-in bench"
+      }
+    ],
+    "summary": "A dry-laid stone patio with drainage worked out before the first slab went down. Planting beds and a bench make it a place to sit, not just walk through."
+  }
+]

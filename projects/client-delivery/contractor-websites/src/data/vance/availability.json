@@ -1,6 +1,22 @@
 {
   "timezone": "America/New_York",
-  "weekly": [],
-  "slotMinutes": 30,
-  "blackoutDates": []
+  "weekly": [
+    {
+      "day": 2,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "day": 4,
+      "start": "09:00",
+      "end": "12:00"
+    },
+    {
+      "day": 6,
+      "start": "10:00",
+      "end": "12:00"
+    }
+  ],
+  "slotMinutes": 60,
+  "blackoutDates": ["2026-12-17", "2026-12-24", "2026-12-31", "2027-01-01"]
 }

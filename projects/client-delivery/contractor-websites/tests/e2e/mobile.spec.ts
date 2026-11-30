@@ -1,13 +1,13 @@
 import { test, expect } from "./fixtures";
 import { expectDemoBanner } from "./helpers/labels";
-import { ROUTES } from "./helpers/sites";
+import { PAGES } from "./helpers/sites";
 
 test.describe("mobile layout", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(testInfo.project.name !== "mobile", "mobile project only");
   });
 
-  for (const route of ROUTES) {
+  for (const route of PAGES) {
     test(`${route.path} has no horizontal overflow and a visible banner`, async ({
       page,
     }) => {
@@ -21,6 +21,41 @@ test.describe("mobile layout", () => {
       expect(overflow, "horizontal overflow in px").toBeLessThanOrEqual(0);
     });
   }
+
+  test("vance booking slot buttons are at least 44px tall", async ({
+    page,
+  }) => {
+    await page.clock.setFixedTime(new Date("2026-12-07T09:00:00"));
+    await page.goto("/vance/book");
+    const slots = page
+      .getByRole("region", { name: "Book a consultation" })
+      .getByRole("button", { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), .* at / });
+    await expect(slots.first()).toBeVisible();
+    const n = await slots.count();
+    expect(n).toBeGreaterThan(0);
+    for (let i = 0; i < n; i++) {
+      const box = await slots.nth(i).boundingBox();
+      expect(box, `slot ${i} box`).not.toBeNull();
+      expect(box!.height, `slot ${i} height`).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test("vance filter controls fit inside the viewport width", async ({
+    page,
+  }) => {
+    await page.goto("/vance");
+    const viewport = page.viewportSize()!;
+    for (const name of ["Category", "Year"]) {
+      const select = page.getByLabel(name, { exact: true });
+      await expect(select).toBeVisible();
+      const box = await select.boundingBox();
+      expect(box, `${name} box`).not.toBeNull();
+      expect(box!.x, `${name} left`).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, `${name} right`).toBeLessThanOrEqual(
+        viewport.width,
+      );
+    }
+  });
 
   test("showcase cards stack in one column", async ({ page }) => {
     await page.goto("/");

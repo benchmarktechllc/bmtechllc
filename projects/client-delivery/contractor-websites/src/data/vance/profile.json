@@ -1,0 +1,67 @@
+{
+  "positioning": "I build kitchens, additions and whole-home renovations, one project at a time, with the same person on site from the first day to the last.",
+  "portrait": {
+    "src": "/images/vance/portrait.webp",
+    "alt": "Placeholder image for Teodor Vance's portrait",
+    "credit": "vance/portrait",
+    "photoBrief": "Portrait of a builder in work clothes standing in a half-finished room, smiling at the camera"
+  },
+  "bio": [
+    "I started as a framing carpenter and spent my first decade learning how houses go together, and how they fail. That is why I still prefer to be on site every day rather than managing from a truck.",
+    "I take a small number of projects each year so that each one gets my attention. You will have one point of contact, a written schedule, and a clear price before work begins.",
+    "Outside work I restore old hand tools and coach a youth carpentry club on Saturday mornings."
+  ],
+  "timeline": [
+    {
+      "year": 2006,
+      "title": "Apprentice carpenter",
+      "detail": "Joined a small framing crew and learned the trade from the ground up."
+    },
+    {
+      "year": 2011,
+      "title": "Lead carpenter",
+      "detail": "Ran residential framing and finish crews on additions and renovations."
+    },
+    {
+      "year": 2016,
+      "title": "Started my own practice",
+      "detail": "Began taking direct commissions for kitchens and additions."
+    },
+    {
+      "year": 2019,
+      "title": "First whole-home renovation",
+      "detail": "Completed a full rowhouse renovation as general contractor."
+    },
+    {
+      "year": 2024,
+      "title": "Youth carpentry club",
+      "detail": "Began coaching a weekend carpentry club at the local community centre."
+    }
+  ],
+  "certifications": [
+    {
+      "id": "c1",
+      "name": "Licensed General Contractor",
+      "issuer": "State Contractor Board (fictional)",
+      "year": 2016
+    },
+    {
+      "id": "c2",
+      "name": "Safe Renovation Practices Certificate",
+      "issuer": "Home Safety Institute (fictional)",
+      "year": 2017
+    },
+    {
+      "id": "c3",
+      "name": "Accessible Home Design Certificate",
+      "issuer": "Builders Association (fictional)",
+      "year": 2021
+    },
+    {
+      "id": "c4",
+      "name": "Construction Site Safety Certificate",
+      "issuer": "Safety Training Council (fictional)",
+      "year": 2022
+    }
+  ]
+}
