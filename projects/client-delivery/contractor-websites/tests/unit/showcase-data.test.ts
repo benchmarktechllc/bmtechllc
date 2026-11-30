@@ -20,7 +20,7 @@ const EXPECTED = {
   halvorsen: {
     brand: "Halvorsen Pierce Construction",
     typeTag: "Company website",
-    styleName: "Corporate executive",
+    styleName: "Editorial corporate",
     features: [
       "Interactive NYC project map",
       "Filterable portfolio and case studies",

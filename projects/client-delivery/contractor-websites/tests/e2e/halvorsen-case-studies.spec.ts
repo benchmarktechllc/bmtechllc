@@ -52,13 +52,17 @@ test.describe("halvorsen case studies", () => {
         }
       });
 
-      test("shows a gallery of four images with alt text", async ({ page }) => {
-        const gallery = page.getByRole("list", { name: "Gallery" });
-        await expect(gallery.getByRole("img")).toHaveCount(4);
-        const alts = await gallery
-          .getByRole("img")
-          .evaluateAll((els) => els.map((e) => e.getAttribute("alt") ?? ""));
-        for (const alt of alts) expect(alt.trim()).not.toBe("");
+      test("has no gallery heading, list or gallery images", async ({
+        page,
+      }) => {
+        await expect(
+          page.getByRole("heading", { name: /gallery/i }),
+        ).toHaveCount(0);
+        await expect(page.getByRole("list", { name: /gallery/i })).toHaveCount(
+          0,
+        );
+        await expect(page.locator('img[src*="gallery"]')).toHaveCount(0);
+        await expect(page.locator('img[srcset*="gallery"]')).toHaveCount(0);
       });
 
       test("offers a call to action to the RFP form", async ({ page }) => {

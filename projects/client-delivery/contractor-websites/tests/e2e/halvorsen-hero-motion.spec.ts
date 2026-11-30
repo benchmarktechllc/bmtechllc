@@ -43,6 +43,13 @@ test.describe("halvorsen hero: motion allowed", () => {
     expect(media.durationMs).toBeGreaterThanOrEqual(8000);
   });
 
+  test("the scrim has no animation", async ({ page }) => {
+    await page.goto("/halvorsen");
+    const [scrim] = await readAnim(page, "[data-hero-scrim]");
+    expect(scrim, "scrim element").toBeDefined();
+    expect(scrim.name).toBe("none");
+  });
+
   test("the three headline lines reveal in order at 200, 450 and 700 ms", async ({
     page,
   }) => {

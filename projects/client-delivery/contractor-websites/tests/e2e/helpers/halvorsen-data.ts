@@ -41,7 +41,6 @@ export interface HalvorsenCaseStudy {
   challenge: string[];
   approach: string[];
   metrics: { value: string; label: string; detail?: string }[];
-  gallery: { src: string; alt: string }[];
 }
 
 export interface HalvorsenFormOptions {

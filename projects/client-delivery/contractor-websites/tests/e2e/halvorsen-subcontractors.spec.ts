@@ -165,10 +165,10 @@ test.describe("halvorsen subcontractors", () => {
     expect(mutations, "no non-GET requests").toEqual([]);
   });
 
-  test("text inputs use the dark color scheme", async ({ page }) => {
+  test("text inputs use the light color scheme", async ({ page }) => {
     const f = await open(page);
     for (const label of ["Company", "Email", "Crew size"]) {
-      await expect(field(f, label), label).toHaveCSS("color-scheme", "dark");
+      await expect(field(f, label), label).toHaveCSS("color-scheme", "light");
     }
   });
 

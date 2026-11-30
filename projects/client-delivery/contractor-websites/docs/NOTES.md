@@ -2,6 +2,22 @@
 
 Session handoff: next steps and open questions. Updated at wrap-up.
 
+## 2026-11-30: Slice 2b done
+
+Next: Slice 3 (Atelier Marrow), via `/new-slice 3`. Run the reviewer only if the user asks (skipped from 1b on).
+
+Verification (Turbopack production build): lint, typecheck, format:check clean; 343 unit tests pass; `npm run e2e` gave 553 passed, 0 failed, 29 skipped (the console-guard self-tests show a ✘ but count as passed). One test-fix cycle was used (mobile Scroll cue).
+
+What happened this slice:
+- Halvorsen restyled "Editorial corporate" after `designs/two.png` (ivory, Playfair Display / Hanken Grotesk, ink accent). The mobile hero height is `min-h-[calc(100svh-14.5rem)]`: 14.5rem is the current demo banner plus header height, so a taller banner or header would break the Scroll cue test again.
+- Scope grew at the user's request, folded into 2b: the hero and four project photos are user-supplied Unsplash images (Unsplash License; author "Unsplash contributor" because Unsplash blocks automated lookups); the project list is cut from 12 to 4 (Kestrel Point, Meridian Hall, Queensbridge, Astor Lane); the case-study galleries are removed entirely (component, `gallery` field, 8 images, credits). `taxonomy.json` is unchanged because it feeds the RFP and subcontractor forms.
+- `CLAUDE.md` gained a gotcha: replacing a photo at the same path keeps serving the old one until `.next/cache/images` is cleared.
+
+Before any client use:
+- The hero is a residential-style living room (user's choice), not an institutional interior as SPEC 3.2 describes; the hero is also upscaled about 20% from 1700x896, so it may look soft on large screens.
+- Not judged: hero text contrast over the new photo (the contrast gate is token-based and does not test the photo).
+- Marrow, BrightFrame and Cinderwell photos are still to come in their slices.
+
 ## 2026-11-30: Slice 1b done
 
 Next: restyle Halvorsen Pierce after `designs/two.png` (see "Pending" below), then Slice 3 (Atelier Marrow) via `/new-slice 3`. The user decided to skip the reviewer step from here on.

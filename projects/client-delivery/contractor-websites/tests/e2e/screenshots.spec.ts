@@ -45,7 +45,7 @@ for (const route of SLICE_2) {
         );
         await expect(
           page.locator(".leaflet-marker-icon[data-pin-id]"),
-        ).toHaveCount(2);
+        ).toHaveCount(1);
       }
       if (route.name === "halvorsen-rfp-errors") {
         const f = page.getByRole("form", { name: "Request for proposal" });

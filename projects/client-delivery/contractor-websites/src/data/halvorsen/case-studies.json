@@ -31,32 +31,6 @@
         "value": "2 weeks",
         "label": "ahead of schedule"
       }
-    ],
-    "gallery": [
-      {
-        "src": "/images/halvorsen/kestrel-point-medical-pavilion-gallery-1.webp",
-        "alt": "Placeholder image: Pavilion entry",
-        "credit": "halvorsen/kestrel-point-medical-pavilion-gallery-1",
-        "photoBrief": "A glass entry canopy over a landscaped drop-off court"
-      },
-      {
-        "src": "/images/halvorsen/kestrel-point-medical-pavilion-gallery-2.webp",
-        "alt": "Placeholder image: Surgical suite",
-        "credit": "halvorsen/kestrel-point-medical-pavilion-gallery-2",
-        "photoBrief": "A clean, bright operating room with ceiling-mounted equipment booms"
-      },
-      {
-        "src": "/images/halvorsen/kestrel-point-medical-pavilion-gallery-3.webp",
-        "alt": "Placeholder image: Atrium",
-        "credit": "halvorsen/kestrel-point-medical-pavilion-gallery-3",
-        "photoBrief": "A four-storey atrium with daylight and timber ceiling panels"
-      },
-      {
-        "src": "/images/halvorsen/kestrel-point-medical-pavilion-gallery-4.webp",
-        "alt": "Placeholder image: Rooftop plant",
-        "credit": "halvorsen/kestrel-point-medical-pavilion-gallery-4",
-        "photoBrief": "A tidy rooftop mechanical yard with screened equipment"
-      }
     ]
   },
   {
@@ -90,32 +64,6 @@
       {
         "value": "100%",
         "label": "tenant retention"
-      }
-    ],
-    "gallery": [
-      {
-        "src": "/images/halvorsen/meridian-hall-office-retrofit-gallery-1.webp",
-        "alt": "Placeholder image: Restored lobby",
-        "credit": "halvorsen/meridian-hall-office-retrofit-gallery-1",
-        "photoBrief": "A double-height lobby with restored limestone and new lighting"
-      },
-      {
-        "src": "/images/halvorsen/meridian-hall-office-retrofit-gallery-2.webp",
-        "alt": "Placeholder image: New curtain wall",
-        "credit": "halvorsen/meridian-hall-office-retrofit-gallery-2",
-        "photoBrief": "A crisp glass curtain wall meeting the original stone"
-      },
-      {
-        "src": "/images/halvorsen/meridian-hall-office-retrofit-gallery-3.webp",
-        "alt": "Placeholder image: Open floor",
-        "credit": "halvorsen/meridian-hall-office-retrofit-gallery-3",
-        "photoBrief": "A bright open-plan office floor with exposed ceilings"
-      },
-      {
-        "src": "/images/halvorsen/meridian-hall-office-retrofit-gallery-4.webp",
-        "alt": "Placeholder image: Prefab riser",
-        "credit": "halvorsen/meridian-hall-office-retrofit-gallery-4",
-        "photoBrief": "A prefabricated mechanical riser being craned into place"
       }
     ]
   }

@@ -27,10 +27,10 @@ export const SITES: SiteInfo[] = [
     id: "halvorsen",
     path: "/halvorsen",
     brand: "Halvorsen Pierce Construction",
-    styleName: "Corporate executive",
+    styleName: "Editorial corporate",
     radiusPx: 0,
-    displayFont: "archivo",
-    bodyFont: "ibmplexsans",
+    displayFont: "playfairdisplay",
+    bodyFont: "hankengrotesk",
   },
   {
     id: "marrow",

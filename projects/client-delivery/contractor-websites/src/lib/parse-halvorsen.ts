@@ -81,9 +81,6 @@ export function parseCaseStudies(
         }
         return metric;
       }),
-      gallery: arr(o.gallery, `${at}.gallery`).map((g, j) =>
-        parseImage(g, `${at}.gallery[${j}]`),
-      ),
     };
   });
 }
@@ -109,10 +106,19 @@ export function parseHome(raw: unknown, projects: Project[]): HalvorsenHome {
     if (!ids.has(id))
       throw new Error(`featuredProjectIds: unknown project "${id}"`);
   }
+  const headline = strList(hero.headline, "hero.headline");
+  if (headline.length !== 3) {
+    throw new Error("hero.headline must be exactly 3 lines");
+  }
+  headline.forEach((line, i) => {
+    if (line.length > 14) {
+      throw new Error(`hero.headline[${i}] must be at most 14 characters`);
+    }
+  });
   return {
     hero: {
       eyebrow: str(hero.eyebrow, "hero.eyebrow"),
-      headline: strList(hero.headline, "hero.headline"),
+      headline,
       subhead: str(hero.subhead, "hero.subhead"),
       image: parseImage(hero.image, "hero.image"),
     },

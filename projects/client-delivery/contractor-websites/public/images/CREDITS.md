@@ -1,6 +1,6 @@
 # Image credits
 
-Vance photos come from Wikimedia Commons (author and licence verified from the Commons file metadata). The Halvorsen images are still generated placeholders. Each Vance file is a centre crop, resized and converted to WebP, so it is an adapted copy; CC BY and CC BY-SA licences require the credit and licence links below, and CC BY-SA also requires that adapted copies stay under the same licence.
+Vance photos come from Wikimedia Commons (author and licence verified from the Commons file metadata). The Halvorsen hero and project photos come from Unsplash. Each Vance file is a centre crop, resized and converted to WebP, so it is an adapted copy; CC BY and CC BY-SA licences require the credit and licence links below, and CC BY-SA also requires that adapted copies stay under the same licence.
 
 - vance/portrait: "Carpenter measuring a piece of wood in his workshop" by Shixart1985, CC BY 2.0 (https://creativecommons.org/licenses/by/2.0/), https://commons.wikimedia.org/wiki/File:Carpenter_measuring_a_piece_of_wood_in_his_workshop.jpg
 - vance/lakeside-galley-kitchen: "Kitchen-" by Caustin021, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), https://commons.wikimedia.org/wiki/File:Kitchen-.jpg
@@ -13,26 +13,10 @@ Vance photos come from Wikimedia Commons (author and licence verified from the C
 - vance/cedar-deck-and-steps: "Backyard deck" by en:User:JDoorjam, CC BY 2.5 (https://creativecommons.org/licenses/by/2.5/), https://commons.wikimedia.org/wiki/File:Backyard_deck.JPG
 - vance/stone-courtyard-patio: "Back-garden" by Fluteflute, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), https://commons.wikimedia.org/wiki/File:Back-garden.JPG
 
-The Halvorsen images below are generated placeholders (navy skylines with brass windows in the Halvorsen theme colours). They have no third-party source and must be replaced with licensed photos before any client use.
+The Halvorsen hero and the four project photos are Unsplash photos, adapted (cropped, resized and converted to WebP) under the Unsplash License, which needs no attribution but is credited below.
 
-- halvorsen/hero: generated placeholder (BMTech), no licence needed
-- halvorsen/kestrel-point-medical-pavilion: generated placeholder (BMTech), no licence needed
-- halvorsen/meridian-hall-office-retrofit: generated placeholder (BMTech), no licence needed
-- halvorsen/queensbridge-research-center: generated placeholder (BMTech), no licence needed
-- halvorsen/greenpoint-health-annex: generated placeholder (BMTech), no licence needed
-- halvorsen/astor-lane-academy: generated placeholder (BMTech), no licence needed
-- halvorsen/flatbush-charter-campus: generated placeholder (BMTech), no licence needed
-- halvorsen/jamaica-trades-institute: generated placeholder (BMTech), no licence needed
-- halvorsen/harlem-terrace-residences: generated placeholder (BMTech), no licence needed
-- halvorsen/red-hook-logistics-loft: generated placeholder (BMTech), no licence needed
-- halvorsen/bronx-river-community-clinic: generated placeholder (BMTech), no licence needed
-- halvorsen/mott-haven-family-housing: generated placeholder (BMTech), no licence needed
-- halvorsen/st-george-waterfront-pavilion: generated placeholder (BMTech), no licence needed
-- halvorsen/kestrel-point-medical-pavilion-gallery-1: generated placeholder (BMTech), no licence needed
-- halvorsen/kestrel-point-medical-pavilion-gallery-2: generated placeholder (BMTech), no licence needed
-- halvorsen/kestrel-point-medical-pavilion-gallery-3: generated placeholder (BMTech), no licence needed
-- halvorsen/kestrel-point-medical-pavilion-gallery-4: generated placeholder (BMTech), no licence needed
-- halvorsen/meridian-hall-office-retrofit-gallery-1: generated placeholder (BMTech), no licence needed
-- halvorsen/meridian-hall-office-retrofit-gallery-2: generated placeholder (BMTech), no licence needed
-- halvorsen/meridian-hall-office-retrofit-gallery-3: generated placeholder (BMTech), no licence needed
-- halvorsen/meridian-hall-office-retrofit-gallery-4: generated placeholder (BMTech), no licence needed
+- halvorsen/hero: Unsplash contributor (name unavailable, Unsplash blocks automated lookups), https://unsplash.com/photos/white-and-brown-living-room-set-9M66C_w_ToM, Unsplash License (https://unsplash.com/license). Adapted copy: top crop to 16:9, resized to 1920x1080 and converted to WebP.
+- halvorsen/kestrel-point-medical-pavilion: Unsplash contributor (name unavailable, Unsplash blocks automated lookups), https://unsplash.com/photos/modern-hospital-building-with-trees-in-foreground-aYvI1HC7wM0, Unsplash License (https://unsplash.com/license). Adapted copy: centre crop to 3:2, resized to 1200x800 and converted to WebP.
+- halvorsen/meridian-hall-office-retrofit: Unsplash contributor (name unavailable, Unsplash blocks automated lookups), https://unsplash.com/photos/office-workspace-with-white-desks-PG8NyM_Mcts, Unsplash License (https://unsplash.com/license). Adapted copy: centre crop to 3:2, resized to 1200x800 and converted to WebP.
+- halvorsen/queensbridge-research-center: Unsplash contributor (name unavailable, Unsplash blocks automated lookups), https://unsplash.com/photos/modern-building-with-curved-white-balconies-zryLj0aH3nU, Unsplash License (https://unsplash.com/license). Adapted copy: centre crop to 3:2, resized to 1200x800 and converted to WebP.
+- halvorsen/astor-lane-academy: Unsplash contributor (name unavailable, Unsplash blocks automated lookups), https://unsplash.com/photos/white-and-pink-concrete-house-c57r_Msoqcc, Unsplash License (https://unsplash.com/license). Adapted copy: centre crop to 3:2, resized to 1200x800 and converted to WebP.

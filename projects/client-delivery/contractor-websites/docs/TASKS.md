@@ -35,7 +35,7 @@ Acceptance criteria:
 - The home hero plays its CSS zoom and staged reveal, and shows a static final state under `prefers-reduced-motion`.
 - `/halvorsen/projects` filters by sector, borough, year and value band; `ProjectMap` (react-leaflet, client-only) shows only the filtered pins, and clicking a pin highlights and scrolls to its card (and the reverse).
 - If tiles fail to load, the list fallback still shows all filtered projects with no console errors.
-- Two case-study pages render from data with outcome metrics and a gallery; unknown slugs return 404.
+- Two case-study pages render from data with outcome metrics (the gallery was removed in Slice 2b); unknown slugs return 404.
 - The RFP and subcontractor forms validate required fields, list attached file names, and end in `SimulatedNotice`.
 - Tests cover filter combinations ↔ pin count, pin ↔ card sync, tile-failure fallback (routes blocked), reduced motion, case-study 404, form validation and simulated submit, labels, axe, mobile; test and typecheck commands pass
 Out of scope: the booking calendar, the estimator, uploads with previews, changes to Slice 1 behavior beyond shared-component bug fixes.
@@ -54,6 +54,22 @@ Acceptance criteria:
 - The showcase card shows the new Vance style name ("Bold craftsman") and previews the new accent and display font.
 - All Slice 1 tests still pass (filtering, URL sync, PDF download, booking, labels); axe and mobile pass on /vance, /vance/book, /vance/portfolio/print; test and typecheck commands pass
 Out of scope: other sites' pages, tokens or images (Halvorsen keeps its placeholders), shared component changes, new features or routes, new dependencies, the Slice 1 NIT backlog.
+
+## Slice 2b: Halvorsen Pierce restyle (done 2026-11-30)
+Goal: The Halvorsen site looks editorial corporate (after designs/two.png: ivory ground, serif headline over a full-bleed photo, ink square buttons) with every Slice 2 behavior unchanged.
+Context: SPEC.md 3.2, 6, 8, 9; DECISIONS.md §2 (Halvorsen restyle); designs/two.png; follow the pattern in src/app/vance/ (Slice 1b) and src/app/halvorsen/_components/Hero.tsx
+Acceptance criteria:
+- halvorsen.css defines the 14 tokens (bg #f5f2ec, surface #ebe6dc, fg #1c1a17, muted #5c5850, border #d4ccbe, accent #24221e, accent-fg #f5f2ec, danger #a3301e, success #2f6b45, radius 0, shadow none, motion 160ms), `color-scheme: light`; all theme-contrast gates pass, bg is lighter than Marrow's.
+- Display font Playfair Display, body Hanken Grotesk via src/styles/fonts/halvorsen.ts; no other site uses either.
+- Hero: aria-hidden scrim outside the zoom layer keeps text contrast over any photo; letter-spaced uppercase eyebrow; h1 (brand sr-only) with three lines of at most 14 characters ("Built for" / "the city's" / "institutions."); "View projects" (accent fill) and "Request a proposal" (outlined) buttons; a Scroll cue (link to #numbers, at least 44x44); zoom, staged reveal and reduced-motion static state unchanged.
+- Header: tracked uppercase wordmark, quiet nav, "RFP" as an accent-filled button; at 412px every link is inside the viewport, at least 44px tall, no horizontal scroll.
+- Stats band (id="numbers", serif tabular numerals), CTA band (full-width accent, no text-muted inside) and footer use tokens only; inner pages (projects, map, case studies, forms) read correctly on the light ground.
+- Hero photo is the user-supplied Unsplash interior (docs/DECISIONS.md §2), converted to WebP at the same path (1920x1080, top-weighted 16:9 crop), listed in CREDITS.md with source page and licence; hero alt describes the photo and never says "placeholder".
+- Halvorsen shows 4 projects, not 12: Kestrel Point Medical Pavilion, Meridian Hall Office Retrofit, Queensbridge Research Center, Astor Lane Academy. The other 8 are removed from projects.json, with their images, CREDITS.md lines and any copy or counts that mention them (e.g. "Twelve recent projects"). The two case studies (Kestrel Point, Meridian Hall) stay, without galleries (see the last criterion). Filters, map pins, grid and list fallback stay in sync on 4 projects; taxonomy.json stays unchanged because it also feeds the RFP and subcontractor forms (the projects filter lists only options the 4 projects use, derived from the data); every filter-state test is rewritten to the 4-project data. The 4 project photos (1200x800) are user-supplied Unsplash photos listed in CREDITS.md; the case-study gallery images stay placeholders.
+- Showcase card style name is "Editorial corporate".
+- All Slice 2 tests pass unedited except theme/font/copy assertions; axe and mobile pass; test and typecheck commands pass
+- Case studies have no gallery: the gallery section, `CaseStudyGallery` component, `gallery` field (type, parser, JSON, test helper), the 8 gallery images and their CREDITS.md lines are all removed; case-study pages otherwise unchanged (challenge, approach, metrics, hero photo if any, 404 for unknown slugs).
+Out of scope: other sites, shared components, new dependencies or routes.
 
 ## Slice 3: Atelier Marrow Renovation
 Goal: A visitor compares before-and-after renovations, browses galleries, gets a renovation cost range and books a consultation with photos and the estimate attached.

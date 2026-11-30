@@ -5,7 +5,7 @@ import { getShowcaseCard } from "@/data/showcase";
 export function SiteFooter() {
   const { brand } = getShowcaseCard("halvorsen");
   return (
-    <footer className="border-border mt-20 border-t">
+    <footer className="border-border bg-surface mt-20 border-t">
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-start justify-between gap-6 px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex max-w-prose flex-col gap-2">
           <p translate="no" className="font-heading text-xl font-bold">

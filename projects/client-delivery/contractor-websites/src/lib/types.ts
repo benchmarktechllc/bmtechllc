@@ -249,7 +249,6 @@ export interface CaseStudy {
   challenge: string[];
   approach: string[];
   metrics: CaseStudyMetric[];
-  gallery: ImageRef[];
 }
 
 export interface HalvorsenFormOptions {

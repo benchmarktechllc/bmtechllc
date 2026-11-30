@@ -1,17 +1,13 @@
 {
   "hero": {
-    "eyebrow": "Construction management and general contracting",
-    "headline": [
-      "We build the city's",
-      "hospitals, schools",
-      "and workplaces."
-    ],
-    "subhead": "Preconstruction, construction management and design-build for institutional and commercial owners across the five boroughs.",
+    "eyebrow": "Construction management · New York City",
+    "headline": ["Built for", "the city's", "institutions."],
+    "subhead": "Preconstruction, construction management and design-build for the hospitals, schools and workplaces of all five boroughs.",
     "image": {
       "src": "/images/halvorsen/hero.webp",
-      "alt": "Placeholder image for the Halvorsen Pierce hero",
+      "alt": "White and brown living-room-style interior with a sofa.",
       "credit": "halvorsen/hero",
-      "photoBrief": "A large urban construction site at dusk with a tower crane and a steel frame rising against the Manhattan skyline"
+      "photoBrief": "A bright, daylit interior in white and brown tones with a sofa, like a living room"
     }
   },
   "stats": [

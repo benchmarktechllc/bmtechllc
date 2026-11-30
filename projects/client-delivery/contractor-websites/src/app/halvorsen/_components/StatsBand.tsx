@@ -3,6 +3,7 @@ import { home } from "@/data/halvorsen";
 export function StatsBand() {
   return (
     <section
+      id="numbers"
       aria-label="Halvorsen Pierce in numbers"
       className="border-border border-y"
     >
@@ -12,7 +13,7 @@ export function StatsBand() {
             key={s.label}
             className="border-border flex flex-col gap-1 border-l px-4 py-6 first:border-l-0 sm:px-6 lg:px-8"
           >
-            <span className="font-heading text-4xl font-extrabold sm:text-5xl">
+            <span className="font-heading text-4xl font-medium tabular-nums sm:text-5xl">
               {s.value}
             </span>
             <span className="text-muted">{s.label}</span>

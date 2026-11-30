@@ -35,11 +35,11 @@ Tone: first person, direct, confident. Imagery: bold, framed real project photos
 - **Home** (`/vance`): hero (eyebrow, two-line headline, one-line positioning, Book + Download CTAs, three stats) · bio with portrait · career timeline · filterable project portfolio · certifications · testimonials and references ("contact details on request") · "Download portfolio (PDF)" · booking CTA band.
 - **Book** (`/vance/book`): consultation booking calendar.
 
-### 3.2 Halvorsen Pierce Construction (corporate executive)
-Tone: institutional, quantified ("2.4M sq ft delivered"). Imagery: wide architectural exteriors and steel.
+### 3.2 Halvorsen Pierce Construction (editorial corporate)
+Tone: institutional, quantified ("2.4M sq ft delivered"). Look (restyled in Slice 2b after `designs/two.png`): light ivory ground, large serif headline over a full-bleed photo, ink square buttons. Imagery: bright, daylit institutional interiors and architecture.
 - **Home**: cinematic hero (a full-bleed photo with a slow CSS zoom and staged headline reveal) · stats band · services · featured projects · client testimonials · CTAs to RFP and subcontractor registration.
 - **Projects**: filterable portfolio (sector, borough, year, value band) with an **interactive NYC map**. Map pins and grid cards stay in sync with the active filters, and a list fallback shows if tiles fail.
-- **Case study** ×2: challenge, approach, outcome metrics, gallery.
+- **Case study** ×2: challenge, approach, outcome metrics (no photo gallery; removed in Slice 2b by user request).
 - **RFP**: multi-section form; file names listed, not uploaded.
 - **Subcontractors**: registration form (trade, licenses, insurance, union status, capacity).
 
@@ -96,8 +96,8 @@ Accepted simplifications:
 | Theme | Display / body font | Accent | Radius | Feel |
 |---|---|---|---|---|
 | vance | Oswald / Public Sans | hazard yellow on warm black | 0 | full-bleed yellow bands, hazard-stripe dividers, yellow hard-offset shadows, roomy spacing |
-| halvorsen | Archivo / IBM Plex Sans | brass on navy | 0 | dense, dark hero |
-| marrow | Cormorant Garamond / Jost | bronze on warm stone | 0 | very generous spacing |
+| halvorsen | Playfair Display / Hanken Grotesk | ink on ivory | 0 | hairline rules, square ink buttons, denser corporate spacing |
+| marrow | Cormorant Garamond / Jost | bronze on warm stone | 0 | very generous spacing; keeps the darker greige ground and bronze fills, never ivory or ink square buttons (reserved for Halvorsen) |
 | brightframe | Space Grotesk / Inter | electric violet + cyan | 16px | soft cards, gradients |
 | cinderwell | Barlow Condensed / Barlow | safety orange on charcoal | 4px | dense, heavy borders, caps; accent used sparingly (no full-bleed accent bands, no hazard stripes) |
 

@@ -1,19 +1,19 @@
 /* Theme tokens for halvorsen (docs/SPEC.md section 6). Use accent only as a fill behind accent-fg. */
 [data-theme="halvorsen"] {
-  --bg: #0f1b2d;
-  --surface: #16263d;
-  --fg: #eef1f6;
-  --muted: #a9b4c6;
-  --border: #2c405d;
-  --accent: #c8a15a;
-  --accent-fg: #0f1b2d;
-  --danger: #ff8a80;
-  --success: #7fd1a0;
-  --font-display: var(--font-halvorsen-display), sans-serif;
+  --bg: #f5f2ec;
+  --surface: #ebe6dc;
+  --fg: #1c1a17;
+  --muted: #5c5850;
+  --border: #d4ccbe;
+  --accent: #24221e;
+  --accent-fg: #f5f2ec;
+  --danger: #a3301e;
+  --success: #2f6b45;
+  --font-display: var(--font-halvorsen-display), serif;
   --font-body: var(--font-halvorsen-body), sans-serif;
   --radius: 0;
   --shadow: none;
-  --motion-ms: 140ms;
-  /* Native controls (inputs, date pickers, scrollbars) match the dark surfaces. */
-  color-scheme: dark;
+  --motion-ms: 160ms;
+  /* Native controls (inputs, date pickers, scrollbars) match the light surfaces. */
+  color-scheme: light;
 }

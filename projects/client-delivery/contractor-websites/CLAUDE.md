@@ -57,6 +57,7 @@ Local sales demo: five fictional contractor websites plus a showcase page, in on
 - `partialPrefetching: false` (DECISIONS.md §5): dynamic pages must await `params` outside any `<Suspense>`/`loading.tsx`, or `notFound()` can't set the 404 status.
 - Playwright reuses any server already on :3100 (`reuseExistingServer`). Never run a dev server there; use :3000.
 - Chromium logs "Failed to load resource" for blocked requests and 404 documents. Allow it in the console guard only for the specific URL involved.
+- Replacing a photo at the same path in `public/images/` keeps serving the old one: `/_next/image` URLs carry no version and Next caches the resized copy in `.next/cache/images` across builds (browsers add 4 h). After swapping images, run `rm -rf .next/cache/images`, then hard-refresh. Check with `X-Nextjs-Cache: MISS` on the image URL.
 - (add as you hit them, with the # key)
 
 <!-- BEGIN:nextjs-agent-rules -->

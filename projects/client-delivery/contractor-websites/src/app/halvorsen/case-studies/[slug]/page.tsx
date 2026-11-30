@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { caseStudySlugs, getCaseStudy, projects } from "@/data/halvorsen";
 import { getShowcaseCard } from "@/data/showcase";
-import { CaseStudyGallery } from "../../_components/CaseStudyGallery";
 
 export function generateStaticParams() {
   return caseStudySlugs().map((slug) => ({ slug }));
@@ -103,15 +102,6 @@ export default async function Page({
           </div>
         </section>
       </div>
-
-      <section aria-labelledby="gallery-heading">
-        <h2 id="gallery-heading" className="font-heading text-3xl font-bold">
-          Gallery
-        </h2>
-        <div className="mt-6">
-          <CaseStudyGallery images={study.gallery} />
-        </div>
-      </section>
 
       <section
         aria-labelledby="case-cta-heading"

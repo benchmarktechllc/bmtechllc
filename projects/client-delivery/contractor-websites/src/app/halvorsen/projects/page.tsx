@@ -16,8 +16,8 @@ export default function Page() {
         Projects
       </h1>
       <p className="text-muted mt-3 max-w-prose">
-        Twelve recent projects across the five boroughs. Filter the list and the
-        map follows; select a pin to find its card.
+        Recent healthcare, office, research and education projects. Filter the
+        list and the map follows; select a pin to find its card.
       </p>
       <ProjectsExplorer />
     </main>

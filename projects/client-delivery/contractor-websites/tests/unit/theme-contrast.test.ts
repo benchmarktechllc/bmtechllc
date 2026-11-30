@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   SITE_IDS,
   contrastRatio,
+  luminance,
   readRootTokens,
   readText,
   readThemeTokens,
@@ -40,6 +41,32 @@ describe("vance accent as text (yellow on dark)", () => {
       4.5,
     );
   });
+});
+
+describe("halvorsen light ivory palette (Slice 2b)", () => {
+  const h = () => readThemeTokens("halvorsen");
+  it("halvorsen bg luminance > 0.75", () => {
+    expect(luminance(h()["--bg"])).toBeGreaterThan(0.75);
+  });
+  it("halvorsen surface luminance > 0.75", () => {
+    expect(luminance(h()["--surface"])).toBeGreaterThan(0.75);
+  });
+  it("halvorsen bg is lighter than marrow bg by more than 0.08 luminance", () => {
+    const diff =
+      luminance(h()["--bg"]) - luminance(readThemeTokens("marrow")["--bg"]);
+    expect(diff).toBeGreaterThan(0.08);
+  });
+  for (const token of ["--danger", "--success"] as const) {
+    for (const ground of ["--bg", "--surface"] as const) {
+      it(`halvorsen ${token} on ${ground} >= 4.5`, () => {
+        const t = h();
+        expect(
+          contrastRatio(t[token], t[ground]),
+          `${token} ${t[token]} vs ${ground} ${t[ground]}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
 });
 
 describe("vance print palette (WCAG AA)", () => {

@@ -1,11 +1,11 @@
-import { Archivo, IBM_Plex_Sans } from "next/font/google";
+import { Playfair_Display, Hanken_Grotesk } from "next/font/google";
 
-const display = Archivo({
+const display = Playfair_Display({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-halvorsen-display",
 });
-const body = IBM_Plex_Sans({
+const body = Hanken_Grotesk({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-halvorsen-body",

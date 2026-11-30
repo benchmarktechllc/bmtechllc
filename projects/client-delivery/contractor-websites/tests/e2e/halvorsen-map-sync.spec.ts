@@ -37,7 +37,8 @@ test.describe("halvorsen map: pins follow filters", () => {
   test("shows one pin per project initially", async ({ page }) => {
     await ready(page);
     await expect(mapRegion(page)).toBeVisible();
-    await expect(pins(page)).toHaveCount(12);
+    await expect(pins(page)).toHaveCount(loadProjects().length);
+    await expect(pins(page)).toHaveCount(4);
   });
 
   test("pins are focusable buttons named after the project and borough", async ({
@@ -63,7 +64,7 @@ test.describe("halvorsen map: pins follow filters", () => {
     {
       name: "Healthcare + Brooklyn",
       query: { Sector: "healthcare", Borough: "brooklyn" },
-      expected: 2,
+      expected: 1,
     },
     {
       name: "Healthcare + Brooklyn + 2024",
@@ -71,8 +72,8 @@ test.describe("halvorsen map: pins follow filters", () => {
       expected: 1,
     },
     {
-      name: "Cultural + Bronx",
-      query: { Sector: "cultural", Borough: "bronx" },
+      name: "Education + Queens",
+      query: { Sector: "education", Borough: "queens" },
       expected: 0,
     },
     { name: "Value band $150M+", query: { "Value band": "150m" }, expected: 2 },
@@ -82,14 +83,14 @@ test.describe("halvorsen map: pins follow filters", () => {
       page,
     }) => {
       await ready(page);
-      await expect(pins(page)).toHaveCount(12);
+      await expect(pins(page)).toHaveCount(4);
       for (const [label, value] of Object.entries(c.query)) {
         await select(page, label).selectOption(value);
       }
       await expect(pins(page)).toHaveCount(c.expected);
       expect(await pinIds(page)).toEqual(await visibleCardIds(page));
       await expect(
-        page.getByText(`Showing ${c.expected} of 12 projects`),
+        page.getByText(`Showing ${c.expected} of 4 projects`),
       ).toBeVisible();
     });
   }
@@ -99,22 +100,25 @@ test.describe("halvorsen map: pins follow filters", () => {
   }) => {
     await ready(page);
     await select(page, "Sector").selectOption("healthcare");
-    await expect(pins(page)).toHaveCount(4);
-    expect(await pinIds(page)).toEqual(await visibleCardIds(page));
-  });
-
-  test("a deep link renders only the filtered pins", async ({ page }) => {
-    await ready(page, "/halvorsen/projects?sector=healthcare&borough=brooklyn");
     await expect(pins(page)).toHaveCount(2);
     expect(await pinIds(page)).toEqual(await visibleCardIds(page));
   });
 
-  test("clearing the filters restores all 12 pins", async ({ page }) => {
+  test("a deep link renders only the filtered pins (Kestrel Point)", async ({
+    page,
+  }) => {
+    await ready(page, "/halvorsen/projects?sector=healthcare&borough=brooklyn");
+    await expect(pins(page)).toHaveCount(1);
+    await expect(pin(page, KESTREL.id)).toBeVisible();
+    expect(await pinIds(page)).toEqual(await visibleCardIds(page));
+  });
+
+  test("clearing the filters restores all 4 pins", async ({ page }) => {
     await ready(page);
-    await select(page, "Sector").selectOption("education");
-    await expect(pins(page)).toHaveCount(3);
+    await select(page, "Sector").selectOption("healthcare");
+    await expect(pins(page)).toHaveCount(2);
     await select(page, "Sector").selectOption("");
-    await expect(pins(page)).toHaveCount(12);
+    await expect(pins(page)).toHaveCount(4);
   });
 });
 
@@ -123,11 +127,10 @@ test.describe("halvorsen map: pin and card selection stay in sync", () => {
     page,
   }) => {
     await ready(page);
-    await expect(pins(page)).toHaveCount(12);
+    await expect(pins(page)).toHaveCount(4);
     const projects = loadProjects();
     const last = projects[projects.length - 1];
-    await expect(card(page, last.id)).not.toBeInViewport();
-
+    // With only 4 cards the last one may already be on screen, so no "off-screen first" precondition.
     await pin(page, last.id).click();
 
     await expect(pin(page, last.id)).toHaveAttribute("data-selected", "true");
@@ -141,7 +144,7 @@ test.describe("halvorsen map: pin and card selection stay in sync", () => {
 
   test("clicking another pin moves the selection", async ({ page }) => {
     await ready(page);
-    await expect(pins(page)).toHaveCount(12);
+    await expect(pins(page)).toHaveCount(4);
     const [a, b] = loadProjects();
     await pin(page, a.id).click();
     await expect(card(page, a.id)).toHaveAttribute("aria-current", "true");
@@ -156,7 +159,7 @@ test.describe("halvorsen map: pin and card selection stay in sync", () => {
 
   test("Enter on a focused pin selects it", async ({ page }) => {
     await ready(page);
-    await expect(pins(page)).toHaveCount(12);
+    await expect(pins(page)).toHaveCount(4);
     await pin(page, KESTREL.id).focus();
     await page.keyboard.press("Enter");
     await expect(pin(page, KESTREL.id)).toHaveAttribute(
@@ -173,7 +176,7 @@ test.describe("halvorsen map: pin and card selection stay in sync", () => {
     page,
   }) => {
     await ready(page);
-    await expect(pins(page)).toHaveCount(12);
+    await expect(pins(page)).toHaveCount(4);
     const projects = loadProjects();
     const last = projects[projects.length - 1];
     await card(page, last.id).scrollIntoViewIfNeeded();
@@ -190,7 +193,7 @@ test.describe("halvorsen map: pin and card selection stay in sync", () => {
     page,
   }) => {
     await ready(page);
-    await expect(pins(page)).toHaveCount(12);
+    await expect(pins(page)).toHaveCount(4);
     await pin(page, KESTREL.id).click();
     await expect(card(page, KESTREL.id)).toHaveAttribute(
       "aria-current",
@@ -198,7 +201,7 @@ test.describe("halvorsen map: pin and card selection stay in sync", () => {
     );
 
     await select(page, "Sector").selectOption("education");
-    await expect(pins(page)).toHaveCount(3);
+    await expect(pins(page)).toHaveCount(1);
     await expect(
       page.locator('[data-card-id][aria-current="true"]'),
     ).toHaveCount(0);

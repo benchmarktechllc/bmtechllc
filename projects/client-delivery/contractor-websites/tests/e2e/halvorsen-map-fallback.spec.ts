@@ -23,12 +23,12 @@ test.describe("halvorsen map: tiles blocked", () => {
     });
   }
 
-  test("swaps the map for a notice and a list of all 12 projects", async ({
+  test("swaps the map for a notice and a list of all 4 projects", async ({
     page,
   }) => {
     await open(page);
     await expect(page.locator(".leaflet-container")).toHaveCount(0);
-    await expect(locations(page).getByRole("listitem")).toHaveCount(12);
+    await expect(locations(page).getByRole("listitem")).toHaveCount(4);
     for (const p of loadProjects()) {
       await expect(
         locations(page).getByRole("button", { name: new RegExp(p.title) }),
@@ -37,19 +37,26 @@ test.describe("halvorsen map: tiles blocked", () => {
     }
   });
 
-  test("the fallback list follows the filters (Brooklyn + Healthcare leaves 2)", async ({
+  test("the fallback list follows the filters (Brooklyn + Healthcare leaves only Kestrel Point)", async ({
     page,
   }) => {
     await open(page);
     await select(page, "Sector").selectOption("healthcare");
     await select(page, "Borough").selectOption("brooklyn");
-    await expect(locations(page).getByRole("listitem")).toHaveCount(2);
-    await expect(page.getByText("Showing 2 of 12 projects")).toBeVisible();
+    await expect(locations(page).getByRole("listitem")).toHaveCount(1);
+    await expect(
+      locations(page).getByRole("button", {
+        name: new RegExp(
+          loadProjects().find((p) => p.id === KESTREL.id)!.title,
+        ),
+      }),
+    ).toBeVisible();
+    await expect(page.getByText("Showing 1 of 4 projects")).toBeVisible();
   });
 
   test("a deep link shows the filtered fallback list", async ({ page }) => {
     await open(page, "/halvorsen/projects?sector=healthcare&borough=brooklyn");
-    await expect(locations(page).getByRole("listitem")).toHaveCount(2);
+    await expect(locations(page).getByRole("listitem")).toHaveCount(1);
   });
 
   test("choosing a project in the list highlights its card", async ({
@@ -79,7 +86,7 @@ test.describe("halvorsen map: tiles stubbed", () => {
     await expect(select(page, "Sector")).toBeEnabled();
     await expect(page.locator(".leaflet-container")).toBeVisible();
     await expect(page.locator(".leaflet-marker-icon[data-pin-id]")).toHaveCount(
-      12,
+      4,
     );
     await expect(page.getByText("Map tiles couldn't load")).toHaveCount(0);
     await expect(locations(page)).toHaveCount(0);

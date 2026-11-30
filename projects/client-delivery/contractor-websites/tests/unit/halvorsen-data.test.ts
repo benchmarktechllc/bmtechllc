@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -18,8 +18,10 @@ import { parseProjects } from "@/lib/parse";
 import {
   parseCaseStudies,
   parseHalvorsenProjects,
+  parseHome,
 } from "@/lib/parse-halvorsen";
 import { ROOT, readText } from "./helpers/css";
+import { webpSize } from "./helpers/webp";
 
 const KESTREL_ID = "hp-kestrel-point-medical-pavilion";
 const KESTREL_SLUG = "kestrel-point-medical-pavilion";
@@ -34,12 +36,39 @@ const countBy = (key: "sector" | "borough" | "valueBand") => {
   return out;
 };
 
+const KEPT_SLUGS = [
+  "kestrel-point-medical-pavilion",
+  "meridian-hall-office-retrofit",
+  "queensbridge-research-center",
+  "astor-lane-academy",
+];
+const REMOVED_SLUGS = [
+  "greenpoint-health-annex",
+  "flatbush-charter-campus",
+  "jamaica-trades-institute",
+  "harlem-terrace-residences",
+  "red-hook-logistics-loft",
+  "bronx-river-community-clinic",
+  "mott-haven-family-housing",
+  "st-george-waterfront-pavilion",
+];
+
 describe("halvorsen projects seed", () => {
-  it("has exactly 12 projects, all for halvorsen, with unique ids", () => {
-    expect(projects).toHaveLength(12);
+  it("has exactly 4 projects, all for halvorsen, with unique ids", () => {
+    expect(projects).toHaveLength(4);
     for (const p of projects) expect(p.site).toBe("halvorsen");
-    expect(new Set(projects.map((p) => p.id)).size).toBe(12);
-    expect(new Set(projects.map((p) => p.slug)).size).toBe(12);
+    expect(new Set(projects.map((p) => p.id)).size).toBe(4);
+    expect(new Set(projects.map((p) => p.slug)).size).toBe(4);
+  });
+
+  it("has exactly the four kept slugs and none of the removed ones", () => {
+    expect(projects.map((p) => p.slug).sort()).toEqual([...KEPT_SLUGS].sort());
+    for (const slug of REMOVED_SLUGS) {
+      expect(
+        projects.some((p) => p.slug === slug),
+        slug,
+      ).toBe(false);
+    }
   });
 
   it("gives every project the map and filter fields", () => {
@@ -59,51 +88,43 @@ describe("halvorsen projects seed", () => {
 
   it("has the pinned sector counts", () => {
     expect(countBy("sector")).toEqual({
-      Healthcare: 4,
-      Education: 3,
-      Commercial: 2,
-      Residential: 2,
-      Cultural: 1,
+      Healthcare: 2,
+      Education: 1,
+      Commercial: 1,
     });
   });
 
   it("has the pinned borough counts", () => {
     expect(countBy("borough")).toEqual({
-      Brooklyn: 4,
-      Manhattan: 3,
-      Queens: 2,
-      Bronx: 2,
-      "Staten Island": 1,
+      Brooklyn: 1,
+      Manhattan: 2,
+      Queens: 1,
     });
   });
 
-  it("spans years 2018 to 2025", () => {
+  it("spans years 2022 to 2025", () => {
     const years = projects.map((p) => p.year);
-    expect(Math.min(...years)).toBe(2018);
+    expect(Math.min(...years)).toBe(2022);
     expect(Math.max(...years)).toBe(2025);
   });
 
-  it("has the four value bands in amount order with counts 3/4/3/2", () => {
+  it("has the three used value bands in amount order with counts 1/1/2", () => {
     const opts = facetOptions(projects, "valueBand");
     expect(opts.map((o) => o.label)).toEqual([
-      "Under $25M",
       "$25M–$75M",
       "$75M–$150M",
       "$150M+",
     ]);
-    expect(opts.map((o) => o.value)).toEqual([
-      "under-25m",
-      "25m-75m",
-      "75m-150m",
-      "150m",
-    ]);
-    expect(opts.map((o) => o.count)).toEqual([3, 4, 3, 2]);
+    expect(opts.map((o) => o.value)).toEqual(["25m-75m", "75m-150m", "150m"]);
+    expect(opts.map((o) => o.count)).toEqual([1, 1, 2]);
   });
 
-  it("filters: healthcare + brooklyn is 2", () => {
+  it("filters: healthcare + brooklyn is only Kestrel Point (journey 2)", () => {
     expect(
-      applyFilters(projects, { sector: "healthcare", borough: "brooklyn" }),
-    ).toHaveLength(2);
+      applyFilters(projects, { sector: "healthcare", borough: "brooklyn" }).map(
+        (p) => p.id,
+      ),
+    ).toEqual([KESTREL_ID]);
   });
 
   it("filters: healthcare + brooklyn + 2024 is only Kestrel Point", () => {
@@ -116,13 +137,14 @@ describe("halvorsen projects seed", () => {
     ).toEqual([KESTREL_ID]);
   });
 
-  it("filters: cultural + bronx is none", () => {
+  it("filters: education + queens is none", () => {
     expect(
-      applyFilters(projects, { sector: "cultural", borough: "bronx" }),
+      applyFilters(projects, { sector: "education", borough: "queens" }),
     ).toHaveLength(0);
   });
 
-  it("filters: value band 150m is 2", () => {
+  it("filters: healthcare is 2 and value band 150m is 2", () => {
+    expect(applyFilters(projects, { sector: "healthcare" })).toHaveLength(2);
     expect(applyFilters(projects, { valueBand: "150m" })).toHaveLength(2);
   });
 
@@ -162,29 +184,35 @@ describe("halvorsen projects seed", () => {
 });
 
 describe("halvorsen taxonomy", () => {
-  it("lists the sectors, boroughs and value bands used by the projects", () => {
-    const sectors = [
-      "Cultural",
+  it("keeps its full option lists (they feed the RFP and subcontractor forms)", () => {
+    expect([...taxonomy.sectors].sort()).toEqual([
       "Commercial",
+      "Cultural",
       "Education",
       "Healthcare",
       "Residential",
-    ];
-    const boroughs = [
+    ]);
+    expect([...taxonomy.boroughs].sort()).toEqual([
       "Bronx",
       "Brooklyn",
       "Manhattan",
       "Queens",
       "Staten Island",
-    ];
-    expect([...taxonomy.sectors].sort()).toEqual(sectors.sort());
-    expect([...taxonomy.boroughs].sort()).toEqual(boroughs.sort());
+    ]);
     expect(taxonomy.valueBands).toEqual([
       "Under $25M",
       "$25M–$75M",
       "$75M–$150M",
       "$150M+",
     ]);
+  });
+
+  it("every project's sector, borough and value band is in the taxonomy", () => {
+    for (const p of projects) {
+      expect(taxonomy.sectors, `${p.id} sector`).toContain(p.sector);
+      expect(taxonomy.boroughs, `${p.id} borough`).toContain(p.borough);
+      expect(taxonomy.valueBands, `${p.id} value band`).toContain(p.valueBand);
+    }
   });
 });
 
@@ -223,6 +251,48 @@ describe("halvorsen home seed", () => {
   });
 });
 
+describe("halvorsen home seed (Slice 2b hero headline)", () => {
+  it("every shipped headline line is at most 14 characters", () => {
+    expect(home.hero.headline).toHaveLength(3);
+    for (const line of home.hero.headline) {
+      expect(line.length, line).toBeLessThanOrEqual(14);
+    }
+  });
+});
+
+describe("parseHome headline rules", () => {
+  const raw = (headline: string[]) => ({
+    hero: {
+      eyebrow: "E",
+      headline,
+      subhead: "S",
+      image: { src: "/images/halvorsen/hero.webp", alt: "A", credit: "c" },
+    },
+    stats: [{ value: "1", label: "one" }],
+    services: [{ id: "s1", title: "T", summary: "S" }],
+    featuredProjectIds: [home.featuredProjectIds[0]],
+  });
+
+  it("accepts exactly three lines of at most 14 characters", () => {
+    expect(() =>
+      parseHome(raw(["Built for", "the city's", "institutions."]), projects),
+    ).not.toThrow();
+  });
+  it("rejects a headline with two lines", () => {
+    expect(() =>
+      parseHome(raw(["Built for", "the city."]), projects),
+    ).toThrow();
+  });
+  it("rejects a headline with four lines", () => {
+    expect(() => parseHome(raw(["a", "b", "c", "d"]), projects)).toThrow();
+  });
+  it("rejects a headline line over 14 characters", () => {
+    expect(() =>
+      parseHome(raw(["Built for", "the city's", "institutions!!!!"]), projects),
+    ).toThrow();
+  });
+});
+
 describe("halvorsen case studies seed", () => {
   it("has exactly the two planned case studies", () => {
     expect(caseStudies.map((c) => c.slug).sort()).toEqual(
@@ -247,14 +317,22 @@ describe("halvorsen case studies seed", () => {
     expect(p.sector).toBe("Commercial");
   });
 
-  it("has 4 metrics, 4 gallery images, and challenge and approach copy", () => {
+  it("has no gallery field in case-studies.json or on the parsed studies", () => {
+    expect(readText("src/data/halvorsen/case-studies.json")).not.toMatch(
+      /"gallery"/i,
+    );
+    for (const c of caseStudies) {
+      expect(Object.keys(c), c.slug).not.toContain("gallery");
+    }
+  });
+
+  it("has 4 metrics, and challenge and approach copy", () => {
     for (const c of caseStudies) {
       expect(c.metrics, c.slug).toHaveLength(4);
       for (const m of c.metrics) {
         expect(m.value.trim()).not.toBe("");
         expect(m.label.trim()).not.toBe("");
       }
-      expect(c.gallery, c.slug).toHaveLength(4);
       expect(c.challenge.length, c.slug).toBeGreaterThanOrEqual(1);
       expect(c.approach.length, c.slug).toBeGreaterThanOrEqual(1);
       expect(c.title.trim()).not.toBe("");
@@ -299,12 +377,8 @@ describe("halvorsen form options seed", () => {
 describe("halvorsen images", () => {
   it("every ImageRef exists under public/ and is credited", () => {
     const credits = readText("public/images/CREDITS.md");
-    const refs = [
-      home.hero.image,
-      ...projects.flatMap((p) => p.images),
-      ...caseStudies.flatMap((c) => c.gallery),
-    ];
-    expect(refs.length).toBeGreaterThanOrEqual(1 + 12 + 8);
+    const refs = [home.hero.image, ...projects.flatMap((p) => p.images)];
+    expect(refs.length).toBeGreaterThanOrEqual(1 + 4);
     for (const ref of refs) {
       expect(
         existsSync(path.join(ROOT, "public", ref.src)),
@@ -312,6 +386,95 @@ describe("halvorsen images", () => {
       ).toBe(true);
       expect(ref.alt.trim(), `alt for ${ref.src}`).not.toBe("");
       expect(credits, `credit ${ref.credit}`).toContain(ref.credit);
+    }
+  });
+
+  it("the 8 removed project images are gone from disk and CREDITS.md", () => {
+    const credits = readText("public/images/CREDITS.md");
+    for (const slug of REMOVED_SLUGS) {
+      expect(
+        existsSync(path.join(ROOT, "public/images/halvorsen", `${slug}.webp`)),
+        `file ${slug}.webp`,
+      ).toBe(false);
+      expect(credits, `credit line for ${slug}`).not.toContain(
+        `halvorsen/${slug}`,
+      );
+    }
+  });
+
+  it("public/images/halvorsen holds exactly hero.webp and the 4 project photos", () => {
+    const files = readdirSync(
+      path.join(ROOT, "public/images/halvorsen"),
+    ).sort();
+    expect(files).toEqual(
+      ["hero.webp", ...KEPT_SLUGS.map((s) => `${s}.webp`)].sort(),
+    );
+  });
+
+  it("has no gallery image files on disk", () => {
+    const dir = path.join(ROOT, "public/images/halvorsen");
+    const gallery = readdirSync(dir).filter((f) => /gallery/i.test(f));
+    expect(gallery).toEqual([]);
+  });
+
+  it("CREDITS.md has no gallery lines for halvorsen", () => {
+    const lines = readText("public/images/CREDITS.md")
+      .split("\n")
+      .filter((l) => /halvorsen/i.test(l) && /gallery/i.test(l));
+    expect(lines).toEqual([]);
+  });
+});
+
+describe("halvorsen real photos (hero and 4 projects)", () => {
+  const items = [
+    { ref: home.hero.image, w: 1920, h: 1080 },
+    ...projects.flatMap((p) =>
+      p.images.map((ref) => ({ ref, w: 1200, h: 800 })),
+    ),
+  ];
+
+  it("covers the hero and 4 project photos", () => {
+    expect(items).toHaveLength(5);
+  });
+
+  it("each credit line has an Unsplash source page URL and a licence, and is not a placeholder", () => {
+    const lines = readText("public/images/CREDITS.md").split("\n");
+    for (const { ref } of items) {
+      const matching = lines.filter((l) => l.includes(ref.credit));
+      expect(matching.length, `credit line for ${ref.credit}`).toBeGreaterThan(
+        0,
+      );
+      const line = matching.find(
+        (l) =>
+          /https:\/\/unsplash\.com\/photos\/\S+/i.test(l) &&
+          /licen[cs]e/i.test(l) &&
+          !/generated placeholder/i.test(l),
+      );
+      expect(
+        line,
+        `credit ${ref.credit} needs an https://unsplash.com/photos/ source page and a licence, no "generated placeholder"`,
+      ).toBeDefined();
+    }
+  });
+
+  it("no alt text for the hero or the 4 project photos says placeholder", () => {
+    for (const { ref } of items) {
+      expect(ref.alt.toLowerCase(), `alt for ${ref.src}`).not.toContain(
+        "placeholder",
+      );
+    }
+  });
+
+  it("image files are real photos at the specified size (> 20 KB, hero 1920x1080, projects 1200x800)", () => {
+    for (const { ref, w, h } of items) {
+      const file = path.join(ROOT, "public", ref.src);
+      expect(statSync(file).size, `size of ${ref.src}`).toBeGreaterThan(
+        20 * 1024,
+      );
+      expect(webpSize(file), `dimensions of ${ref.src}`).toEqual({
+        width: w,
+        height: h,
+      });
     }
   });
 });
@@ -383,11 +546,6 @@ describe("parseHalvorsenProjects", () => {
 });
 
 function validStudy(): Record<string, unknown> {
-  const img = (n: number) => ({
-    src: `/images/halvorsen/g${n}.webp`,
-    alt: `Gallery ${n}`,
-    credit: "c",
-  });
   return {
     slug: "test-pavilion",
     projectId: "hp-test",
@@ -402,7 +560,6 @@ function validStudy(): Record<string, unknown> {
       { value: "3", label: "three", detail: "detail" },
       { value: "4", label: "four" },
     ],
-    gallery: [img(1), img(2), img(3), img(4)],
   };
 }
 

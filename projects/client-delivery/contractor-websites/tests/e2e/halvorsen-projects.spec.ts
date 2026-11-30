@@ -13,14 +13,15 @@ async function hydrated(page: Page): Promise<void> {
 }
 
 test.describe("halvorsen projects: filters and grid", () => {
-  test("shows the banner, 12 projects and four labelled filters", async ({
+  test("shows the banner, 4 projects and four labelled filters", async ({
     page,
   }) => {
     await page.goto("/halvorsen/projects");
     await expectDemoBanner(page);
     await hydrated(page);
-    await expect(items(page)).toHaveCount(12);
-    await expect(page.getByText("Showing 12 of 12 projects")).toBeVisible();
+    await expect(items(page)).toHaveCount(4);
+    await expect(page.getByText("Showing 4 of 4 projects")).toBeVisible();
+    await expect(page.getByText(/twelve/i)).toHaveCount(0);
     for (const name of ["Sector", "Borough", "Year", "Value band"]) {
       await expect(select(page, name)).toBeVisible();
     }
@@ -53,10 +54,39 @@ test.describe("halvorsen projects: filters and grid", () => {
     const values = await select(page, "Value band")
       .locator("option")
       .evaluateAll((els) => els.map((e) => (e as HTMLOptionElement).value));
-    expect(values).toEqual(["", "under-25m", "25m-75m", "75m-150m", "150m"]);
+    // "Under $25M" is gone: no kept project falls in that band.
+    expect(values).toEqual(["", "25m-75m", "75m-150m", "150m"]);
   });
 
-  test("Healthcare + Brooklyn updates URL, grid and count", async ({
+  test("filter options list only sectors, boroughs and years that a project uses", async ({
+    page,
+  }) => {
+    await page.goto("/halvorsen/projects");
+    await hydrated(page);
+    const projects = loadProjects();
+    const optionTexts = async (label: string) =>
+      (
+        await select(page, label)
+          .locator("option")
+          .evaluateAll((els) =>
+            els.map((e) => (e as HTMLOptionElement).textContent ?? ""),
+          )
+      )
+        .map((t) => t.replace(/\s*\(\d+\)\s*$/, "").trim())
+        .filter((t) => t !== "" && !/^all\b/i.test(t))
+        .sort();
+    expect(await optionTexts("Sector")).toEqual(
+      [...new Set(projects.map((p) => p.sector))].sort(),
+    );
+    expect(await optionTexts("Borough")).toEqual(
+      [...new Set(projects.map((p) => p.borough))].sort(),
+    );
+    expect(await optionTexts("Year")).toEqual(
+      [...new Set(projects.map((p) => String(p.year)))].sort(),
+    );
+  });
+
+  test("Healthcare + Brooklyn updates URL, grid and count (journey 2: only Kestrel Point)", async ({
     page,
   }) => {
     await page.goto("/halvorsen/projects");
@@ -66,8 +96,11 @@ test.describe("halvorsen projects: filters and grid", () => {
     await expect(page).toHaveURL(
       /\/halvorsen\/projects\?sector=healthcare&borough=brooklyn$/,
     );
-    await expect(items(page)).toHaveCount(2);
-    await expect(page.getByText("Showing 2 of 12 projects")).toBeVisible();
+    await expect(items(page)).toHaveCount(1);
+    await expect(
+      items(page).first().locator(`[data-card-id="${KESTREL.id}"]`),
+    ).toBeVisible();
+    await expect(page.getByText("Showing 1 of 4 projects")).toBeVisible();
   });
 
   test("adding year 2024 leaves only Kestrel Point", async ({ page }) => {
@@ -89,18 +122,18 @@ test.describe("halvorsen projects: filters and grid", () => {
     await expect(items(page)).toHaveCount(2);
   });
 
-  test("Cultural + Bronx shows the empty state and Clear filters resets", async ({
+  test("Education + Queens shows the empty state and Clear filters resets", async ({
     page,
   }) => {
     await page.goto("/halvorsen/projects");
     await hydrated(page);
-    await select(page, "Sector").selectOption("cultural");
-    await select(page, "Borough").selectOption("bronx");
+    await select(page, "Sector").selectOption("education");
+    await select(page, "Borough").selectOption("queens");
     await expect(items(page)).toHaveCount(0);
-    await expect(page.getByText("Showing 0 of 12 projects")).toBeVisible();
+    await expect(page.getByText("Showing 0 of 4 projects")).toBeVisible();
     await page.getByRole("button", { name: "Clear filters" }).click();
     await expect(page).toHaveURL(/\/halvorsen\/projects$/);
-    await expect(items(page)).toHaveCount(12);
+    await expect(items(page)).toHaveCount(4);
   });
 
   test("a deep link preselects the filters", async ({ page }) => {
@@ -108,13 +141,23 @@ test.describe("halvorsen projects: filters and grid", () => {
     await hydrated(page);
     await expect(select(page, "Sector")).toHaveValue("healthcare");
     await expect(select(page, "Borough")).toHaveValue("brooklyn");
-    await expect(items(page)).toHaveCount(2);
+    await expect(items(page)).toHaveCount(1);
+  });
+
+  test("a deep link to a removed option (Cultural, Bronx) is ignored", async ({
+    page,
+  }) => {
+    await page.goto("/halvorsen/projects?sector=cultural&borough=bronx");
+    await hydrated(page);
+    await expect(items(page)).toHaveCount(4);
+    await expect(select(page, "Sector")).toHaveValue("");
+    await expect(select(page, "Borough")).toHaveValue("");
   });
 
   test("an invalid deep link is ignored", async ({ page }) => {
     await page.goto("/halvorsen/projects?sector=pools&year=abc");
     await hydrated(page);
-    await expect(items(page)).toHaveCount(12);
+    await expect(items(page)).toHaveCount(4);
     await expect(select(page, "Sector")).toHaveValue("");
     await expect(select(page, "Year")).toHaveValue("");
   });
@@ -199,7 +242,7 @@ test.describe("halvorsen projects: filters and grid", () => {
     await page.goto("/halvorsen/projects");
     await hydrated(page);
     await expect(page.locator(".leaflet-marker-icon[data-pin-id]")).toHaveCount(
-      12,
+      4,
     );
     await select(page, "Value band").focus();
     let first: "card" | "map" | "other" = "other";
