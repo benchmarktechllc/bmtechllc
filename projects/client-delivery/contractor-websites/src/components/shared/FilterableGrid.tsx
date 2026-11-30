@@ -26,6 +26,7 @@ interface GridState {
   label: string;
   active: ActiveFilters;
   visibleIds: Set<string>;
+  visibleItems: Project[];
   setFilter: (key: FacetKey, value: string) => void;
   clear: () => void;
 }
@@ -36,6 +37,11 @@ function useGrid(): GridState {
   const ctx = useContext(GridContext);
   if (!ctx) throw new Error("Filter components must be inside FilterableGrid");
   return ctx;
+}
+
+/** The items that pass the active filters, in source order. Stable between renders. */
+export function useFilteredItems(): Project[] {
+  return useGrid().visibleItems;
 }
 
 /**
@@ -66,6 +72,11 @@ export function FilterableGrid({
     [items, active],
   );
 
+  const visibleItems = useMemo(
+    () => items.filter((p) => visibleIds.has(p.id)),
+    [items, visibleIds],
+  );
+
   const write = useCallback(
     (next: ActiveFilters) => {
       const q = activeFiltersToQuery(next, facets);
@@ -80,8 +91,17 @@ export function FilterableGrid({
   const clear = useCallback(() => write({}), [write]);
 
   const value = useMemo(
-    () => ({ items, facets, label, active, visibleIds, setFilter, clear }),
-    [items, facets, label, active, visibleIds, setFilter, clear],
+    () => ({
+      items,
+      facets,
+      label,
+      active,
+      visibleIds,
+      visibleItems,
+      setFilter,
+      clear,
+    }),
+    [items, facets, label, active, visibleIds, visibleItems, setFilter, clear],
   );
   return <GridContext.Provider value={value}>{children}</GridContext.Provider>;
 }

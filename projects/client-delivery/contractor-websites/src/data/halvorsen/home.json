@@ -1,0 +1,62 @@
+{
+  "hero": {
+    "eyebrow": "Construction management and general contracting",
+    "headline": [
+      "We build the city's",
+      "hospitals, schools",
+      "and workplaces."
+    ],
+    "subhead": "Preconstruction, construction management and design-build for institutional and commercial owners across the five boroughs.",
+    "image": {
+      "src": "/images/halvorsen/hero.webp",
+      "alt": "Placeholder image for the Halvorsen Pierce hero",
+      "credit": "halvorsen/hero",
+      "photoBrief": "A large urban construction site at dusk with a tower crane and a steel frame rising against the Manhattan skyline"
+    }
+  },
+  "stats": [
+    {
+      "value": "2.4M",
+      "label": "sq ft delivered"
+    },
+    {
+      "value": "38",
+      "label": "projects since 2012"
+    },
+    {
+      "value": "96%",
+      "label": "delivered on schedule"
+    },
+    {
+      "value": "5",
+      "label": "boroughs served"
+    }
+  ],
+  "services": [
+    {
+      "id": "preconstruction",
+      "title": "Preconstruction",
+      "summary": "Estimating, logistics planning and early procurement before the first shovel."
+    },
+    {
+      "id": "construction-management",
+      "title": "Construction management",
+      "summary": "At-risk and agency delivery with one accountable project team."
+    },
+    {
+      "id": "design-build",
+      "title": "Design-build",
+      "summary": "A single contract for design and construction, with a guaranteed maximum price."
+    },
+    {
+      "id": "special-projects",
+      "title": "Special projects",
+      "summary": "Occupied-building work, phased turnovers and tight-site logistics."
+    }
+  ],
+  "featuredProjectIds": [
+    "hp-kestrel-point-medical-pavilion",
+    "hp-meridian-hall-office-retrofit",
+    "hp-queensbridge-research-center"
+  ]
+}

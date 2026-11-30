@@ -63,6 +63,49 @@ describe("facetOptions", () => {
   });
 });
 
+describe("facetOptions: valueBand", () => {
+  const banded = (id: string, valueBand: string): Project => ({
+    ...project(id, "Healthcare", 2024),
+    site: "halvorsen",
+    valueBand,
+  });
+  const bands: Project[] = [
+    banded("a", "$150M+"),
+    banded("b", "$75M–$150M"),
+    banded("c", "Under $25M"),
+    banded("d", "$25M–$75M"),
+    banded("e", "$150M+"),
+  ];
+
+  it("orders bands by amount, not alphabetically", () => {
+    const opts = facetOptions(bands, "valueBand");
+    expect(opts.map((o) => o.value)).toEqual([
+      "under-25m",
+      "25m-75m",
+      "75m-150m",
+      "150m",
+    ]);
+    expect(opts.map((o) => o.label)).toEqual([
+      "Under $25M",
+      "$25M–$75M",
+      "$75M–$150M",
+      "$150M+",
+    ]);
+  });
+
+  it("counts projects per band", () => {
+    expect(facetOptions(bands, "valueBand").map((o) => o.count)).toEqual([
+      1, 1, 1, 2,
+    ]);
+  });
+
+  it("filters by the slugged band value", () => {
+    expect(applyFilters(bands, { valueBand: "150m" }).map((p) => p.id)).toEqual(
+      ["a", "e"],
+    );
+  });
+});
+
 describe("parseActiveFilters", () => {
   const parse = (q: string) =>
     parseActiveFilters(new URLSearchParams(q), facets, items);

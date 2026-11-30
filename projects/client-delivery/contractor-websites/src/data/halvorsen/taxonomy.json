@@ -1,0 +1,11 @@
+{
+  "sectors": [
+    "Healthcare",
+    "Education",
+    "Commercial",
+    "Residential",
+    "Cultural"
+  ],
+  "boroughs": ["Brooklyn", "Manhattan", "Queens", "Bronx", "Staten Island"],
+  "valueBands": ["Under $25M", "$25M–$75M", "$75M–$150M", "$150M+"]
+}

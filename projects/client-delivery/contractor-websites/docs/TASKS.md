@@ -28,7 +28,7 @@ Acceptance criteria:
 - Tests cover filter combinations and the empty state, the URL-synced filter, PDF download response, availability API (weekly hours, blackouts, determinism), booking → notice → slot hidden → reset, labels, axe, mobile layout; test and typecheck commands pass
 Out of scope: other sites' pages, the map, the estimator, chat; restyling shared tokens for other themes.
 
-## Slice 2: Halvorsen Pierce Construction
+## Slice 2: Halvorsen Pierce Construction (done 2026-11-30)
 Goal: A visitor experiences the cinematic homepage, filters NYC projects on a synced map and grid, reads a case study, and submits an RFP and a subcontractor registration.
 Context: SPEC.md sections 3.2, 4, 5 (journey 2), 7.1; follow the pattern in `src/components/shared/FilterableGrid.tsx` and `src/app/vance/page.tsx`
 Acceptance criteria:

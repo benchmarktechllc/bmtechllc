@@ -96,8 +96,33 @@ export const VANCE_ROUTES: RouteInfo[] = [
   { name: "vance-print", path: "/vance/portfolio/print", site: SITES[0] },
 ];
 
+/** Slice 2: extra Halvorsen Pierce routes. */
+export const HALVORSEN_ROUTES: RouteInfo[] = [
+  { name: "halvorsen-projects", path: "/halvorsen/projects", site: SITES[1] },
+  {
+    name: "halvorsen-case-kestrel",
+    path: "/halvorsen/case-studies/kestrel-point-medical-pavilion",
+    site: SITES[1],
+  },
+  {
+    name: "halvorsen-case-meridian",
+    path: "/halvorsen/case-studies/meridian-hall-office-retrofit",
+    site: SITES[1],
+  },
+  { name: "halvorsen-rfp", path: "/halvorsen/rfp", site: SITES[1] },
+  {
+    name: "halvorsen-subcontractors",
+    path: "/halvorsen/subcontractors",
+    site: SITES[1],
+  },
+];
+
 /** Every page covered by the cross-cutting route, a11y and mobile specs. */
-export const PAGES: RouteInfo[] = [...ROUTES, ...VANCE_ROUTES];
+export const PAGES: RouteInfo[] = [
+  ...ROUTES,
+  ...VANCE_ROUTES,
+  ...HALVORSEN_ROUTES,
+];
 
 /** Lowercase, letters only: "Instrument Serif", "instrument-serif" -> "instrumentserif". */
 export function fontKey(s: string): string {

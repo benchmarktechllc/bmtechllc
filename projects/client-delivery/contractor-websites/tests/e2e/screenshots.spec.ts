@@ -19,6 +19,55 @@ for (const route of ROUTES) {
   );
 }
 
+// Slice 2: Halvorsen Pierce. Map tiles are stubbed by the fixture (transparent), so pins sit on a blank map.
+const SLICE_2 = [
+  { name: "halvorsen-home", path: "/halvorsen" },
+  {
+    name: "halvorsen-projects",
+    path: "/halvorsen/projects?sector=healthcare&borough=brooklyn",
+  },
+  {
+    name: "halvorsen-case-study",
+    path: "/halvorsen/case-studies/kestrel-point-medical-pavilion",
+  },
+  { name: "halvorsen-rfp-errors", path: "/halvorsen/rfp" },
+];
+for (const route of SLICE_2) {
+  test(
+    `screenshot slice 2 ${route.name}`,
+    { tag: "@screenshot" },
+    async ({ page }, testInfo) => {
+      await page.goto(route.path);
+      await expectDemoBanner(page);
+      if (route.name === "halvorsen-projects") {
+        await expect(page.getByLabel("Sector", { exact: true })).toHaveValue(
+          "healthcare",
+        );
+        await expect(
+          page.locator(".leaflet-marker-icon[data-pin-id]"),
+        ).toHaveCount(2);
+      }
+      if (route.name === "halvorsen-rfp-errors") {
+        const f = page.getByRole("form", { name: "Request for proposal" });
+        await expect(
+          page
+            .getByRole("region", { name: "Demo banner" })
+            .getByRole("button", { name: "Reset demo" }),
+        ).toBeEnabled();
+        await f.locator('button[type="submit"]').click();
+        await expect(
+          page.getByRole("alert").filter({ hasText: "There is a problem" }),
+        ).toBeVisible();
+      }
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({
+        path: `tests/screenshots/slice-2/${testInfo.project.name}-${route.name}.png`,
+        fullPage: true,
+      });
+    },
+  );
+}
+
 // Slice 1: Teodor Vance. Dates are pinned so the booking calendar is stable.
 const SLICE_1 = [
   { name: "vance-home", path: "/vance" },

@@ -1,0 +1,82 @@
+{
+  "deliveryMethods": [
+    {
+      "value": "cm-at-risk",
+      "label": "CM at risk"
+    },
+    {
+      "value": "design-build",
+      "label": "Design-build"
+    },
+    {
+      "value": "gc-lump-sum",
+      "label": "General contractor, lump sum"
+    },
+    {
+      "value": "not-sure",
+      "label": "Not sure yet"
+    }
+  ],
+  "trades": [
+    {
+      "value": "mechanical",
+      "label": "Mechanical"
+    },
+    {
+      "value": "electrical",
+      "label": "Electrical"
+    },
+    {
+      "value": "plumbing",
+      "label": "Plumbing"
+    },
+    {
+      "value": "concrete",
+      "label": "Concrete"
+    },
+    {
+      "value": "steel",
+      "label": "Structural steel"
+    },
+    {
+      "value": "facade",
+      "label": "Facade"
+    },
+    {
+      "value": "finishes",
+      "label": "Interior finishes"
+    }
+  ],
+  "glLimits": [
+    {
+      "value": "1m",
+      "label": "$1M per occurrence"
+    },
+    {
+      "value": "2m",
+      "label": "$2M per occurrence"
+    },
+    {
+      "value": "5m",
+      "label": "$5M per occurrence"
+    },
+    {
+      "value": "10m",
+      "label": "$10M or more"
+    }
+  ],
+  "unionStatuses": [
+    {
+      "value": "union",
+      "label": "Union"
+    },
+    {
+      "value": "open-shop",
+      "label": "Open shop"
+    },
+    {
+      "value": "mixed",
+      "label": "Mixed workforce"
+    }
+  ]
+}

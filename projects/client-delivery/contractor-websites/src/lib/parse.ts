@@ -15,31 +15,31 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-function str(v: unknown, field: string): string {
+export function str(v: unknown, field: string): string {
   if (typeof v !== "string" || v.trim() === "") {
     throw new Error(`${field} must be a non-empty string`);
   }
   return v;
 }
 
-function int(v: unknown, field: string): number {
+export function int(v: unknown, field: string): number {
   if (typeof v !== "number" || !Number.isInteger(v)) {
     throw new Error(`${field} must be an integer`);
   }
   return v;
 }
 
-function arr(v: unknown, field: string): unknown[] {
+export function arr(v: unknown, field: string): unknown[] {
   if (!Array.isArray(v)) throw new Error(`${field} must be an array`);
   return v;
 }
 
-function rec(v: unknown, field: string): Record<string, unknown> {
+export function rec(v: unknown, field: string): Record<string, unknown> {
   if (!isRecord(v)) throw new Error(`${field} must be an object`);
   return v;
 }
 
-function parseImage(v: unknown, field: string): ImageRef {
+export function parseImage(v: unknown, field: string): ImageRef {
   const o = rec(v, field);
   const image: ImageRef = {
     src: str(o.src, `${field}.src`),
@@ -52,7 +52,10 @@ function parseImage(v: unknown, field: string): ImageRef {
   return image;
 }
 
-function uniqueIds<T extends { id: string }>(items: T[], what: string): T[] {
+export function uniqueIds<T extends { id: string }>(
+  items: T[],
+  what: string,
+): T[] {
   const seen = new Set<string>();
   for (const it of items) {
     if (seen.has(it.id)) throw new Error(`${what}: duplicate id "${it.id}"`);
@@ -79,6 +82,20 @@ export function parseProjects(raw: unknown, site: SiteId): Project[] {
       ),
       summary: str(o.summary, `${at}.summary`),
     };
+    if (o.sqft !== undefined) {
+      const sqft = int(o.sqft, `${at}.sqft`);
+      if (sqft <= 0) throw new Error(`${at}.sqft must be positive`);
+      project.sqft = sqft;
+    }
+    for (const k of ["lat", "lng"] as const) {
+      if (o[k] !== undefined) {
+        const n = o[k];
+        if (typeof n !== "number" || !Number.isFinite(n)) {
+          throw new Error(`${at}.${k} must be a finite number`);
+        }
+        project[k] = n;
+      }
+    }
     for (const k of ["sector", "borough", "valueBand"] as const) {
       if (o[k] !== undefined) project[k] = str(o[k], `${at}.${k}`);
     }

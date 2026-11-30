@@ -1,1 +1,26 @@
-[]
+[
+  {
+    "id": "t-northgate",
+    "author": "Dana Whitfield",
+    "role": "Director of Capital Projects",
+    "company": "Northgate Health Partners",
+    "quote": "They kept an operating hospital running next door and still handed over the pavilion two weeks early. The weekly look-ahead meetings made that possible.",
+    "rating": 5
+  },
+  {
+    "id": "t-eastside",
+    "author": "Marcus Obi",
+    "role": "Asset Manager",
+    "company": "Eastside Commercial Trust",
+    "quote": "A full-floor retrofit with tenants in place sounded impossible. The team phased noisy work around our leases and never missed a turnover date.",
+    "rating": 5
+  },
+  {
+    "id": "t-lanyard",
+    "author": "Helen Castellano",
+    "role": "Facilities Chief",
+    "company": "Lanyard Public Schools",
+    "quote": "Summer-only windows are unforgiving. Halvorsen Pierce planned procurement a year ahead, and the building opened on the first day of school.",
+    "rating": 5
+  }
+]

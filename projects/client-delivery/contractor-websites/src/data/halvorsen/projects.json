@@ -1,1 +1,278 @@
-[]
+[
+  {
+    "id": "hp-kestrel-point-medical-pavilion",
+    "site": "halvorsen",
+    "title": "Kestrel Point Medical Pavilion",
+    "slug": "kestrel-point-medical-pavilion",
+    "category": "Healthcare",
+    "sector": "Healthcare",
+    "borough": "Brooklyn",
+    "year": 2024,
+    "valueBand": "$150M+",
+    "sqft": 420000,
+    "lat": 40.652,
+    "lng": -74.003,
+    "images": [
+      {
+        "src": "/images/halvorsen/kestrel-point-medical-pavilion.webp",
+        "alt": "Placeholder image for Kestrel Point Medical Pavilion",
+        "credit": "halvorsen/kestrel-point-medical-pavilion",
+        "photoBrief": "A bright medical pavilion with a glass entry and a landscaped courtyard on a Brooklyn waterfront block"
+      }
+    ],
+    "summary": "A ground-up outpatient pavilion with surgical suites and a phased turnover, built beside an operating hospital."
+  },
+  {
+    "id": "hp-meridian-hall-office-retrofit",
+    "site": "halvorsen",
+    "title": "Meridian Hall Office Retrofit",
+    "slug": "meridian-hall-office-retrofit",
+    "category": "Commercial",
+    "sector": "Commercial",
+    "borough": "Manhattan",
+    "year": 2023,
+    "valueBand": "$75M–$150M",
+    "sqft": 310000,
+    "lat": 40.753,
+    "lng": -73.985,
+    "images": [
+      {
+        "src": "/images/halvorsen/meridian-hall-office-retrofit.webp",
+        "alt": "Placeholder image for Meridian Hall Office Retrofit",
+        "credit": "halvorsen/meridian-hall-office-retrofit",
+        "photoBrief": "A restored limestone office tower with a new glass lobby at street level in Midtown Manhattan"
+      }
+    ],
+    "summary": "A full-floor retrofit of a 1920s office tower: new core, new curtain wall, tenants in place."
+  },
+  {
+    "id": "hp-queensbridge-research-center",
+    "site": "halvorsen",
+    "title": "Queensbridge Research Center",
+    "slug": "queensbridge-research-center",
+    "category": "Healthcare",
+    "sector": "Healthcare",
+    "borough": "Queens",
+    "year": 2025,
+    "valueBand": "$150M+",
+    "sqft": 380000,
+    "lat": 40.755,
+    "lng": -73.93,
+    "images": [
+      {
+        "src": "/images/halvorsen/queensbridge-research-center.webp",
+        "alt": "Placeholder image for Queensbridge Research Center",
+        "credit": "halvorsen/queensbridge-research-center",
+        "photoBrief": "A modern research building with a ribbed metal facade beside the East River in Long Island City"
+      }
+    ],
+    "summary": "A clinical research building with vibration-controlled labs and a rooftop plant."
+  },
+  {
+    "id": "hp-greenpoint-health-annex",
+    "site": "halvorsen",
+    "title": "Greenpoint Health Annex",
+    "slug": "greenpoint-health-annex",
+    "category": "Healthcare",
+    "sector": "Healthcare",
+    "borough": "Brooklyn",
+    "year": 2021,
+    "valueBand": "$25M–$75M",
+    "sqft": 96000,
+    "lat": 40.73,
+    "lng": -73.955,
+    "images": [
+      {
+        "src": "/images/halvorsen/greenpoint-health-annex.webp",
+        "alt": "Placeholder image for Greenpoint Health Annex",
+        "credit": "halvorsen/greenpoint-health-annex",
+        "photoBrief": "A brick and glass clinic annex on a corner lot in Greenpoint"
+      }
+    ],
+    "summary": "A four-storey annex that doubled outpatient capacity without closing the main clinic."
+  },
+  {
+    "id": "hp-astor-lane-academy",
+    "site": "halvorsen",
+    "title": "Astor Lane Academy",
+    "slug": "astor-lane-academy",
+    "category": "Education",
+    "sector": "Education",
+    "borough": "Manhattan",
+    "year": 2022,
+    "valueBand": "$25M–$75M",
+    "sqft": 118000,
+    "lat": 40.805,
+    "lng": -73.95,
+    "images": [
+      {
+        "src": "/images/halvorsen/astor-lane-academy.webp",
+        "alt": "Placeholder image for Astor Lane Academy",
+        "credit": "halvorsen/astor-lane-academy",
+        "photoBrief": "A new school building with a double-height gym window on a Harlem side street"
+      }
+    ],
+    "summary": "A middle school rebuilt on a tight Harlem lot, finished during one summer break."
+  },
+  {
+    "id": "hp-flatbush-charter-campus",
+    "site": "halvorsen",
+    "title": "Flatbush Charter Campus",
+    "slug": "flatbush-charter-campus",
+    "category": "Education",
+    "sector": "Education",
+    "borough": "Brooklyn",
+    "year": 2020,
+    "valueBand": "$25M–$75M",
+    "sqft": 134000,
+    "lat": 40.64,
+    "lng": -73.96,
+    "images": [
+      {
+        "src": "/images/halvorsen/flatbush-charter-campus.webp",
+        "alt": "Placeholder image for Flatbush Charter Campus",
+        "credit": "halvorsen/flatbush-charter-campus",
+        "photoBrief": "Two connected school buildings with a rooftop play deck in Flatbush"
+      }
+    ],
+    "summary": "A two-building campus with shared gym, library and a rooftop play deck."
+  },
+  {
+    "id": "hp-jamaica-trades-institute",
+    "site": "halvorsen",
+    "title": "Jamaica Trades Institute",
+    "slug": "jamaica-trades-institute",
+    "category": "Education",
+    "sector": "Education",
+    "borough": "Queens",
+    "year": 2019,
+    "valueBand": "$75M–$150M",
+    "sqft": 205000,
+    "lat": 40.7,
+    "lng": -73.8,
+    "images": [
+      {
+        "src": "/images/halvorsen/jamaica-trades-institute.webp",
+        "alt": "Placeholder image for Jamaica Trades Institute",
+        "credit": "halvorsen/jamaica-trades-institute",
+        "photoBrief": "A low industrial-style training campus with large shop doors in Jamaica, Queens"
+      }
+    ],
+    "summary": "A vocational campus with working shops, built around an existing rail spur."
+  },
+  {
+    "id": "hp-harlem-terrace-residences",
+    "site": "halvorsen",
+    "title": "Harlem Terrace Residences",
+    "slug": "harlem-terrace-residences",
+    "category": "Residential",
+    "sector": "Residential",
+    "borough": "Manhattan",
+    "year": 2023,
+    "valueBand": "$75M–$150M",
+    "sqft": 260000,
+    "lat": 40.827,
+    "lng": -73.94,
+    "images": [
+      {
+        "src": "/images/halvorsen/harlem-terrace-residences.webp",
+        "alt": "Placeholder image for Harlem Terrace Residences",
+        "credit": "halvorsen/harlem-terrace-residences",
+        "photoBrief": "A stepped residential building with planted terraces in upper Manhattan"
+      }
+    ],
+    "summary": "A mixed-income residential building with a shared terrace and ground-floor retail."
+  },
+  {
+    "id": "hp-red-hook-logistics-loft",
+    "site": "halvorsen",
+    "title": "Red Hook Logistics Loft",
+    "slug": "red-hook-logistics-loft",
+    "category": "Commercial",
+    "sector": "Commercial",
+    "borough": "Brooklyn",
+    "year": 2021,
+    "valueBand": "$25M–$75M",
+    "sqft": 150000,
+    "lat": 40.675,
+    "lng": -74.01,
+    "images": [
+      {
+        "src": "/images/halvorsen/red-hook-logistics-loft.webp",
+        "alt": "Placeholder image for Red Hook Logistics Loft",
+        "credit": "halvorsen/red-hook-logistics-loft",
+        "photoBrief": "A converted brick warehouse with new steel windows on the Red Hook waterfront"
+      }
+    ],
+    "summary": "A waterfront warehouse converted to flexible light-industrial and office space."
+  },
+  {
+    "id": "hp-bronx-river-community-clinic",
+    "site": "halvorsen",
+    "title": "Bronx River Community Clinic",
+    "slug": "bronx-river-community-clinic",
+    "category": "Healthcare",
+    "sector": "Healthcare",
+    "borough": "Bronx",
+    "year": 2022,
+    "valueBand": "Under $25M",
+    "sqft": 42000,
+    "lat": 40.835,
+    "lng": -73.88,
+    "images": [
+      {
+        "src": "/images/halvorsen/bronx-river-community-clinic.webp",
+        "alt": "Placeholder image for Bronx River Community Clinic",
+        "credit": "halvorsen/bronx-river-community-clinic",
+        "photoBrief": "A low community clinic with a bright canopy and a garden by the Bronx River"
+      }
+    ],
+    "summary": "A neighborhood clinic delivered in nine months on a public-funded schedule."
+  },
+  {
+    "id": "hp-mott-haven-family-housing",
+    "site": "halvorsen",
+    "title": "Mott Haven Family Housing",
+    "slug": "mott-haven-family-housing",
+    "category": "Residential",
+    "sector": "Residential",
+    "borough": "Bronx",
+    "year": 2020,
+    "valueBand": "Under $25M",
+    "sqft": 58000,
+    "lat": 40.808,
+    "lng": -73.925,
+    "images": [
+      {
+        "src": "/images/halvorsen/mott-haven-family-housing.webp",
+        "alt": "Placeholder image for Mott Haven Family Housing",
+        "credit": "halvorsen/mott-haven-family-housing",
+        "photoBrief": "A mid-rise brick apartment building with a shared courtyard in Mott Haven"
+      }
+    ],
+    "summary": "A 60-unit affordable housing building on a vacant corner lot."
+  },
+  {
+    "id": "hp-st-george-waterfront-pavilion",
+    "site": "halvorsen",
+    "title": "St. George Waterfront Pavilion",
+    "slug": "st-george-waterfront-pavilion",
+    "category": "Cultural",
+    "sector": "Cultural",
+    "borough": "Staten Island",
+    "year": 2018,
+    "valueBand": "Under $25M",
+    "sqft": 28000,
+    "lat": 40.643,
+    "lng": -74.075,
+    "images": [
+      {
+        "src": "/images/halvorsen/st-george-waterfront-pavilion.webp",
+        "alt": "Placeholder image for St. George Waterfront Pavilion",
+        "credit": "halvorsen/st-george-waterfront-pavilion",
+        "photoBrief": "A timber and glass pavilion beside the harbor on Staten Island"
+      }
+    ],
+    "summary": "A timber and glass event pavilion on the Staten Island ferry waterfront."
+  }
+]

@@ -1,0 +1,122 @@
+[
+  {
+    "slug": "kestrel-point-medical-pavilion",
+    "projectId": "hp-kestrel-point-medical-pavilion",
+    "title": "Kestrel Point Medical Pavilion",
+    "client": "Northgate Health Partners",
+    "deck": "A 420,000 sq ft outpatient pavilion, built next to a hospital that never stopped operating.",
+    "challenge": [
+      "The site shared a loading dock, a utility corridor and an ambulance route with a working hospital.",
+      "Surgical suites needed vibration and infection-control standards that left no room for rework."
+    ],
+    "approach": [
+      "We built a logistics plan around the hospital's own schedule, with deliveries windowed outside shift changes.",
+      "Mockup suites were approved by clinicians before production, and the pavilion was turned over in three phases."
+    ],
+    "metrics": [
+      {
+        "value": "420,000",
+        "label": "sq ft",
+        "detail": "Seven storeys above grade"
+      },
+      {
+        "value": "26 months",
+        "label": "from groundbreaking to occupancy"
+      },
+      {
+        "value": "0",
+        "label": "lost-time incidents"
+      },
+      {
+        "value": "2 weeks",
+        "label": "ahead of schedule"
+      }
+    ],
+    "gallery": [
+      {
+        "src": "/images/halvorsen/kestrel-point-medical-pavilion-gallery-1.webp",
+        "alt": "Placeholder image: Pavilion entry",
+        "credit": "halvorsen/kestrel-point-medical-pavilion-gallery-1",
+        "photoBrief": "A glass entry canopy over a landscaped drop-off court"
+      },
+      {
+        "src": "/images/halvorsen/kestrel-point-medical-pavilion-gallery-2.webp",
+        "alt": "Placeholder image: Surgical suite",
+        "credit": "halvorsen/kestrel-point-medical-pavilion-gallery-2",
+        "photoBrief": "A clean, bright operating room with ceiling-mounted equipment booms"
+      },
+      {
+        "src": "/images/halvorsen/kestrel-point-medical-pavilion-gallery-3.webp",
+        "alt": "Placeholder image: Atrium",
+        "credit": "halvorsen/kestrel-point-medical-pavilion-gallery-3",
+        "photoBrief": "A four-storey atrium with daylight and timber ceiling panels"
+      },
+      {
+        "src": "/images/halvorsen/kestrel-point-medical-pavilion-gallery-4.webp",
+        "alt": "Placeholder image: Rooftop plant",
+        "credit": "halvorsen/kestrel-point-medical-pavilion-gallery-4",
+        "photoBrief": "A tidy rooftop mechanical yard with screened equipment"
+      }
+    ]
+  },
+  {
+    "slug": "meridian-hall-office-retrofit",
+    "projectId": "hp-meridian-hall-office-retrofit",
+    "title": "Meridian Hall Office Retrofit",
+    "client": "Eastside Commercial Trust",
+    "deck": "A full-floor retrofit of a 1920s tower, delivered with every tenant still in place.",
+    "challenge": [
+      "The original steel frame and limestone facade had to stay while the core, risers and curtain wall were replaced.",
+      "Tenants held leases with strict noise and access clauses."
+    ],
+    "approach": [
+      "We sequenced loud work to nights and weekends and prefabricated risers off site.",
+      "A floor-by-floor turnover plan let tenants move once instead of twice."
+    ],
+    "metrics": [
+      {
+        "value": "310,000",
+        "label": "sq ft retrofitted"
+      },
+      {
+        "value": "22 floors",
+        "label": "upgraded in place"
+      },
+      {
+        "value": "31%",
+        "label": "lower energy use",
+        "detail": "Against the pre-retrofit baseline"
+      },
+      {
+        "value": "100%",
+        "label": "tenant retention"
+      }
+    ],
+    "gallery": [
+      {
+        "src": "/images/halvorsen/meridian-hall-office-retrofit-gallery-1.webp",
+        "alt": "Placeholder image: Restored lobby",
+        "credit": "halvorsen/meridian-hall-office-retrofit-gallery-1",
+        "photoBrief": "A double-height lobby with restored limestone and new lighting"
+      },
+      {
+        "src": "/images/halvorsen/meridian-hall-office-retrofit-gallery-2.webp",
+        "alt": "Placeholder image: New curtain wall",
+        "credit": "halvorsen/meridian-hall-office-retrofit-gallery-2",
+        "photoBrief": "A crisp glass curtain wall meeting the original stone"
+      },
+      {
+        "src": "/images/halvorsen/meridian-hall-office-retrofit-gallery-3.webp",
+        "alt": "Placeholder image: Open floor",
+        "credit": "halvorsen/meridian-hall-office-retrofit-gallery-3",
+        "photoBrief": "A bright open-plan office floor with exposed ceilings"
+      },
+      {
+        "src": "/images/halvorsen/meridian-hall-office-retrofit-gallery-4.webp",
+        "alt": "Placeholder image: Prefab riser",
+        "credit": "halvorsen/meridian-hall-office-retrofit-gallery-4",
+        "photoBrief": "A prefabricated mechanical riser being craned into place"
+      }
+    ]
+  }
+]

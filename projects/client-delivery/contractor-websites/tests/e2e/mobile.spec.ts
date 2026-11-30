@@ -57,6 +57,74 @@ test.describe("mobile layout", () => {
     }
   });
 
+  test("halvorsen filter controls fit inside the viewport width", async ({
+    page,
+  }) => {
+    await page.goto("/halvorsen/projects");
+    const viewport = page.viewportSize()!;
+    for (const name of ["Sector", "Borough", "Year", "Value band"]) {
+      const select = page.getByLabel(name, { exact: true });
+      await expect(select).toBeVisible();
+      const box = await select.boundingBox();
+      expect(box, `${name} box`).not.toBeNull();
+      expect(box!.x, `${name} left`).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, `${name} right`).toBeLessThanOrEqual(
+        viewport.width,
+      );
+      expect(box!.height, `${name} height`).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test("halvorsen project map is at least 240px tall and inside the viewport width", async ({
+    page,
+  }) => {
+    await page.goto("/halvorsen/projects");
+    const map = page.getByRole("region", { name: "Project map" });
+    await expect(map).toBeVisible();
+    const box = await map.boundingBox();
+    expect(box, "map box").not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(240);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(
+      page.viewportSize()!.width + 1,
+    );
+  });
+
+  test("halvorsen map sits visually above the project list", async ({
+    page,
+  }) => {
+    await page.goto("/halvorsen/projects");
+    const map = page.getByRole("region", { name: "Project map" });
+    const firstCard = page.locator("[data-card-id]").first();
+    await expect(map).toBeVisible();
+    await expect(firstCard).toBeVisible();
+    const mapBox = await map.boundingBox();
+    const cardBox = await firstCard.boundingBox();
+    expect(mapBox, "map box").not.toBeNull();
+    expect(cardBox, "card box").not.toBeNull();
+    expect(mapBox!.y).toBeLessThan(cardBox!.y);
+  });
+
+  for (const [path, formName] of [
+    ["/halvorsen/rfp", "Request for proposal"],
+    ["/halvorsen/subcontractors", "Subcontractor registration"],
+  ] as const) {
+    test(`${path} form controls are at least 44px tall`, async ({ page }) => {
+      await page.goto(path);
+      const f = page.getByRole("form", { name: formName });
+      await expect(f).toBeVisible();
+      const controls = f.locator(
+        'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea, button[type="submit"]',
+      );
+      const n = await controls.count();
+      expect(n).toBeGreaterThan(5);
+      for (let i = 0; i < n; i++) {
+        const box = await controls.nth(i).boundingBox();
+        expect(box, `control ${i} box`).not.toBeNull();
+        expect(box!.height, `control ${i} height`).toBeGreaterThanOrEqual(44);
+      }
+    });
+  }
+
   test("showcase cards stack in one column", async ({ page }) => {
     await page.goto("/");
     const cards = page

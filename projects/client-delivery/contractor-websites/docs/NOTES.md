@@ -2,6 +2,36 @@
 
 Session handoff: next steps and open questions. Updated at wrap-up.
 
+## 2026-11-30: Slice 2 done
+
+Next: Slice 3 (Atelier Marrow), via `/new-slice 3`.
+
+Decisions made this slice:
+- Case-study unknown slugs use `notFound()` with the themed "Case study not found" page. They return a real 404 on every hit because `partialPrefetching: false` (see DECISIONS.md §5). No `src/proxy.ts` yet; Slice 5 creates it.
+- New deps `leaflet@1.9.4`, `react-leaflet@5.0.0`, `@types/leaflet@1.9.23` (exact).
+- Both forms take attachments (TASKS AC read literally; SPEC §3.2 only mentions the RFP). Subcontractor field "Insurance certificate and licenses" sits at the end of the form so the error summary follows `SUB_FIELD_ORDER`.
+- Halvorsen theme sets `color-scheme: dark` (resolves the Slice 0 NIT for halvorsen; cinderwell still pending for Slice 5).
+- New shared components: `DemoForm`, `Field`, `ErrorSummary`, `AttachmentField`, `ProjectMap`/`ProjectMapLeaflet`, `ProjectSelection`; `FilterableGrid` gained `useFilteredItems()`. Slice 3 forms should reuse `DemoForm`/`Field`.
+- Tests: the console guard records `text @ url`; the `tiles` fixture ("stub"/"block") keeps e2e off the real OSM servers.
+
+Before any client use:
+- `public/images/halvorsen/*.webp` (21) are generated placeholders, the same as Vance. Supply licensed photos at the same paths (hero 1920x1080, others 1200x800), update `alt`/`CREDITS.md`.
+- The live demo loads real OpenStreetMap tiles (user approved). After 2 tile errors or 8 s without a tile, the map falls back to a list permanently, with no retry. Check on the venue Wi-Fi.
+
+Carried over from the Slice 2 review (NITs, not fixed):
+- `key={f}` on file-name lists in `RfpForm.tsx:87` and `SubcontractorForm.tsx:98`: duplicate keys for same-name files; use `name:size`.
+- Leaflet's default `.leaflet-container` background isn't a theme token (`ProjectMapLeaflet.tsx:138`); add `bg-surface`.
+- Next emits a duplicate `meta robots noindex` on the not-found page (harmless; the test uses `.first()`).
+- Counts in the copy: "Twelve recent projects" (`projects/page.tsx:19`), "two case studies" (`not-found.tsx:14`).
+- `WORKERS_COMP` options are written inline in `SubcontractorForm.tsx` instead of `forms.json`.
+- A selection hidden by a filter comes back when the filter is cleared (`ProjectSelection.tsx:55-58`).
+- Copy: "full-floor retrofit" vs "22 floors upgraded" in `case-studies.json`; British spellings ("storeys", "Programme") for an NYC firm.
+- `parse-halvorsen.ts` `BOROUGHS` repeats `taxonomy.json`; sector and value band aren't checked against the taxonomy.
+- Web guidelines: no `spellCheck={false}`/`name` on inputs; "This field is required" has no next step; no `aria-current="page"` in the header nav; `color-scheme` is set on the theme div, not `<html>`; stats could use `tabular-nums`.
+- The 14 s hero zoom is longer than the 5 s auto-motion guideline (it runs once and respects reduced motion).
+- On mobile the map shows above the list but comes after it in tab order (deliberate trade-off for desktop).
+- Not judged: hero text contrast over the photo; touch panning on the 288px mobile map (needs a real device).
+
 ## 2026-11-30: Slice 1 done
 
 Next: Slice 2 (Halvorsen Pierce), via `/new-slice 2`.

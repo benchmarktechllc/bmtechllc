@@ -44,9 +44,10 @@ test.describe("site themes", () => {
         await expect(
           root.getByRole("region", { name: "Demo banner" }),
         ).toBeVisible();
-        await expect(
-          root.getByRole("main").getByRole("heading", { level: 1 }),
-        ).toHaveText(site.brand);
+        const h1 = root.getByRole("main").getByRole("heading", { level: 1 });
+        // Halvorsen's h1 carries the brand (visually hidden) plus the 3 hero headline lines.
+        if (site.id === "halvorsen") await expect(h1).toContainText(site.brand);
+        else await expect(h1).toHaveText(site.brand);
       });
 
       test("all 14 tokens resolve to non-empty values", async ({ page }) => {

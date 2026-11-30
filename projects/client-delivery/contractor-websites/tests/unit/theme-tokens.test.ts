@@ -64,6 +64,16 @@ describe("theme tokens", () => {
     });
   }
 
+  it("halvorsen declares color-scheme: dark so native controls match its dark surfaces", () => {
+    const css = readText("src/styles/themes/halvorsen.css").replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    );
+    const block = /\[data-theme="halvorsen"\]\s*\{([^}]*)\}/.exec(css);
+    expect(block, "halvorsen theme block").not.toBeNull();
+    expect(block![1]).toMatch(/color-scheme:\s*dark\s*;/);
+  });
+
   it("themes.css imports all five theme files", () => {
     const css = readText("src/styles/themes.css");
     for (const site of SITE_IDS) {

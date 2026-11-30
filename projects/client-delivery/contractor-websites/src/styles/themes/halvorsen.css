@@ -14,4 +14,6 @@
   --radius: 0;
   --shadow: none;
   --motion-ms: 140ms;
+  /* Native controls (inputs, date pickers, scrollbars) match the dark surfaces. */
+  color-scheme: dark;
 }

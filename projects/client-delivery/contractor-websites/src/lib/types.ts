@@ -177,3 +177,67 @@ export interface AvailabilityResponse {
   days: number;
   slots: Slot[];
 }
+
+export interface Option {
+  value: string;
+  label: string;
+}
+
+export interface HalvorsenTaxonomy {
+  sectors: string[];
+  boroughs: string[];
+  valueBands: string[];
+}
+
+export interface Stat {
+  value: string;
+  label: string;
+}
+
+export interface Service {
+  id: string;
+  title: string;
+  summary: string;
+}
+
+export interface HalvorsenHome {
+  hero: {
+    eyebrow: string;
+    headline: string[];
+    subhead: string;
+    image: ImageRef;
+  };
+  stats: Stat[];
+  services: Service[];
+  featuredProjectIds: string[];
+}
+
+export interface CaseStudyMetric {
+  value: string;
+  label: string;
+  detail?: string;
+}
+
+export interface CaseStudy {
+  slug: string;
+  projectId: string;
+  title: string;
+  client: string;
+  deck: string;
+  challenge: string[];
+  approach: string[];
+  metrics: CaseStudyMetric[];
+  gallery: ImageRef[];
+}
+
+export interface HalvorsenFormOptions {
+  deliveryMethods: Option[];
+  trades: Option[];
+  glLimits: Option[];
+  unionStatuses: Option[];
+}
+
+export interface AttachmentMeta {
+  name: string;
+  size: number;
+}

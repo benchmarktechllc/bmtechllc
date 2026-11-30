@@ -48,9 +48,18 @@ export function facetOptions(items: Project[], key: FacetKey): FacetOption[] {
     else map.set(value, { value, label, count: 1 });
   }
   const opts = [...map.values()];
-  return key === "year"
-    ? opts.sort((a, b) => Number(b.value) - Number(a.value))
-    : opts.sort((a, b) => a.label.localeCompare(b.label));
+  if (key === "year")
+    return opts.sort((a, b) => Number(b.value) - Number(a.value));
+  if (key === "valueBand")
+    return opts.sort((a, b) => bandRank(a.label) - bandRank(b.label));
+  return opts.sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** "Under ..." ranks first; otherwise the first number in the label. */
+function bandRank(label: string): number {
+  if (/^under/i.test(label)) return 0;
+  const m = /\d+(?:\.\d+)?/.exec(label);
+  return m ? Number(m[0]) : Number.MAX_SAFE_INTEGER;
 }
 
 export function parseActiveFilters(
