@@ -94,7 +94,7 @@ export default function Page() {
         </h2>
         <ul className="mt-3 flex flex-col gap-1 text-xs leading-relaxed">
           {credits.map((c) => (
-            <li key={c.id}>
+            <li key={c.id} className="[overflow-wrap:anywhere]">
               {c.title} by {c.author}, <a href={c.licenceUrl}>{c.licence}</a>.{" "}
               {c.sourceUrl}
             </li>
