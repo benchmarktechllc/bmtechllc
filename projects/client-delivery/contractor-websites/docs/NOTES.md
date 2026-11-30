@@ -2,19 +2,22 @@
 
 Session handoff: next steps and open questions. Updated at wrap-up.
 
-## 2026-11-30: Slice 1b committed, full e2e still to run
+## 2026-11-30: Slice 1b done
 
-State: Slice 1b (Vance restyle) is committed but NOT ticked done in TASKS.md, because the full `npm run e2e` (both projects) and `npm run screenshots` have not run against the final build.
+Next: restyle Halvorsen Pierce after `designs/two.png` (see "Pending" below), then Slice 3 (Atelier Marrow) via `/new-slice 3`. The user decided to skip the reviewer step from here on.
 
-- Third test-fix cycle (user approved): `tests/e2e/mobile.spec.ts:43` (Vance nav links >= 44px) now passes on Pixel 7 against the production build. The builder changed no files: `vance.css` already carried a `min-height` fallback, and the earlier 17px reading came from an older artifact.
-- Review fixes applied (user approved): hero focus ring (`outline-color: var(--accent-fg)`), `translate="no"` on the sr-only brand span only, data-driven "Photo credits" on the print route (`src/data/vance/credits.json`, `parsePhotoCredits`), project summaries/alt text matched to their photos, "Martin House" removed from CREDITS.md. `@tailwindcss/postcss` pinned to exactly 4.3.3 (DECISIONS.md §2).
-- Checks run at commit time: `npm run typecheck`, `lint`, `format:check`, `test` (320 unit tests) pass; `npm run build` (Turbopack) succeeded on this runner, so the earlier Turbopack panic may be gone. `public/vance/portfolio.pdf` regenerated from the new build (4 pages, with photo credits).
-- Full e2e run (HEAD 3a05bb0, Turbopack build, both projects): 528 passed, 1 failed, 25 skipped (the 25 are mobile-only tests that self-skip on desktop). All 32 `@screenshot` tests passed. The Halvorsen hero contrast failure and the console-guard self-tests from the earlier webpack artifact no longer fail (the self-tests use `test.fail()` and show a ✘ in the list reporter but count as passed).
-- Mobile print overflow (`tests/e2e/mobile.spec.ts:11`, `[mobile] /vance/portfolio/print has no horizontal overflow`): fixed in cycle 4 (user approved a fourth cycle). Root cause: the "Photo credits" `<li>`s printed long `sourceUrl`s as one unbreakable word, which widened the scrollable area (scrollWidth 804 vs 412 on Pixel 7). A box-based probe missed it because the overflow was inline text, not element boxes. Fix: `[overflow-wrap:anywhere]` on the credits `<li>` in `src/app/vance/portfolio/print/page.tsx`. Measured on a dev server: 412/360/1280px all fit, in screen and print emulation. typecheck, lint, format:check and the 320 unit tests pass.
-- NOT YET VERIFIED at commit time: the post-fix full `npm run e2e` (tester run in progress when this was committed), so `mobile.spec.ts:11` is not yet confirmed passing on a production build. `public/vance/portfolio.pdf` has not been regenerated since the credits now wrap, and Slice 1b is still not ticked in TASKS.md.
-- Next step: read the tester's post-fix e2e result. If green: regenerate the PDF (`PDF_BASE_URL=http://127.0.0.1:<port> npm run make:pdf` against a server on the new build), tick Slice 1b in TASKS.md, commit. If `mobile.spec.ts:11` or anything else still fails: stop and show the user, since four cycles are used and a fifth needs explicit approval. Also review the mobile vance-print screenshot by eye.
-- Open for the user: `pantry-first-family-kitchen` uses "Hamptons Kitchen Design 1" (JessofWoodnCo), which looks like a real firm's own marketing image; consider swapping it. Lakeside Galley and Quiet Oak photos are real but dated listing shots.
-- Not verified: that Tailwind does not run twice under Turbopack with `postcss.config.mjs`; the focus-ring rule's specificity in a browser. Per-site fonts do load separately (checked by fetching each site's CSS).
+Verification (post-fix, Turbopack production build): `npm run e2e` on Desktop Chrome + Pixel 7 gave 529 passed, 0 failed, 25 skipped (the 25 are mobile-only tests that self-skip on desktop; the console-guard self-tests use `test.fail()` and show a ✘ in the list reporter but count as passed). `mobile.spec.ts` re-run on its own: 23 passed on mobile, including `:11` for `/vance/portfolio/print` and `:43` (nav links >= 44px). `typecheck`, `lint`, `format:check` and 320 unit tests pass. The Halvorsen hero contrast failure from the earlier webpack artifact no longer reproduces.
+
+What happened this slice:
+- Four test-fix cycles were used (cycles 3 and 4 explicitly approved by the user). Cycle 3 (nav height) needed no code change: `vance.css` already had a `min-height` fallback and the old 17px reading came from an older artifact. Cycle 4 fixed the mobile print overflow: the "Photo credits" `<li>`s printed long `sourceUrl`s as one unbreakable word (scrollWidth 804 vs 412); fixed with `[overflow-wrap:anywhere]` in `src/app/vance/portfolio/print/page.tsx`. A box-based probe missed it because the overflow was inline text.
+- The reviewer ran once on Slice 1b. Its fixes were approved by the user: hero focus ring (`outline-color: var(--accent-fg)`), `translate="no"` on the sr-only brand only, data-driven "Photo credits" on the print route (`src/data/vance/credits.json`, `parsePhotoCredits`), summaries/alt text matched to photos, "Martin House" removed from CREDITS.md, `@tailwindcss/postcss` pinned to exactly 4.3.3 (DECISIONS.md §2).
+- `public/vance/portfolio.pdf` was regenerated from the post-fix build (4 pages, with photo credits).
+- `npm run build` (Turbopack) works on this runner now; the earlier "panics" note is out of date.
+
+Before any client use:
+- `pantry-first-family-kitchen` uses "Hamptons Kitchen Design 1" (JessofWoodnCo), which looks like a real firm's own marketing image; consider swapping it. Lakeside Galley and Quiet Oak photos are real but dated listing shots.
+- Halvorsen images are still generated placeholders (see the Slice 2 entry).
+- Not verified: that Tailwind does not run twice under Turbopack with `postcss.config.mjs`; the focus-ring rule's specificity in a browser; a human look at the mobile `vance-print` screenshot and the PDF pages. Per-site fonts do load separately (checked by fetching each site's CSS).
 - Not committed (not Slice 1b): `.codex/`, `.agents/`, `docs/superpowers/` (Codex/Claude compatibility work).
 - Unfixed review NITs: unused `--vance-headline-line` in `Hero.tsx`; `key={line}`/`key={s.label}` in `Hero.tsx`/`HeroStats.tsx`; `ProjectCard` comment says "Preload"; header/footer `max-w-7xl` vs content `max-w-6xl`; redundant `--radius: 0` on book-page inputs (`vance.css`); hard-offset-shadow test should check zero blur; footer links under 44px (Slice 1 backlog).
 

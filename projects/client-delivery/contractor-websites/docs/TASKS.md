@@ -40,7 +40,7 @@ Acceptance criteria:
 - Tests cover filter combinations ↔ pin count, pin ↔ card sync, tile-failure fallback (routes blocked), reduced motion, case-study 404, form validation and simulated submit, labels, axe, mobile; test and typecheck commands pass
 Out of scope: the booking calendar, the estimator, uploads with previews, changes to Slice 1 behavior beyond shared-component bug fixes.
 
-## Slice 1b: Teodor Vance restyle
+## Slice 1b: Teodor Vance restyle (done 2026-11-30)
 Goal: The Vance site looks bold industrial yellow/black (after designs/one.png) and uses real photos, with every Slice 1 behavior unchanged.
 Context: SPEC.md 3.1, 6, 8, 9; DECISIONS.md §2 (Vance restyle, Vance photos); designs/one.png; follow the pattern in src/app/halvorsen/_components/Hero.tsx (sr-only brand in h1, co-located plain CSS with data-* selectors) and src/styles/themes/halvorsen.css (color-scheme)
 Acceptance criteria:
