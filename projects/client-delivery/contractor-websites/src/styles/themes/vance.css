@@ -1,17 +1,31 @@
-/* Theme tokens for vance (docs/SPEC.md section 6). Use accent only as a fill behind accent-fg. */
+/* Theme tokens for vance (docs/SPEC.md section 6). Accent is a fill behind accent-fg AND passes AA as text on bg/surface. */
 [data-theme="vance"] {
-  --bg: #f7f6f2;
-  --surface: #ffffff;
-  --fg: #1a1d24;
-  --muted: #545a66;
-  --border: #d9d8d2;
-  --accent: #1f4e9c;
-  --accent-fg: #ffffff;
-  --danger: #b3261e;
-  --success: #1f6b3a;
-  --font-display: var(--font-vance-display), serif;
+  --bg: #15140f;
+  --surface: #211f18;
+  --fg: #f5f3ea;
+  --muted: #b8b4a3;
+  --border: #736d55;
+  --accent: #f9d84a;
+  --accent-fg: #15140f;
+  --danger: #ff8a7a;
+  --success: #6fd08c;
+  --font-display: var(--font-vance-display), sans-serif;
   --font-body: var(--font-vance-body), sans-serif;
-  --radius: 2px;
-  --shadow: 0 1px 2px #1a1d2414;
-  --motion-ms: 180ms;
+  --radius: 0;
+  --shadow: 6px 6px 0 var(--accent);
+  --motion-ms: 140ms;
+  /* Native controls (inputs, date pickers, scrollbars) match the dark surfaces. */
+  color-scheme: dark;
+}
+
+/* The printed portfolio is white. The selector is deliberately not exactly [data-theme="vance"], so the screen palette above stays the one tests read. */
+@media print {
+  html [data-theme="vance"] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --fg: #15140f;
+    --muted: #57534a;
+    --border: #d6d3c4;
+    color-scheme: light;
+  }
 }

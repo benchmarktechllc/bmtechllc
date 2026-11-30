@@ -7,7 +7,9 @@ import type {
   SiteId,
   Testimonial,
   TimelineEntry,
+  PhotoCredit,
   VanceProfile,
+  VanceStat,
 } from "./types";
 import { isISODate } from "./slots";
 
@@ -211,8 +213,30 @@ export function parseVanceProfile(raw: unknown): VanceProfile {
     }),
     "Certifications",
   );
+  const heroRaw = rec(o.hero, "hero");
+  const headline = arr(heroRaw.headline, "hero.headline").map((l, i) =>
+    str(l, `hero.headline[${i}]`),
+  );
+  if (headline.length < 1 || headline.length > 3) {
+    throw new Error("hero.headline needs 1 to 3 lines");
+  }
+  headline.forEach((l, i) => {
+    if (l.length > 18) {
+      throw new Error(`hero.headline[${i}] must be 18 characters or fewer`);
+    }
+  });
+  const stats = arr(heroRaw.stats, "hero.stats").map((s, i): VanceStat => {
+    const at = `hero.stats[${i}]`;
+    const r = rec(s, at);
+    return {
+      value: str(r.value, `${at}.value`),
+      label: str(r.label, `${at}.label`),
+    };
+  });
+  if (stats.length !== 3) throw new Error("hero.stats needs exactly 3 stats");
   const profile: VanceProfile = {
     positioning: str(o.positioning, "positioning"),
+    hero: { eyebrow: str(heroRaw.eyebrow, "hero.eyebrow"), headline, stats },
     bio,
     timeline,
     certifications,
@@ -220,4 +244,30 @@ export function parseVanceProfile(raw: unknown): VanceProfile {
   if (o.portrait !== undefined)
     profile.portrait = parseImage(o.portrait, "portrait");
   return profile;
+}
+
+function httpsUrl(v: unknown, field: string): string {
+  const s = str(v, field);
+  if (!s.startsWith("https://"))
+    throw new Error(`${field} must be an https URL`);
+  return s;
+}
+
+export function parsePhotoCredits(raw: unknown): PhotoCredit[] {
+  const list = arr(raw, "Credits");
+  return uniqueIds(
+    list.map((item, i): PhotoCredit => {
+      const at = `credits[${i}]`;
+      const o = rec(item, at);
+      return {
+        id: str(o.id, `${at}.id`),
+        title: str(o.title, `${at}.title`),
+        author: str(o.author, `${at}.author`),
+        licence: str(o.licence, `${at}.licence`),
+        licenceUrl: httpsUrl(o.licenceUrl, `${at}.licenceUrl`),
+        sourceUrl: httpsUrl(o.sourceUrl, `${at}.sourceUrl`),
+      };
+    }),
+    "Credits",
+  );
 }

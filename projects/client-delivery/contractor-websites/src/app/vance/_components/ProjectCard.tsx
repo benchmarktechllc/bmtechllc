@@ -4,10 +4,13 @@ import type { Project } from "@/lib/types";
 export function ProjectCard({
   project,
   print = false,
+  eager = false,
 }: {
   project: Project;
   /** Print layout: heading and summary always visible, images eager. */
   print?: boolean;
+  /** Preload the first visible portfolio images for the home page. */
+  eager?: boolean;
 }) {
   const image = project.images[0];
   const meta = (
@@ -23,7 +26,7 @@ export function ProjectCard({
           alt={image.alt}
           width={1200}
           height={800}
-          loading={print ? "eager" : "lazy"}
+          loading={print || eager ? "eager" : "lazy"}
           sizes="(min-width: 1024px) 352px, (min-width: 640px) 50vw, 100vw"
           className="rounded-theme h-auto w-full"
         />

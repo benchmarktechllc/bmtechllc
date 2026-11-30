@@ -9,12 +9,12 @@
     "images": [
       {
         "src": "/images/vance/lakeside-galley-kitchen.webp",
-        "alt": "Placeholder image for Lakeside Galley Kitchen",
+        "alt": "Narrow galley kitchen with light wood cabinets, a black stone counter and a gas hob, opening through glazed doors to a screened porch",
         "credit": "vance/lakeside-galley-kitchen",
-        "photoBrief": "A narrow galley kitchen with oak cabinets, a white countertop and a window looking out over the lake"
+        "photoBrief": "A narrow galley kitchen with light wood cabinets, a dark stone countertop and glazed doors at the far end"
       }
     ],
-    "summary": "I opened the wall to the dining room and rebuilt the galley around one long run of cabinets. The homeowners wanted more counter space without losing the view."
+    "summary": "I rebuilt the galley around one long run of light wood cabinets and a dark stone counter. The homeowners wanted more counter space without losing the glazed doors at the far end."
   },
   {
     "id": "pantry-first-family-kitchen",
@@ -26,7 +26,7 @@
     "images": [
       {
         "src": "/images/vance/pantry-first-family-kitchen.webp",
-        "alt": "Placeholder image for Pantry-First Family Kitchen",
+        "alt": "Bright open-plan family kitchen with a large island, glass-fronted tall cabinets, a coffered ceiling and pale wide-plank floors",
         "credit": "vance/pantry-first-family-kitchen",
         "photoBrief": "A bright family kitchen with a large island, tall pantry cabinets and wide plank flooring"
       }
@@ -43,9 +43,9 @@
     "images": [
       {
         "src": "/images/vance/quiet-oak-kitchen.webp",
-        "alt": "Placeholder image for Quiet Oak Kitchen",
+        "alt": "Kitchen with warm oak cabinets, a central island and a brick-pattern tile floor, with windows and a back door",
         "credit": "vance/quiet-oak-kitchen",
-        "photoBrief": "A calm kitchen with warm oak cabinetry, a stone backsplash and brass hardware"
+        "photoBrief": "A calm kitchen with warm oak cabinetry, an island and a tile floor"
       }
     ],
     "summary": "A restrained palette of oak, stone and soft white. I spent most of the budget on the joinery and the drawers, which is where people feel a kitchen every day."
@@ -60,12 +60,12 @@
     "images": [
       {
         "src": "/images/vance/rear-mudroom-addition.webp",
-        "alt": "Placeholder image for Rear Mudroom Addition",
+        "alt": "Back hallway with painted shiplap walls and a sage-green door standing open onto a bright kitchen with wood floors",
         "credit": "vance/rear-mudroom-addition",
-        "photoBrief": "A new rear mudroom addition with built-in bench seating and coat hooks beside a glazed back door"
+        "photoBrief": "A rear entry hall with painted shiplap walls and a painted door opening onto the kitchen"
       }
     ],
-    "summary": "A compact addition off the back door with a bench, hooks and a floor that handles wet boots. It also moved the laundry out of the hallway."
+    "summary": "A compact addition off the back of the house with a painted shiplap hallway and a sage-green door that opens straight onto the kitchen. It also moved the laundry out of the way."
   },
   {
     "id": "second-storey-primary-suite",
@@ -77,9 +77,9 @@
     "images": [
       {
         "src": "/images/vance/second-storey-primary-suite.webp",
-        "alt": "Placeholder image for Second-Storey Primary Suite",
+        "alt": "Bedroom under a sloped roof with a large double-hung window, a small dormer window, panelled walls and a quilted bed",
         "credit": "vance/second-storey-primary-suite",
-        "photoBrief": "A bedroom addition under a pitched roof with a large window and a built-in wardrobe wall"
+        "photoBrief": "A bedroom under a pitched roof with a large window and a small dormer window"
       }
     ],
     "summary": "I framed a primary suite over the existing garage. Matching the old roofline took the most care, so the addition reads as part of the original house."
@@ -94,9 +94,9 @@
     "images": [
       {
         "src": "/images/vance/rowhouse-gut-renovation.webp",
-        "alt": "Placeholder image for Rowhouse Gut Renovation",
+        "alt": "Empty renovated living room with an exposed black brick wall, new dark hardwood floors, tall windows and decorative ceiling mouldings",
         "credit": "vance/rowhouse-gut-renovation",
-        "photoBrief": "The open main floor of a renovated rowhouse with exposed brick, new floors and a staircase"
+        "photoBrief": "An empty renovated room with an exposed brick wall, new dark floors and tall windows"
       }
     ],
     "summary": "A full strip-out of a narrow rowhouse: new wiring, plumbing and insulation behind the original brick. The plan stayed open so light reaches the middle of the house."
@@ -111,12 +111,12 @@
     "images": [
       {
         "src": "/images/vance/farmhouse-restoration.webp",
-        "alt": "Placeholder image for Farmhouse Restoration",
+        "alt": "Living and dining room with exposed white ceiling beams, refinished wood floors, a stone-framed window and a large world-map mural",
         "credit": "vance/farmhouse-restoration",
-        "photoBrief": "A restored farmhouse living room with refinished wood floors, exposed beams and a stone fireplace"
+        "photoBrief": "A living and dining room with white ceiling beams, wood floors and a stone-framed window"
       }
     ],
-    "summary": "I kept the beams, the floors and the fireplace, and replaced everything behind the walls. The house now feels as it did, only warmer and drier."
+    "summary": "I kept the white ceiling beams and refinished the wood floors, and replaced everything behind the walls. The rooms feel as they did, only warmer and drier."
   },
   {
     "id": "cedar-deck-and-steps",
@@ -128,12 +128,12 @@
     "images": [
       {
         "src": "/images/vance/cedar-deck-and-steps.webp",
-        "alt": "Placeholder image for Cedar Deck and Steps",
+        "alt": "Aerial view of a tiered wooden deck with a hot tub beside a two-storey house and a lawn",
         "credit": "vance/cedar-deck-and-steps",
-        "photoBrief": "A cedar deck with wide steps leading down to a lawn and a simple railing"
+        "photoBrief": "An aerial view of a tiered wooden deck with a hot tub beside a house and lawn"
       }
     ],
-    "summary": "A cedar deck sized for a table of eight, with wide steps down to the garden. The railing is deliberately low so the yard stays in view."
+    "summary": "A tiered cedar deck sized for a table of eight, with a hot tub on the lower level and wide steps down to the garden. Seen from above, the tiers keep each area in its own place."
   },
   {
     "id": "stone-courtyard-patio",
@@ -145,11 +145,11 @@
     "images": [
       {
         "src": "/images/vance/stone-courtyard-patio.webp",
-        "alt": "Placeholder image for Stone Courtyard Patio",
+        "alt": "Small walled back garden with a slate-gravel courtyard, flagstone stepping stones, raised planting beds and fenced boundaries",
         "credit": "vance/stone-courtyard-patio",
-        "photoBrief": "A stone patio in a walled courtyard with planting beds and a built-in bench"
+        "photoBrief": "A small fenced courtyard garden with slate gravel, flagstone stepping stones and raised planting beds"
       }
     ],
-    "summary": "A dry-laid stone patio with drainage worked out before the first slab went down. Planting beds and a bench make it a place to sit, not just walk through."
+    "summary": "A dry-laid slate gravel courtyard with flagstone stepping stones, and drainage worked out before the first stone went down. Raised planting beds soften the fence line."
   }
 ]

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { profile } from "@/data/vance";
 
 export function About() {
@@ -5,7 +6,7 @@ export function About() {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="grid scroll-mt-8 gap-10 md:grid-cols-2"
+      className="grid scroll-mt-8 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,24rem)]"
     >
       <div>
         <h2 id="about-heading" className="font-heading text-4xl">
@@ -16,6 +17,18 @@ export function About() {
             <p key={para}>{para}</p>
           ))}
         </div>
+      </div>
+      <div className="lg:row-span-2">
+        {profile.portrait ? (
+          <Image
+            src={profile.portrait.src}
+            alt={profile.portrait.alt}
+            width={640}
+            height={800}
+            sizes="(min-width: 1024px) 384px, 100vw"
+            className="h-auto w-full border border-border object-cover"
+          />
+        ) : null}
       </div>
       <div>
         <h3 className="font-heading text-2xl">Career</h3>

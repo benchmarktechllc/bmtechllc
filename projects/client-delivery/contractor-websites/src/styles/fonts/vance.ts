@@ -1,9 +1,8 @@
-import { Instrument_Serif, Public_Sans } from "next/font/google";
+import { Oswald, Public_Sans } from "next/font/google";
 
-const display = Instrument_Serif({
+const display = Oswald({
   subsets: ["latin"],
   display: "swap",
-  weight: "400",
   variable: "--font-vance-display",
 });
 const body = Public_Sans({

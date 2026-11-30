@@ -10,7 +10,7 @@ const EXPECTED = {
   vance: {
     brand: "Teodor Vance, Builder",
     typeTag: "Personal portfolio",
-    styleName: "Minimalist professional",
+    styleName: "Bold craftsman",
     features: [
       "Filterable project portfolio",
       "Downloadable portfolio PDF",

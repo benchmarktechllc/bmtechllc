@@ -32,6 +32,22 @@ const files = [
   ...walk(path.join(ROOT, "src/components")),
 ].map((f) => ({ file: rel(f), src: stripComments(readFileSync(f, "utf8")) }));
 
+function walkCss(dir: string): string[] {
+  const out: string[] = [];
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir)) {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) out.push(...walkCss(full));
+    else if (full.endsWith(".css")) out.push(full);
+  }
+  return out;
+}
+
+const cssFiles = walkCss(path.join(ROOT, "src/app")).map((f) => ({
+  file: rel(f),
+  src: readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
+}));
+
 const HEX =
   /(?<![\w&/])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/;
 const COLOR_FN = /\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/;
@@ -60,6 +76,22 @@ describe("guardrail scanner self-test", () => {
     expect(PALETTE.test("bg-accent text-fg")).toBe(false);
     expect(FONT.test("font-[Arial]")).toBe(true);
     expect(FONT.test("font-display")).toBe(false);
+    // color-mix on tokens is allowed in site CSS; literal color functions are not.
+    expect(
+      COLOR_FN.test("color-mix(in srgb, var(--accent) 60%, var(--fg))"),
+    ).toBe(false);
+  });
+});
+
+describe("site CSS guardrails (src/app .css)", () => {
+  it("scans the site CSS files", () => {
+    expect(cssFiles.length).toBeGreaterThan(0);
+  });
+  it("site CSS has no hex or color functions", () => {
+    const bad = cssFiles
+      .filter((f) => HEX.test(f.src) || COLOR_FN.test(f.src))
+      .map((f) => f.file);
+    expect(bad).toEqual([]);
   });
 });
 

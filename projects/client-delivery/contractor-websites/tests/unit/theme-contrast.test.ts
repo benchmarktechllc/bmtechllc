@@ -3,7 +3,9 @@ import {
   SITE_IDS,
   contrastRatio,
   readRootTokens,
+  readText,
   readThemeTokens,
+  readTokensFromCss,
 } from "./helpers/css";
 
 describe("contrastRatio helper", () => {
@@ -26,6 +28,40 @@ const sets: [string, () => Record<string, string>][] = [
   ]),
   [":root", readRootTokens],
 ];
+
+describe("vance accent as text (yellow on dark)", () => {
+  it("vance accent as text on bg >= 4.5", () => {
+    const t = readThemeTokens("vance");
+    expect(contrastRatio(t["--accent"], t["--bg"])).toBeGreaterThanOrEqual(4.5);
+  });
+  it("vance accent as text on surface >= 4.5", () => {
+    const t = readThemeTokens("vance");
+    expect(contrastRatio(t["--accent"], t["--surface"])).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+});
+
+describe("vance print palette (WCAG AA)", () => {
+  const print = () =>
+    readTokensFromCss(
+      readText("src/styles/themes/vance.css"),
+      'html [data-theme="vance"]',
+    );
+  for (const [a, b] of [
+    ["--fg", "--bg"],
+    ["--muted", "--bg"],
+    ["--fg", "--surface"],
+  ] as const) {
+    it(`vance print palette ${a} on ${b} >= 4.5`, () => {
+      const t = print();
+      expect(
+        contrastRatio(t[a], t[b]),
+        `${a} ${t[a]} vs ${b} ${t[b]}`,
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
 
 describe("theme contrast (WCAG AA)", () => {
   for (const [name, read] of sets) {

@@ -1,10 +1,28 @@
 {
   "positioning": "I build kitchens, additions and whole-home renovations, one project at a time, with the same person on site from the first day to the last.",
+  "hero": {
+    "eyebrow": "Builder · Kitchens, additions, whole homes",
+    "headline": ["One builder.", "Start to finish."],
+    "stats": [
+      {
+        "value": "20",
+        "label": "Years on the tools"
+      },
+      {
+        "value": "40+",
+        "label": "Projects completed"
+      },
+      {
+        "value": "1",
+        "label": "Point of contact"
+      }
+    ]
+  },
   "portrait": {
     "src": "/images/vance/portrait.webp",
-    "alt": "Placeholder image for Teodor Vance's portrait",
+    "alt": "A carpenter's hand resting on a length of oak while measuring it on a workshop bench, sawdust catching the warm light",
     "credit": "vance/portrait",
-    "photoBrief": "Portrait of a builder in work clothes standing in a half-finished room, smiling at the camera"
+    "photoBrief": "A close-up of a carpenter's hands measuring a board in a workshop, face not visible"
   },
   "bio": [
     "I started as a framing carpenter and spent my first decade learning how houses go together, and how they fail. That is why I still prefer to be on site every day rather than managing from a truck.",

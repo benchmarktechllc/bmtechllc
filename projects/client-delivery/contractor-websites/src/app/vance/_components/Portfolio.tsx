@@ -28,9 +28,9 @@ export function Portfolio() {
       <Suspense
         fallback={
           <ul aria-label="Projects" className={GRID}>
-            {projects.map((p) => (
+            {projects.map((p, index) => (
               <li key={p.id}>
-                <ProjectCard project={p} />
+                <ProjectCard project={p} eager={index < 3} />
               </li>
             ))}
           </ul>
@@ -40,9 +40,9 @@ export function Portfolio() {
           <FilterControls className="mt-6" />
           <FilterCount className="mt-4" />
           <FilterResults className={GRID}>
-            {projects.map((p) => (
+            {projects.map((p, index) => (
               <FilterItem key={p.id} id={p.id}>
-                <ProjectCard project={p} />
+                <ProjectCard project={p} eager={index < 3} />
               </FilterItem>
             ))}
           </FilterResults>

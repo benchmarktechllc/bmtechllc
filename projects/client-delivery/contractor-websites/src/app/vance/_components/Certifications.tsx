@@ -2,7 +2,11 @@ import { profile } from "@/data/vance";
 
 export function Certifications() {
   return (
-    <section aria-labelledby="certifications-heading">
+    <section
+      id="credentials"
+      aria-labelledby="certifications-heading"
+      className="scroll-mt-8"
+    >
       <h2 id="certifications-heading" className="font-heading text-4xl">
         Certifications
       </h2>

@@ -44,6 +44,16 @@ test.describe("vance print route", () => {
     }
   });
 
+  test("renders on a white ground under print media", async ({ page }) => {
+    await page.goto("/vance/portfolio/print");
+    await expectDemoBanner(page);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator('[data-theme="vance"]').first()).toHaveCSS(
+      "background-color",
+      "rgb(255, 255, 255)",
+    );
+  });
+
   test("has no interactive filter controls", async ({ page }) => {
     await page.goto("/vance/portfolio/print");
     await expectDemoBanner(page);

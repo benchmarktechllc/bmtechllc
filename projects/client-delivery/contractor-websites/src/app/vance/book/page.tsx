@@ -8,7 +8,8 @@ export default function Page() {
     <main
       id="main"
       tabIndex={-1}
-      className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-12 focus-visible:outline-none sm:px-6 sm:py-20"
+      className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-12 focus-visible:outline-none sm:px-6 sm:py-20 lg:px-8"
+      data-vance-page="book"
     >
       <h1 className="font-heading text-5xl leading-none sm:text-6xl">
         Book a consultation

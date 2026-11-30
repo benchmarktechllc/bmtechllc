@@ -153,8 +153,30 @@ export interface Reference {
   relation: string;
 }
 
+export interface PhotoCredit {
+  /** Matches ImageRef.credit. */
+  id: string;
+  title: string;
+  author: string;
+  licence: string;
+  licenceUrl: string;
+  sourceUrl: string;
+}
+
+export interface VanceStat {
+  value: string;
+  label: string;
+}
+
+export interface VanceHero {
+  eyebrow: string;
+  headline: string[];
+  stats: VanceStat[];
+}
+
 export interface VanceProfile {
   positioning: string;
+  hero: VanceHero;
   portrait?: ImageRef;
   bio: string[];
   timeline: TimelineEntry[];

@@ -45,8 +45,9 @@ test.describe("site themes", () => {
           root.getByRole("region", { name: "Demo banner" }),
         ).toBeVisible();
         const h1 = root.getByRole("main").getByRole("heading", { level: 1 });
-        // Halvorsen's h1 carries the brand (visually hidden) plus the 3 hero headline lines.
-        if (site.id === "halvorsen") await expect(h1).toContainText(site.brand);
+        // Halvorsen's and Vance's h1 carry the brand (visually hidden) plus the hero headline lines.
+        if (site.id === "halvorsen" || site.id === "vance")
+          await expect(h1).toContainText(site.brand);
         else await expect(h1).toHaveText(site.brand);
       });
 

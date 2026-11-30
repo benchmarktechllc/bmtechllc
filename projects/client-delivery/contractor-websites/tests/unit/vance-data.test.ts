@@ -1,7 +1,12 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseAvailability, parseProjects, parseReferences } from "@/lib/parse";
+import {
+  parseAvailability,
+  parseProjects,
+  parseReferences,
+  parseVanceProfile,
+} from "@/lib/parse";
 import { applyFilters } from "@/lib/filter";
 import {
   availability,
@@ -11,6 +16,7 @@ import {
   testimonials,
 } from "@/data/vance";
 import { ROOT, readText } from "./helpers/css";
+import { webpSize } from "./helpers/webp";
 
 const count = (cat: string) =>
   projects.filter((p) => p.category === cat).length;
@@ -119,6 +125,123 @@ describe("vance images", () => {
       expect(ref.alt.trim(), `alt for ${ref.src}`).not.toBe("");
       expect(credits, `credit ${ref.credit}`).toContain(ref.credit);
     }
+  });
+});
+
+describe("vance real photos", () => {
+  const items = [
+    ...projects.flatMap((p) =>
+      p.images.map((ref) => ({ ref, w: 1200, h: 800 })),
+    ),
+    ...(profile.portrait ? [{ ref: profile.portrait, w: 640, h: 800 }] : []),
+  ];
+
+  it("covers 9 project images and the portrait", () => {
+    expect(items.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("every credit line has an https:// source, an author and a licence, and is not a placeholder", () => {
+    const lines = readText("public/images/CREDITS.md").split("\n");
+    for (const { ref } of items) {
+      const matching = lines.filter((l) => l.includes(ref.credit));
+      expect(matching.length, `credit line for ${ref.credit}`).toBeGreaterThan(
+        0,
+      );
+      const line = matching.find(
+        (l) =>
+          /https:\/\//.test(l) &&
+          /\b(author|photographer|photo by|by)\b/i.test(l) &&
+          /licen[cs]e|CC0|CC BY|public domain/i.test(l) &&
+          !/generated placeholder/i.test(l),
+      );
+      expect(
+        line,
+        `credit ${ref.credit} needs https:// source, author, licence, no "generated placeholder"`,
+      ).toBeDefined();
+    }
+  });
+
+  it("no Vance alt text says placeholder", () => {
+    for (const { ref } of items) {
+      expect(ref.alt.toLowerCase(), `alt for ${ref.src}`).not.toContain(
+        "placeholder",
+      );
+    }
+  });
+
+  it("image files are real photos at the specified size (> 20 KB, 1200x800 / 640x800)", () => {
+    for (const { ref, w, h } of items) {
+      const file = path.join(ROOT, "public", ref.src);
+      expect(statSync(file).size, `size of ${ref.src}`).toBeGreaterThan(
+        20 * 1024,
+      );
+      expect(webpSize(file), `dimensions of ${ref.src}`).toEqual({
+        width: w,
+        height: h,
+      });
+    }
+  });
+});
+
+describe("vance hero seed", () => {
+  it("has an eyebrow, two short headline lines and three stats", () => {
+    expect(profile.hero.eyebrow.trim()).not.toBe("");
+    expect(profile.hero.headline).toHaveLength(2);
+    for (const line of profile.hero.headline) {
+      expect(line.trim()).not.toBe("");
+      expect(line.length).toBeLessThanOrEqual(18);
+    }
+    expect(profile.hero.stats).toHaveLength(3);
+    for (const s of profile.hero.stats) {
+      expect(s.value.trim()).not.toBe("");
+      expect(s.label.trim()).not.toBe("");
+    }
+  });
+
+  const base = (): Record<string, unknown> => ({
+    ...JSON.parse(JSON.stringify(profile)),
+  });
+  const hero = (p: Record<string, unknown>) =>
+    p.hero as { headline: string[]; stats: unknown[] };
+
+  it("parseVanceProfile accepts the seed", () => {
+    expect(parseVanceProfile(base()).hero.stats).toHaveLength(3);
+  });
+
+  it("parseVanceProfile rejects a missing hero", () => {
+    const p = base();
+    delete p.hero;
+    expect(() => parseVanceProfile(p)).toThrow(/hero/);
+  });
+
+  it("parseVanceProfile rejects 2 stats", () => {
+    const p = base();
+    hero(p).stats.pop();
+    expect(() => parseVanceProfile(p)).toThrow(/stats/);
+  });
+
+  it("parseVanceProfile rejects 4 stats", () => {
+    const p = base();
+    hero(p).stats.push({ value: "9", label: "Extra" });
+    expect(() => parseVanceProfile(p)).toThrow(/stats/);
+  });
+
+  it("parseVanceProfile rejects an empty headline", () => {
+    const p = base();
+    hero(p).headline = [];
+    expect(() => parseVanceProfile(p)).toThrow(/headline/);
+  });
+
+  it("parseVanceProfile rejects a 19-character headline line", () => {
+    const p = base();
+    hero(p).headline = ["One builder.", "x".repeat(19)];
+    expect(() => parseVanceProfile(p)).toThrow(/headline/);
+  });
+
+  it("parseVanceProfile accepts an 18-character headline line", () => {
+    const p = base();
+    hero(p).headline = ["x".repeat(18)];
+    expect(parseVanceProfile(p).hero.headline).toHaveLength(1);
   });
 });
 

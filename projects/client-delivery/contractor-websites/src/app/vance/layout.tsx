@@ -6,6 +6,7 @@ import { vanceFonts } from "@/styles/fonts/vance";
 import { getShowcaseCard } from "@/data/showcase";
 import { SiteFooter } from "./_components/SiteFooter";
 import { SiteHeader } from "./_components/SiteHeader";
+import "./_components/vance.css";
 
 export const metadata: Metadata = { title: getShowcaseCard("vance").brand };
 

@@ -3,13 +3,15 @@ import {
   COLOR_TOKENS,
   SITE_IDS,
   TOKEN_NAMES,
+  luminance,
   readRootTokens,
+  readTokensFromCss,
   readText,
   readThemeTokens,
 } from "./helpers/css";
 
 const RADIUS: Record<string, string> = {
-  vance: "2px",
+  vance: "0",
   halvorsen: "0",
   marrow: "0",
   brightframe: "16px",
@@ -72,6 +74,29 @@ describe("theme tokens", () => {
     const block = /\[data-theme="halvorsen"\]\s*\{([^}]*)\}/.exec(css);
     expect(block, "halvorsen theme block").not.toBeNull();
     expect(block![1]).toMatch(/color-scheme:\s*dark\s*;/);
+  });
+
+  it("vance declares color-scheme: dark so native controls match its dark surfaces", () => {
+    const css = readText("src/styles/themes/vance.css").replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    );
+    const block = /\[data-theme="vance"\]\s*\{([^}]*)\}/.exec(css);
+    expect(block, "vance theme block").not.toBeNull();
+    expect(block![1]).toMatch(/color-scheme:\s*dark\s*;/);
+  });
+
+  it("vance print override is light", () => {
+    const t = readTokensFromCss(
+      readText("src/styles/themes/vance.css"),
+      'html [data-theme="vance"]',
+    );
+    for (const name of ["--bg", "--fg", "--muted", "--surface", "--border"]) {
+      expect(t[name], name).toMatch(/^#[0-9a-fA-F]{6}$/);
+    }
+    // Light ground: background and surface are both light.
+    expect(luminance(t["--bg"])).toBeGreaterThan(0.8);
+    expect(luminance(t["--surface"])).toBeGreaterThan(0.8);
   });
 
   it("themes.css imports all five theme files", () => {

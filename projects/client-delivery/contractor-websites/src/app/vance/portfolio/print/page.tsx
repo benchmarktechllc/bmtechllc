@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getShowcaseCard } from "@/data/showcase";
-import { profile, projects, references } from "@/data/vance";
+import { photoCredits, profile, projects, references } from "@/data/vance";
 import { ProjectCard } from "../../_components/ProjectCard";
 
 export const metadata: Metadata = {
@@ -10,6 +10,10 @@ export const metadata: Metadata = {
 
 export default function Page() {
   const { brand } = getShowcaseCard("vance");
+  const usedCredits = new Set(
+    projects.flatMap((p) => p.images.map((i) => i.credit)),
+  );
+  const credits = photoCredits.filter((c) => usedCredits.has(c.id));
   return (
     <main
       id="main"
@@ -79,6 +83,20 @@ export default function Page() {
           {references.map((r) => (
             <li key={r.id}>
               {r.name}, {r.role}. {r.relation}. Contact details on request.
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="p-credits" className="break-inside-avoid">
+        <h2 id="p-credits" className="font-heading text-2xl">
+          Photo credits
+        </h2>
+        <ul className="mt-3 flex flex-col gap-1 text-xs leading-relaxed">
+          {credits.map((c) => (
+            <li key={c.id}>
+              {c.title} by {c.author}, <a href={c.licenceUrl}>{c.licence}</a>.{" "}
+              {c.sourceUrl}
             </li>
           ))}
         </ul>

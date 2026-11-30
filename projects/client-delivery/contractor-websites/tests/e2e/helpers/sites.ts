@@ -18,9 +18,9 @@ export const SITES: SiteInfo[] = [
     id: "vance",
     path: "/vance",
     brand: "Teodor Vance, Builder",
-    styleName: "Minimalist professional",
-    radiusPx: 2,
-    displayFont: "instrumentserif",
+    styleName: "Bold craftsman",
+    radiusPx: 0,
+    displayFont: "oswald",
     bodyFont: "publicsans",
   },
   {

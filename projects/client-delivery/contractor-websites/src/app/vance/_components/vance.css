@@ -1,0 +1,75 @@
+/* Vance site styles. Base rules are the final state; motion is added only when the visitor allows it. */
+
+/* Hazard stripe: two accent tones in 14px diagonal bands. */
+[data-theme="vance"] [data-vance-hero] {
+  background-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+[data-theme="vance"] [data-vance-hero] h1 {
+  text-transform: uppercase;
+}
+
+/* Keep the primary navigation's touch targets usable if utility output is unavailable. */
+[data-theme="vance"] header nav[aria-label="Primary"] a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding-inline: 0.5rem;
+}
+
+[data-theme="vance"] [data-vance-hazard] {
+  height: 1.5rem;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--accent) 0 14px,
+    color-mix(in srgb, var(--accent) 62%, var(--accent-fg)) 14px 28px
+  );
+}
+
+@media (min-width: 40rem) {
+  [data-theme="vance"] [data-vance-hazard] {
+    height: 2.5rem;
+  }
+}
+
+/* Hard offset shadows for buttons. */
+[data-theme="vance"] [data-vance-offset="on-accent"] {
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--accent) 45%, var(--accent-fg));
+}
+
+[data-theme="vance"] [data-vance-offset="on-bg"] {
+  box-shadow: 4px 4px 0 var(--accent);
+}
+
+[data-theme="vance"] [data-vance-page="book"] :is(input, select, button) {
+  border-radius: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="vance"] [data-vance-offset] {
+    transition:
+      transform var(--motion-ms) ease-out,
+      box-shadow var(--motion-ms) ease-out;
+  }
+
+  [data-theme="vance"] [data-vance-offset]:hover {
+    transform: translate(-2px, -2px);
+  }
+}
+
+/* The stripe and bands are screen decoration; the printed portfolio is plain. */
+@media print {
+  [data-theme="vance"] {
+    background-color: var(--bg);
+  }
+
+  [data-theme="vance"] [data-vance-hazard] {
+    display: none;
+  }
+}
+
+/* Keyboard focus inside the yellow band: the base ring colour would vanish on the accent. */
+[data-theme="vance"] [data-vance-hero] :focus-visible {
+  outline-color: var(--accent-fg);
+}

@@ -21,6 +21,11 @@ export interface VanceTestimonial {
 }
 
 export interface VanceProfile {
+  hero: {
+    eyebrow: string;
+    headline: string[];
+    stats: { value: string; label: string }[];
+  };
   bio: string[];
   timeline: { year: number; title: string; detail: string }[];
   certifications: { id: string; name: string; issuer: string; year: number }[];

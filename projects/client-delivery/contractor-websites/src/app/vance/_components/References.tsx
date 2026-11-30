@@ -2,7 +2,11 @@ import { references } from "@/data/vance";
 
 export function References() {
   return (
-    <section aria-labelledby="references-heading">
+    <section
+      id="references"
+      aria-labelledby="references-heading"
+      className="scroll-mt-8"
+    >
       <h2 id="references-heading" className="font-heading text-4xl">
         References
       </h2>

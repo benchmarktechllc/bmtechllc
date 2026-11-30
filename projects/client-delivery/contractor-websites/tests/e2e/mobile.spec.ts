@@ -40,6 +40,42 @@ test.describe("mobile layout", () => {
     }
   });
 
+  test("vance header nav links are inside the viewport and at least 44px tall", async ({
+    page,
+  }) => {
+    await page.goto("/vance");
+    const viewport = page.viewportSize()!;
+    const header = page.getByRole("banner");
+    for (const name of ["Work", "About", "Credentials", "References"]) {
+      const link = header.getByRole("link", { name, exact: true });
+      await expect(link).toBeVisible();
+      const box = await link.boundingBox();
+      expect(box, `${name} box`).not.toBeNull();
+      expect(box!.x, `${name} left`).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width, `${name} right`).toBeLessThanOrEqual(
+        viewport.width,
+      );
+      expect(box!.height, `${name} height`).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test("vance hero headline fits the viewport without horizontal scroll", async ({
+    page,
+  }) => {
+    await page.goto("/vance");
+    const h1 = page.getByRole("main").getByRole("heading", { level: 1 });
+    await expect(h1).toBeVisible();
+    const box = await h1.boundingBox();
+    expect(box, "h1 box").not.toBeNull();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow, "horizontal overflow in px").toBeLessThanOrEqual(0);
+  });
+
   test("vance filter controls fit inside the viewport width", async ({
     page,
   }) => {
