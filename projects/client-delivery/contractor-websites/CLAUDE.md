@@ -8,12 +8,12 @@ Local sales demo: five fictional contractor websites plus a showcase page, in on
 - Pre-commit (repo-wide dispatcher `../../../.githooks/pre-commit`) runs lint + typecheck when this project has staged files.
 
 ## Folder map
-- `src/app/page.tsx`: showcase `/`
+- `src/app/(showcase)/`: showcase `/` (route group with its own layout so the banner comes from a layout)
 - `src/app/{vance,halvorsen,marrow,brightframe,cinderwell}/`: one route tree per site (layout, pages, site-owned `_components/`)
 - `src/app/api/sim/*`: stateless simulation endpoints: availability, estimate, lead-score, receptionist (AI receptionist), followups (email/SMS log), login/logout (demo login)
 - `src/proxy.ts`: demo-login route guard for `/cinderwell/portal/*`
 - `src/components/shared/`: shared behavior components and guardrail labels (`DemoBanner`, `SimulatedBadge`, `SimulatedNotice`); uploads are client-only previews in `UploadPreview`
-- `src/styles/themes.css` + `src/styles/themes/<site>.css`: the five theme token files
+- `src/styles/themes.css` + `src/styles/themes/<site>.css`: the five theme token files · `src/styles/fonts/<site>.ts`: per-site `next/font` pairs
 - `src/lib/types.ts`: data shapes · `src/lib/`: pure simulation logic (scoring, estimates, slots, intents)
 - `src/data/<site>/*.json` + `index.ts`: typed sample data
 - `tests/unit/` (Vitest) · `tests/e2e/` (Playwright) · `fixtures/` (test files, e.g. sample uploads) · `tests/screenshots/` (gitignored)

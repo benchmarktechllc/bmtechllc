@@ -4,6 +4,11 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Keeps each site's font CSS out of chunks shared with other routes, so a
+    // site only preloads its own font files.
+    cssChunking: { type: "graph", requestCost: 1000 },
+  },
   turbopack: {
     rules: {
       "*.css": {

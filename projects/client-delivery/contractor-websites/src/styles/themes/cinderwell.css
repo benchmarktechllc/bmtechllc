@@ -1,1 +1,17 @@
-/* Theme tokens for cinderwell: defined in Slice 0 (docs/SPEC.md section 6). */
+/* Theme tokens for cinderwell (docs/SPEC.md section 6). Use accent only as a fill behind accent-fg. */
+[data-theme="cinderwell"] {
+  --bg: #1c1e21;
+  --surface: #26292d;
+  --fg: #f2f2f0;
+  --muted: #b0b3b8;
+  --border: #4a4e54;
+  --accent: #ff6a13;
+  --accent-fg: #1c1e21;
+  --danger: #ff7b72;
+  --success: #5fd38d;
+  --font-display: var(--font-cinderwell-display), sans-serif;
+  --font-body: var(--font-cinderwell-body), sans-serif;
+  --radius: 4px;
+  --shadow: 4px 4px 0 #000000;
+  --motion-ms: 120ms;
+}

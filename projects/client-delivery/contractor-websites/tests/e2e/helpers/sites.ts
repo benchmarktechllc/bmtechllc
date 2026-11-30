@@ -1,0 +1,96 @@
+export type SiteId =
+  "vance" | "halvorsen" | "marrow" | "brightframe" | "cinderwell";
+
+export interface SiteInfo {
+  id: SiteId;
+  path: string;
+  brand: string;
+  styleName: string;
+  radiusPx: number;
+  /** Lowercase letters-only keys, matched against computed font-family (also stripped). */
+  displayFont: string;
+  bodyFont: string;
+}
+
+/** Build order (docs/SPEC.md section 6 / 3.0). */
+export const SITES: SiteInfo[] = [
+  {
+    id: "vance",
+    path: "/vance",
+    brand: "Teodor Vance, Builder",
+    styleName: "Minimalist professional",
+    radiusPx: 2,
+    displayFont: "instrumentserif",
+    bodyFont: "publicsans",
+  },
+  {
+    id: "halvorsen",
+    path: "/halvorsen",
+    brand: "Halvorsen Pierce Construction",
+    styleName: "Corporate executive",
+    radiusPx: 0,
+    displayFont: "archivo",
+    bodyFont: "ibmplexsans",
+  },
+  {
+    id: "marrow",
+    path: "/marrow",
+    brand: "Atelier Marrow Renovation",
+    styleName: "Luxury architectural",
+    radiusPx: 0,
+    displayFont: "cormorantgaramond",
+    bodyFont: "jost",
+  },
+  {
+    id: "brightframe",
+    path: "/brightframe",
+    brand: "BrightFrame Build",
+    styleName: "Modern, technology-driven",
+    radiusPx: 16,
+    displayFont: "spacegrotesk",
+    bodyFont: "inter",
+  },
+  {
+    id: "cinderwell",
+    path: "/cinderwell",
+    brand: "Cinderwell Contracting",
+    styleName: "Industrial bold",
+    radiusPx: 4,
+    displayFont: "barlowcondensed",
+    bodyFont: "barlow",
+  },
+];
+
+export const TOKENS = [
+  "--bg",
+  "--surface",
+  "--fg",
+  "--muted",
+  "--border",
+  "--accent",
+  "--accent-fg",
+  "--danger",
+  "--success",
+  "--font-display",
+  "--font-body",
+  "--radius",
+  "--shadow",
+  "--motion-ms",
+] as const;
+
+export interface RouteInfo {
+  name: string;
+  path: string;
+  /** Present for site routes. */
+  site?: SiteInfo;
+}
+
+export const ROUTES: RouteInfo[] = [
+  { name: "showcase", path: "/" },
+  ...SITES.map((s) => ({ name: s.id, path: s.path, site: s })),
+];
+
+/** Lowercase, letters only: "Instrument Serif", "instrument-serif" -> "instrumentserif". */
+export function fontKey(s: string): string {
+  return s.toLowerCase().replace(/[^a-z]/g, "");
+}

@@ -118,3 +118,15 @@ export interface OutboxMsg {
   scheduledFor: string;
   trigger: string;
 }
+
+export type SiteTypeTag = "Personal portfolio" | "Company website";
+
+export interface ShowcaseCard {
+  site: SiteId;
+  brand: string;
+  typeTag: SiteTypeTag;
+  styleName: string;
+  /** Exactly three feature highlights. */
+  features: string[];
+  hero?: ImageRef;
+}

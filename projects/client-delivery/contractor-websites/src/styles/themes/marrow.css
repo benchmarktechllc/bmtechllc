@@ -1,1 +1,17 @@
-/* Theme tokens for marrow: defined in Slice 0 (docs/SPEC.md section 6). */
+/* Theme tokens for marrow (docs/SPEC.md section 6). Use accent only as a fill behind accent-fg. */
+[data-theme="marrow"] {
+  --bg: #e9e3da;
+  --surface: #f4f0ea;
+  --fg: #2a2420;
+  --muted: #5e544b;
+  --border: #c9bfb1;
+  --accent: #8a5a2b;
+  --accent-fg: #ffffff;
+  --danger: #9b2c2c;
+  --success: #3d6b3f;
+  --font-display: var(--font-marrow-display), serif;
+  --font-body: var(--font-marrow-body), sans-serif;
+  --radius: 0;
+  --shadow: none;
+  --motion-ms: 400ms;
+}

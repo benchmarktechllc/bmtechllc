@@ -1,1 +1,17 @@
-/* Theme tokens for halvorsen: defined in Slice 0 (docs/SPEC.md section 6). */
+/* Theme tokens for halvorsen (docs/SPEC.md section 6). Use accent only as a fill behind accent-fg. */
+[data-theme="halvorsen"] {
+  --bg: #0f1b2d;
+  --surface: #16263d;
+  --fg: #eef1f6;
+  --muted: #a9b4c6;
+  --border: #2c405d;
+  --accent: #c8a15a;
+  --accent-fg: #0f1b2d;
+  --danger: #ff8a80;
+  --success: #7fd1a0;
+  --font-display: var(--font-halvorsen-display), sans-serif;
+  --font-body: var(--font-halvorsen-body), sans-serif;
+  --radius: 0;
+  --shadow: none;
+  --motion-ms: 140ms;
+}

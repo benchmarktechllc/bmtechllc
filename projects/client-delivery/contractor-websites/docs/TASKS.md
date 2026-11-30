@@ -4,7 +4,7 @@ Every slice runs the loop in `CLAUDE.md`: architect plan → user approval → t
 
 Precondition (setup, after approval of these docs): the app is scaffolded with `create-next-app`, with placeholder routes, empty theme files, typed placeholder data, tooling (Prettier, Vitest, Playwright, pre-commit), `README.md`, `CLAUDE.md`, agent files, hooks, commands and skills in place.
 
-## Slice 0: Showcase and site shells
+## Slice 0: Showcase and site shells (done 2026-11-30)
 Goal: The presenter opens `/` in a local production build, sees five themed demo cards and reaches all five site routes, each already in its own theme with the demo banner.
 Context: SPEC.md sections 2, 3.0, 6, 8, 9; follow the pattern in `src/app/layout.tsx` (scaffold root layout)
 Acceptance criteria:

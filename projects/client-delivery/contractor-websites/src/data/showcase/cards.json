@@ -1,0 +1,57 @@
+[
+  {
+    "site": "vance",
+    "brand": "Teodor Vance, Builder",
+    "typeTag": "Personal portfolio",
+    "styleName": "Minimalist professional",
+    "features": [
+      "Filterable project portfolio",
+      "Downloadable portfolio PDF",
+      "Consultation booking calendar"
+    ]
+  },
+  {
+    "site": "halvorsen",
+    "brand": "Halvorsen Pierce Construction",
+    "typeTag": "Company website",
+    "styleName": "Corporate executive",
+    "features": [
+      "Interactive NYC project map",
+      "Filterable portfolio and case studies",
+      "RFP and subcontractor forms"
+    ]
+  },
+  {
+    "site": "marrow",
+    "brand": "Atelier Marrow Renovation",
+    "typeTag": "Company website",
+    "styleName": "Luxury architectural",
+    "features": [
+      "Before-and-after slider",
+      "Renovation cost estimator",
+      "Consultation booking with photo uploads"
+    ]
+  },
+  {
+    "site": "brightframe",
+    "brand": "BrightFrame Build",
+    "typeTag": "Company website",
+    "styleName": "Modern, technology-driven",
+    "features": [
+      "Scripted AI receptionist (EN/ES)",
+      "Estimate request with lead scoring",
+      "Simulated email and SMS follow-ups"
+    ]
+  },
+  {
+    "site": "cinderwell",
+    "brand": "Cinderwell Contracting",
+    "typeTag": "Company website",
+    "styleName": "Industrial bold",
+    "features": [
+      "Client portal with demo login",
+      "Progress dashboard and milestones",
+      "Change-order approvals"
+    ]
+  }
+]

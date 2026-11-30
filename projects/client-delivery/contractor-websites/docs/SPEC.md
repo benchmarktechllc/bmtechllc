@@ -88,7 +88,7 @@ Accepted simplifications:
 
 ## 6. Shared vs site-specific
 
-- **Shared** (`src/components/shared/`, styled only through token utilities): `DemoBanner`, `SimulatedBadge`, `SimulatedNotice`, `ResetDemoButton`, `BookingCalendar`, `FilterableGrid`, `ProjectMap`, `BeforeAfterSlider`, `Gallery` (tabs + lightbox), `Testimonials`, `InquiryForm` + `LeadScoreCard`, `CostEstimator`, `UploadPreview`, `ChatWidget`, `OutboxLog`.
+- **Shared** (`src/components/shared/`, styled only through token utilities): `ThemeRoot` (`data-theme` + font variables), `DemoBanner`, `SimulatedBadge`, `SimulatedNotice`, `FictionalNotice`, `ResetDemoButton`, `BookingCalendar`, `FilterableGrid`, `ProjectMap`, `BeforeAfterSlider`, `Gallery` (tabs + lightbox), `Testimonials`, `InquiryForm` + `LeadScoreCard`, `CostEstimator`, `UploadPreview`, `ChatWidget`, `OutboxLog`.
 - **Site-owned** (`src/app/<site>/_components/`): Header, Hero, Footer, section composition, copy, imagery, icon choice. No site imports another site's `_components`.
 - **Tokens** (one file per site in `src/styles/themes/<site>.css`, each scoped to `[data-theme=…]` and imported by `src/styles/themes.css`; exposed through Tailwind `@theme inline`): `--bg --surface --fg --muted --border --accent --accent-fg --danger --success --font-display --font-body --radius --shadow --motion-ms`.
 - **Distinctness rules**: each site has its own font pair, accent hue, radius and density:
@@ -101,7 +101,7 @@ Accepted simplifications:
 | brightframe | Space Grotesk / Inter | electric violet + cyan | 16px | soft cards, gradients |
 | cinderwell | Barlow Condensed / Barlow | safety orange on charcoal | 4px | heavy borders, caps |
 
-Fonts come through `next/font/google`, which self-hosts them at build time.
+Fonts come through `next/font/google`, which self-hosts them at build time. Each site's pair lives in `src/styles/fonts/<site>.ts` and only its layout imports it, so a site preloads only its own fonts (`experimental.cssChunking` in `next.config.ts` keeps the font CSS in per-site chunks); only the showcase imports all five via `src/styles/fonts/index.ts`.
 
 ## 7. Simulations and data
 

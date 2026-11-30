@@ -1,1 +1,17 @@
-/* Theme tokens for brightframe: defined in Slice 0 (docs/SPEC.md section 6). */
+/* Theme tokens for brightframe (docs/SPEC.md section 6). Use accent only as a fill behind accent-fg. */
+[data-theme="brightframe"] {
+  --bg: #f6f5ff;
+  --surface: #ffffff;
+  --fg: #14122b;
+  --muted: #565377;
+  --border: #dcd8f5;
+  --accent: #6d28d9;
+  --accent-fg: #ffffff;
+  --danger: #c0262d;
+  --success: #0f766e;
+  --font-display: var(--font-brightframe-display), sans-serif;
+  --font-body: var(--font-brightframe-body), sans-serif;
+  --radius: 16px;
+  --shadow: 0 12px 32px -12px #6d28d959;
+  --motion-ms: 240ms;
+}
