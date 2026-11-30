@@ -90,7 +90,7 @@ Accepted simplifications:
 
 - **Shared** (`src/components/shared/`, styled only through token utilities): `DemoBanner`, `SimulatedBadge`, `SimulatedNotice`, `ResetDemoButton`, `BookingCalendar`, `FilterableGrid`, `ProjectMap`, `BeforeAfterSlider`, `Gallery` (tabs + lightbox), `Testimonials`, `InquiryForm` + `LeadScoreCard`, `CostEstimator`, `UploadPreview`, `ChatWidget`, `OutboxLog`.
 - **Site-owned** (`src/app/<site>/_components/`): Header, Hero, Footer, section composition, copy, imagery, icon choice. No site imports another site's `_components`.
-- **Tokens** (`src/styles/themes.css`, one `[data-theme=…]` block per site, exposed through Tailwind `@theme inline`): `--bg --surface --fg --muted --border --accent --accent-fg --danger --success --font-display --font-body --radius --shadow --motion-ms`.
+- **Tokens** (one file per site in `src/styles/themes/<site>.css`, each scoped to `[data-theme=…]` and imported by `src/styles/themes.css`; exposed through Tailwind `@theme inline`): `--bg --surface --fg --muted --border --accent --accent-fg --danger --success --font-display --font-body --radius --shadow --motion-ms`.
 - **Distinctness rules**: each site has its own font pair, accent hue, radius and density:
 
 | Theme | Display / body font | Accent | Radius | Feel |

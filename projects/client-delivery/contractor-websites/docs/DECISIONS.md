@@ -40,12 +40,12 @@ The Claude Code agent files go in `.claude/agents/`. The tool lists are allowlis
 | architect | Opus | Read, Grep, Glob | none | Planning benefits most from the strongest model, and read-only means it can't drift into building. |
 | frontend-dev | Sonnet | Read, Grep, Glob, Edit, Write, Bash | `src/app/**` (except `api/`), `src/components/**`, `src/styles/**`, `public/**` | UI volume work on a cheaper model; split from backend so failures route to one owner. |
 | backend-dev | Sonnet | Read, Grep, Glob, Edit, Write, Bash | `src/app/api/**`, `src/lib/**`, `src/data/**`, `proxy.ts`/`middleware.ts`, `scripts/**` | Deterministic simulation logic and data, which is unit-testable on its own. |
-| tester | Sonnet | Read, Grep, Glob, Edit, Write, Bash | `tests/**`, `playwright.config.ts` only (hook-enforced) | Can't "fix" a failure by editing product code; reports to the owning builder instead. |
+| tester | Sonnet | Read, Grep, Glob, Edit, Write, Bash | `tests/**`, `fixtures/**`, `playwright.config.ts`, `vitest.config.ts` only (hook-enforced) | Writes the failing tests first and can't "fix" a failure by editing product code; reports to the owning builder instead. |
 | reviewer | Opus | Read, Grep, Glob, Bash limited to `git diff`/`log`/`show`/`status` (hook-enforced) | none | An independent, read-only judge of the diff; BLOCKING vs non-blocking findings. |
 
 **Failure routing:** the tester tags each failure `frontend` or `backend` by the owning path above; the main agent sends it to that builder.
 
-**Gates (in `CLAUDE.md`):** the architect plan waits for your approval → build → test → review → the main agent shows you the BLOCKING findings → commit only after your go-ahead. A slice gets at most two test-fix cycles; when the cap is hit, the main agent stops and escalates with the failing tests, both attempts and the diagnoses.
+**Gates (in `CLAUDE.md`):** the architect plan waits for your approval → tester writes failing tests from the acceptance criteria → builders implement until they pass (never editing tests) → review → the main agent shows you the BLOCKING findings → commit only after your go-ahead. A slice gets at most two test-fix cycles; when the cap is hit, the main agent stops and escalates with the failing tests, both attempts and the diagnoses.
 
 ## 4. Skill assignments
 
@@ -58,9 +58,11 @@ Installed with `npx skills add <repo> --skill <name>` into `.claude/skills/` and
 | architect | `vercel-composition-patterns` (vercel-labs/agent-skills) | Guides the shared-component APIs (compound components, no boolean-prop sprawl). |
 | frontend-dev | `frontend-design` (anthropics/skills) | Pushes each theme toward a distinctive, non-template look. |
 | frontend-dev | `vercel-react-best-practices` (vercel-labs/agent-skills) | Keeps client boundaries, re-renders and bundles in check (matters for the Leaflet import). |
-| backend-dev | `next-best-practices` (vercel-labs/next-skills) | Covers route handlers, the request guard, cookies and the App Router conventions it owns. |
-| tester | `playwright-best-practices` (sanity-io/sanity) | Resilient locators and web-first assertions cut flakiness within the two-cycle cap. |
-| tester | `webapp-testing` (anthropics/skills), for visual spot-checks only | Captures the desktop and mobile screenshots for your review; Playwright Test stays the source of truth. |
+| backend-dev | none: `AGENTS.md` + `node_modules/next/dist/docs/` (replaces `next-best-practices`) | Vercel retired `next-best-practices` in favor of the version-matched docs bundled with Next 16.3+; user-approved 2026-11-30. |
+| tester | `playwright-best-practices` (currents-dev/playwright-best-practices-skill) | Resilient locators and web-first assertions cut flakiness within the two-cycle cap; the sanity-io/sanity repo doesn't contain this skill (user-approved substitution 2026-11-30). |
+| tester | `webapp-testing` (anthropics/skills), for visual spot-checks only | Its recon-then-screenshot approach, run with Node Playwright against `next start` (no Python toolchain), produces your review screenshots; Playwright Test stays the source of truth. |
+
+All skills are pinned by commit in `skills-lock.json`; restore them with `npx skills experimental_install`.
 | reviewer | `requesting-code-review` (obra/superpowers) | Gives a consistent review structure and severity grading. |
 | reviewer | `web-design-guidelines` (vercel-labs/agent-skills) | Checks UI and accessibility against a known guideline set. |
 | reviewer | `differential-review` (trailofbits/skills), optional | Security-minded diff review; worth having for the cookie guard and upload handling. |
@@ -71,6 +73,11 @@ Installed with `npx skills add <repo> --skill <name>` into `.claude/skills/` and
 |---|---|
 | `create-next-app` with TypeScript, Tailwind, ESLint, App Router, `src/` | Standard baseline, so agents follow documented conventions. |
 | `@playwright/test` + `@axe-core/playwright`, `webServer` = build + `next start` | Tests the same production build used in the demo. |
+| Vitest (node environment) for pure logic in `src/lib` | Fast unit tests for scoring, estimates, slots and validation without a browser. |
+| Prettier + `eslint-config-prettier`; strict TypeScript | Formatting is mechanical, and ESLint no longer fights Prettier. |
+| Pre-commit: repo-wide `.githooks/pre-commit` dispatcher (`core.hooksPath`) runs each `projects/*/*/scripts/pre-commit`; ours runs lint + typecheck | No hook-manager dependency, and the existing discord-triage-agent hook keeps working (user choice, 2026-11-30). |
+| `.mcp.json`: `@playwright/mcp@0.0.86` for the main session | Lets the main agent inspect pages in a browser; agents keep Playwright Test as the source of truth. |
+| `AGENTS.md` is a symlink to `CLAUDE.md`, which carries Next's managed block verbatim | One instruction file for all tools; `next dev` finds its block and doesn't rewrite the file. |
 | Projects: Desktop Chrome + Pixel 7 | Covers mobile layout with one extra project. |
-| Scripts: `typecheck`, `lint`, `build`, `start`, `test:e2e`, `make:pdf` | One command per gate; the agents and `CLAUDE.md` refer to them by name. |
+| Scripts: `dev`, `build`, `start`, `test`, `e2e`, `lint`, `typecheck`, `format`, `format:check`, `screenshots` (`make:pdf` arrives in Slice 1) | One command per gate; the agents and `CLAUDE.md` refer to them by name. |
 | Project `README.md` with owner, status, classification, commands | Required by `projects/README.md`. |

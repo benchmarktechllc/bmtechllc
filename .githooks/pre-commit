@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Repo-wide pre-commit dispatcher. Enable once per clone (from the repo root):
+#   git config core.hooksPath .githooks
+# Runs every projects/<category>/<project>/scripts/pre-commit. Each project hook
+# checks its own staged files and exits 0 when the commit doesn't touch it.
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+status=0
+for hook in "${ROOT}"/projects/*/*/scripts/pre-commit; do
+  [[ -x "${hook}" ]] || continue
+  "${hook}" || status=$?
+  [[ ${status} -eq 0 ]] || { echo "pre-commit: failed in ${hook#"${ROOT}/"}" >&2; exit "${status}"; }
+done

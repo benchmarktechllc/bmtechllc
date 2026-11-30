@@ -1,8 +1,8 @@
 # Tasks
 
-Every slice runs the loop in `CLAUDE.md`: architect plan → user approval → frontend-dev + backend-dev build → tester → reviewer → BLOCKING findings shown → commit after user go-ahead. A slice gets at most two test-fix cycles. "Test and typecheck commands pass" means `npm run typecheck`, `npm run lint`, `npm run build` and `npm run test:e2e` (Desktop Chrome + Pixel 7, against `next start`) all exit 0, with the SPEC §9 bar met.
+Every slice runs the loop in `CLAUDE.md`: architect plan → user approval → tester writes failing tests from the acceptance criteria → backend-dev + frontend-dev implement until they pass → reviewer → BLOCKING findings shown → commit after user go-ahead. A slice gets at most two test-fix cycles. "Test and typecheck commands pass" means `npm run typecheck`, `npm run lint`, `npm run test`, `npm run build` and `npm run e2e` (Desktop Chrome + Pixel 7, against `next start`) all exit 0, with the SPEC §9 bar met.
 
-Precondition (setup, after approval of these docs): the app is scaffolded with `create-next-app`, and `README.md`, `CLAUDE.md`, the agent files, hooks and skills are in place.
+Precondition (setup, after approval of these docs): the app is scaffolded with `create-next-app`, with placeholder routes, empty theme files, typed placeholder data, tooling (Prettier, Vitest, Playwright, pre-commit), `README.md`, `CLAUDE.md`, agent files, hooks, commands and skills in place.
 
 ## Slice 0: Showcase and site shells
 Goal: The presenter opens `/` in a local production build, sees five themed demo cards and reaches all five site routes, each already in its own theme with the demo banner.
@@ -11,7 +11,7 @@ Acceptance criteria:
 - `/` shows five cards in build order, each rendered in its site's `data-theme` with the brand name, type tag, style name, three features and an "Open demo" link.
 - `/vance`, `/halvorsen`, `/marrow`, `/brightframe` and `/cinderwell` each return 200 and render a placeholder home in their own theme (distinct fonts, accent, radius per SPEC §6).
 - `DemoBanner` ("Fictional company · BMTech demo · Back to showcase", plus Reset demo) renders on every route through the layouts, not page code; "Back to showcase" returns to `/`.
-- `themes.css` defines all 14 tokens for all five themes; `SimulatedBadge` and `SimulatedNotice` exist with a smoke test.
+- The five files in `src/styles/themes/` define all 14 tokens for their theme; `SimulatedBadge` and `SimulatedNotice` exist with a smoke test.
 - Playwright config, axe helper, label-assertion helper and the console-error guard are in place and reusable.
 - Tests cover all six routes returning 200, banner presence per route, card links, theme attribute per site, axe on each route, mobile viewport; test and typecheck commands pass
 Out of scope: any site features, sim API routes, imagery beyond one hero photo per card, agent or skill configuration changes.

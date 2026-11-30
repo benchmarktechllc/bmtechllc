@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Pre-commit hook for projects/client-delivery/contractor-websites.
+# Called by the repo dispatcher (.githooks/pre-commit). Does nothing unless the
+# commit stages files under this project.
+set -euo pipefail
+
+PROJECT="projects/client-delivery/contractor-websites"
+ROOT="$(git rev-parse --show-toplevel)"
+
+if ! git diff --cached --name-only --diff-filter=ACMR | grep -q "^${PROJECT}/"; then
+  exit 0
+fi
+
+cd "${ROOT}/${PROJECT}"
+if [[ ! -d node_modules ]]; then
+  echo "pre-commit: missing ${PROJECT}/node_modules; run: npm install" >&2
+  exit 1
+fi
+
+echo "pre-commit (contractor-websites): lint"
+npm run --silent lint
+echo "pre-commit (contractor-websites): typecheck"
+npm run --silent typecheck

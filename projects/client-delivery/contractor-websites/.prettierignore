@@ -1,0 +1,10 @@
+.next/
+node_modules/
+public/
+.claude/skills/
+skills-lock.json
+package-lock.json
+playwright-report/
+test-results/
+tests/screenshots/
+*.md
