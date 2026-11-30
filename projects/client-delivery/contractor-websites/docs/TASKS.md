@@ -40,6 +40,21 @@ Acceptance criteria:
 - Tests cover filter combinations ↔ pin count, pin ↔ card sync, tile-failure fallback (routes blocked), reduced motion, case-study 404, form validation and simulated submit, labels, axe, mobile; test and typecheck commands pass
 Out of scope: the booking calendar, the estimator, uploads with previews, changes to Slice 1 behavior beyond shared-component bug fixes.
 
+## Slice 1b: Teodor Vance restyle
+Goal: The Vance site looks bold industrial yellow/black (after designs/one.png) and uses real photos, with every Slice 1 behavior unchanged.
+Context: SPEC.md 3.1, 6, 8, 9; DECISIONS.md §2 (Vance restyle, Vance photos); designs/one.png; follow the pattern in src/app/halvorsen/_components/Hero.tsx (sr-only brand in h1, co-located plain CSS with data-* selectors) and src/styles/themes/halvorsen.css (color-scheme)
+Acceptance criteria:
+- vance.css defines the 14 tokens from the Slice 1b plan (radius 0, accent #f9d84a, color-scheme dark); all theme-contrast gates pass, and accent also passes 4.5 as text on bg and surface.
+- Display font Oswald, body Public Sans via src/styles/fonts/vance.ts; no other site uses either.
+- Header: brand + house mark, nav Work (#work), About (#about), Credentials (#credentials), References (#references), and a yellow "Book a consultation" CTA to /vance/book; at 412px every nav link is inside the viewport with no horizontal scroll.
+- Hero: full-bleed yellow band; eyebrow, two headline lines and three stats loaded from profile.json `hero`; h1 contains the brand (sr-only) and each headline line in the display font, uppercase; "Book a consultation" (hard offset shadow) and "Download portfolio (PDF)" buttons; a decorative hazard stripe (aria-hidden) follows.
+- Home sections, the footer and /vance/book use only tokens and site CSS; no text-muted inside accent bands; hover motion is off under prefers-reduced-motion.
+- Every image in public/images/vance/ is a real licensed photo (no generated placeholders) at the same path and size (projects 1200x800, portrait 640x800); CREDITS.md lists each with source page URL, author and licence; no Vance `alt` says "placeholder"; the portrait shows no identifiable face.
+- /vance/portfolio/print renders on a white ground under print media; public/vance/portfolio.pdf is regenerated with npm run make:pdf.
+- The showcase card shows the new Vance style name ("Bold craftsman") and previews the new accent and display font.
+- All Slice 1 tests still pass (filtering, URL sync, PDF download, booking, labels); axe and mobile pass on /vance, /vance/book, /vance/portfolio/print; test and typecheck commands pass
+Out of scope: other sites' pages, tokens or images (Halvorsen keeps its placeholders), shared component changes, new features or routes, new dependencies, the Slice 1 NIT backlog.
+
 ## Slice 3: Atelier Marrow Renovation
 Goal: A visitor compares before-and-after renovations, browses galleries, gets a renovation cost range and books a consultation with photos and the estimate attached.
 Context: SPEC.md sections 3.3, 4, 5 (journey 3), 7.1, 7.2; follow the pattern in `src/components/shared/BookingCalendar.tsx` and `src/app/api/sim/availability/route.ts`

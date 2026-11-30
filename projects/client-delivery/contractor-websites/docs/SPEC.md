@@ -30,9 +30,9 @@ All five names passed a web collision check on 2026-11-30. "Ironline" and "Danie
 ### 3.0 Showcase (`/`)
 A simple gallery. The header reads "Contractor website demos · BMTech". Below it are five cards in build order. Each card is rendered **inside that site's theme** (`data-theme`), so it previews the site's palette and typography. It shows the brand name, a type tag ("Personal portfolio" or "Company website"), the style name, three headline features and an "Open demo" link. The footer carries the fictional-content notice. There's no comparison table and no tour.
 
-### 3.1 Teodor Vance, Builder (minimalist professional)
-Tone: first person, calm, precise. Imagery: a few large, quiet photos with lots of whitespace.
-- **Home** (`/vance`): intro with a portrait and one-line positioning · bio · career timeline · filterable project portfolio · certifications · testimonials and references ("contact details on request") · "Download portfolio (PDF)" · booking CTA.
+### 3.1 Teodor Vance, Builder (bold builder, industrial yellow/black)
+Tone: first person, direct, confident. Imagery: bold, framed real project photos on a dark ground; yellow bands and hazard stripes. Design reference: `designs/one.png` (layout and style only; none of its brand or copy).
+- **Home** (`/vance`): hero (eyebrow, two-line headline, one-line positioning, Book + Download CTAs, three stats) · bio with portrait · career timeline · filterable project portfolio · certifications · testimonials and references ("contact details on request") · "Download portfolio (PDF)" · booking CTA band.
 - **Book** (`/vance/book`): consultation booking calendar.
 
 ### 3.2 Halvorsen Pierce Construction (corporate executive)
@@ -95,11 +95,11 @@ Accepted simplifications:
 
 | Theme | Display / body font | Accent | Radius | Feel |
 |---|---|---|---|---|
-| vance | Instrument Serif / Public Sans | ink blue | 2px | airy, off-white |
+| vance | Oswald / Public Sans | hazard yellow on warm black | 0 | full-bleed yellow bands, hazard-stripe dividers, yellow hard-offset shadows, roomy spacing |
 | halvorsen | Archivo / IBM Plex Sans | brass on navy | 0 | dense, dark hero |
 | marrow | Cormorant Garamond / Jost | bronze on warm stone | 0 | very generous spacing |
 | brightframe | Space Grotesk / Inter | electric violet + cyan | 16px | soft cards, gradients |
-| cinderwell | Barlow Condensed / Barlow | safety orange on charcoal | 4px | heavy borders, caps |
+| cinderwell | Barlow Condensed / Barlow | safety orange on charcoal | 4px | dense, heavy borders, caps; accent used sparingly (no full-bleed accent bands, no hazard stripes) |
 
 Fonts come through `next/font/google`, which self-hosts them at build time. Each site's pair lives in `src/styles/fonts/<site>.ts` and only its layout imports it, so a site preloads only its own fonts (`experimental.cssChunking` in `next.config.ts` keeps the font CSS in per-site chunks); only the showcase imports all five via `src/styles/fonts/index.ts`.
 

@@ -2,6 +2,23 @@
 
 Session handoff: next steps and open questions. Updated at wrap-up.
 
+## 2026-11-30: Slice 1b committed, full e2e still to run
+
+State: Slice 1b (Vance restyle) is committed but NOT ticked done in TASKS.md, because the full `npm run e2e` (both projects) and `npm run screenshots` have not run against the final build.
+
+- Third test-fix cycle (user approved): `tests/e2e/mobile.spec.ts:43` (Vance nav links >= 44px) now passes on Pixel 7 against the production build. The builder changed no files: `vance.css` already carried a `min-height` fallback, and the earlier 17px reading came from an older artifact.
+- Review fixes applied (user approved): hero focus ring (`outline-color: var(--accent-fg)`), `translate="no"` on the sr-only brand span only, data-driven "Photo credits" on the print route (`src/data/vance/credits.json`, `parsePhotoCredits`), project summaries/alt text matched to their photos, "Martin House" removed from CREDITS.md. `@tailwindcss/postcss` pinned to exactly 4.3.3 (DECISIONS.md §2).
+- Checks run at commit time: `npm run typecheck`, `lint`, `format:check`, `test` (320 unit tests) pass; `npm run build` (Turbopack) succeeded on this runner, so the earlier Turbopack panic may be gone. `public/vance/portfolio.pdf` regenerated from the new build (4 pages, with photo credits).
+- Next step: run `npm run build && npm run e2e` (Desktop Chrome + Pixel 7) and `npm run screenshots`, then tick Slice 1b in TASKS.md. Known failures from an earlier webpack artifact, outside Slice 1b: Halvorsen hero contrast and two console-guard self-tests; re-check them on the Turbopack build.
+- Open for the user: `pantry-first-family-kitchen` uses "Hamptons Kitchen Design 1" (JessofWoodnCo), which looks like a real firm's own marketing image; consider swapping it. Lakeside Galley and Quiet Oak photos are real but dated listing shots.
+- Not verified: that Tailwind does not run twice under Turbopack with `postcss.config.mjs`; the focus-ring rule's specificity in a browser. Per-site fonts do load separately (checked by fetching each site's CSS).
+- Not committed (not Slice 1b): `.codex/`, `.agents/`, `docs/superpowers/` (Codex/Claude compatibility work).
+- Unfixed review NITs: unused `--vance-headline-line` in `Hero.tsx`; `key={line}`/`key={s.label}` in `Hero.tsx`/`HeroStats.tsx`; `ProjectCard` comment says "Preload"; header/footer `max-w-7xl` vs content `max-w-6xl`; redundant `--radius: 0` on book-page inputs (`vance.css`); hard-offset-shadow test should check zero blur; footer links under 44px (Slice 1 backlog).
+
+## 2026-11-30: Pending (user request)
+
+- Restyle Halvorsen Pierce after `designs/two.png` (FORMA mock: cream ground, large serif headline over a full-bleed photo, dark square buttons) as its own slice after Slice 1b. Same process as 1b: architect plan, SPEC §3.2/§6 + DECISIONS update, full slice loop. Watch for: two.png's feel is close to Marrow's spec (serif, warm stone, generous spacing), so the plan must keep Halvorsen and Marrow distinct (Marrow isn't built yet).
+
 ## 2026-11-30: Slice 2 done
 
 Next: Slice 3 (Atelier Marrow), via `/new-slice 3`.
