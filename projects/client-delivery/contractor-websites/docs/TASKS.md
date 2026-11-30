@@ -71,16 +71,20 @@ Acceptance criteria:
 - Case studies have no gallery: the gallery section, `CaseStudyGallery` component, `gallery` field (type, parser, JSON, test helper), the 8 gallery images and their CREDITS.md lines are all removed; case-study pages otherwise unchanged (challenge, approach, metrics, hero photo if any, 404 for unknown slugs).
 Out of scope: other sites, shared components, new dependencies or routes.
 
-## Slice 3: Atelier Marrow Renovation
+## Slice 3: Atelier Marrow Renovation (done 2026-11-30)
 Goal: A visitor compares before-and-after renovations, browses galleries, gets a renovation cost range and books a consultation with photos and the estimate attached.
-Context: SPEC.md sections 3.3, 4, 5 (journey 3), 7.1, 7.2; follow the pattern in `src/components/shared/BookingCalendar.tsx` and `src/app/api/sim/availability/route.ts`
+Context: SPEC.md sections 3.3, 4, 5 (journey 3), 6, 7.1, 7.2; DECISIONS.md §2 (Marrow restyle); designs/three.png; docs/superpowers/plans/2026-11-30-slice-3-marrow.md; follow the pattern in `src/components/shared/BookingCalendar.tsx`, `src/app/api/sim/availability/route.ts`, `src/app/halvorsen/_components/Hero.tsx` and `src/styles/themes/halvorsen.css`
 Acceptance criteria:
-- `BeforeAfterSlider` works by mouse drag, touch and keyboard (arrow keys, `role="slider"` with `aria-valuenow`) on three pairs.
-- `Gallery` switches between Kitchens, Bathrooms and Inspiration tabs and opens a lightbox (Esc closes it, arrows navigate).
+- `BeforeAfterSlider` works by mouse drag, touch and keyboard (arrow keys, `role="slider"` with `aria-valuenow`) on two pairs.
+- `Gallery` (4 photos: Kitchens 2, Bathrooms 1, Inspiration 1) switches between Kitchens, Bathrooms and Inspiration tabs and opens a lightbox (Esc closes it, arrows navigate).
+- marrow.css defines the 14 tokens from the plan (bg #ffffff, surface #f1f4f9, fg #141a26, muted #4f5868, border #d5dbe5, accent #22418b, accent-fg #ffffff, danger #b42318, success #1f7a43, radius 0, shadow none, motion 200ms) and `color-scheme: light`; all theme-contrast gates pass, accent also passes 4.5 as text on bg and surface, accent hue is at least 35° from BrightFrame's, and Marrow's bg is cool while Halvorsen's is warm (supersedes the Slice 2b "bg lighter than Marrow's" gate).
+- Display font Poppins, body Open Sans via `src/styles/fonts/marrow.ts`; no other site uses either; Cormorant Garamond and Jost are removed.
+- Hero (after designs/three.png): full-bleed photo with an aria-hidden token scrim, a solid accent headline panel overlapping the photo's bottom edge (right-aligned at lg, stacked under the photo on mobile), h1 with the sr-only brand; header is a solid accent bar with nav and a "Book a consultation" CTA, links at least 44px tall at 412px.
+- Showcase card style name is "Architectural modern".
 - `/marrow/estimate` returns a low–high range with line items from `POST /api/sim/estimate`, which updates as inputs change and is labeled illustrative.
 - "Book a consultation with this estimate" carries the estimate to `/marrow/consult`, where the calendar booking and the inquiry with up to five photo previews (type and size validated) end in `SimulatedNotice`.
 - Tests cover slider keyboard/drag/touch, gallery tabs and lightbox keys, estimator math (tiers, options, range), estimate handoff, upload validation and preview, simulated submit, labels, axe, mobile; test and typecheck commands pass
-Out of scope: the receptionist, lead scoring, the outbox; any server-side storage of photos.
+Out of scope: the receptionist, lead scoring, the outbox; any server-side storage of photos; shared-component API changes (they only inherit the new tokens); hero slide dots; new dependencies.
 
 ## Slice 4: BrightFrame Build
 Goal: A visitor chats with the AI receptionist in English or Spanish, submits an intelligent estimate request that is scored and routed, books an appointment and sees the resulting follow-ups.

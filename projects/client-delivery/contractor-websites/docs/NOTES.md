@@ -2,9 +2,32 @@
 
 Session handoff: next steps and open questions. Updated at wrap-up.
 
+## 2026-11-30: Slice 3 done (committed with known review findings)
+
+Next: Slice 4 (BrightFrame Build), via `/new-slice 4`. Keep BrightFrame's cyan clearly cyan (hue about 185-195) and its look rounded and gradient-led, or it blurs with Marrow's blue (`#22418b`, hue about 222, 41 degrees from BrightFrame's violet; a unit test enforces >= 35).
+
+Verification (Turbopack production build, tester cycle 1): typecheck, lint and format:check clean; 522 unit tests pass; `npm run e2e` gave 778 passed, 0 failed, 48 skipped (the console-guard self-test shows a ✘ but counts as passed). One test-fix cycle was used (36 e2e tests blocked because `src/data/marrow/index.ts` used `@/` aliases that Playwright's loader can't resolve; fixed with relative imports).
+
+What happened this slice:
+- Marrow was restyled after `designs/three.png` (user choice): white ground, deep blue `#22418b`, Poppins / Open Sans, "Architectural modern", solid header bar, hero with an overlapping accent panel, no slide dots (DECISIONS §2). This retired the Slice 2b gate "Halvorsen bg lighter than Marrow's"; it is replaced by a warm-vs-cool ground test.
+- Scope cuts by the user: 2 before/after pairs (not 3), 4 gallery photos in total (Kitchens 2, Bathrooms 1, Inspiration 1).
+- The reviewer was reinstated by the user mid-slice and ran once. The user chose to commit without fixing its findings.
+- Plan: `docs/superpowers/plans/2026-11-30-slice-3-marrow.md`.
+
+Known review findings, NOT fixed (fix first thing next session or in a small follow-up):
+- BLOCKING: `src/app/marrow/_components/marrow.css` (`[data-hero-scrim]`) and `Hero.tsx` (`data-hero-media`, `data-hero-scrim`) use the same attribute names as Halvorsen's `hero.css`. Stylesheets are global, so after client-side navigation (showcase -> Halvorsen -> showcase -> Marrow -> Halvorsen) Marrow's accent-based scrim can darken Halvorsen's hero behind its dark headline, and Halvorsen's 14 s zoom can apply to Marrow's hero. Reasoned from React 19 stylesheet behavior, not reproduced. Fix: scope Marrow's rules under `[data-theme="marrow"]` (the theme-contrast regex still matches), disable the zoom there, and add an e2e that navigates client-side through that path and checks the Halvorsen hero's contrast; consider scoping Halvorsen's `hero.css` the same way.
+- SHOULD-FIX: Marrow `Hero.tsx` h1 lines have no space between them (copy Halvorsen's `{" "}`); CTA-band focus ring is `--fg` on the accent band (about 1.8:1; use `--accent-fg`); `UploadPreview` rejection messages have no live region; its rejection messages persist after a successful submit.
+- NITs: duplicate React keys for same-name files (`UploadPreview.tsx:110`, `ConsultInquiryForm.tsx:88`); unscoped `dialog :focus-visible` in `marrow.css:43`; one-photo gallery tabs still show Previous/Next in the lightbox; slider lacks PageUp/PageDown; `ConsultEstimate.tsx` imports all of `@/data/marrow` into the client bundle; the size error flashes per keystroke and the handoff link keeps the old size for 300 ms; `home.hero.eyebrow` is validated but never rendered; alt text calls the placeholder illustrations photos ("Illustration of..." until real photos arrive).
+- Tester polish: the mobile header wraps to 3 rows under a 2-row banner (about 300 px of chrome before the hero); the testimonials grid leaves a ragged gap on desktop; consult slot buttons repeat the date.
+- Docs still owed: DECISIONS §2 should record that `/marrow/consult` recomputes the estimate in the browser with `calculateEstimate`, that the consult page uses two small Suspense boundaries (the form is not in the initial HTML), and that the Marrow images are placeholders; SPEC §7.1 should list `BeforeAfterPair`, `GalleryTab`, `MarrowHome`, `PhotoMeta`, `PhotoRejection`.
+
+Before any client use:
+- All 9 Marrow images (`public/images/marrow/*.webp`) are generated vector placeholders (see CREDITS.md). Replace them with licensed photos at the same paths and sizes (hero 1920x1080, pair images 1500x1000, gallery 1200x800), update alt text, and run `rm -rf .next/cache/images`.
+- Not judged: visual fidelity to `three.png` beyond the tester's look, touch behavior on a real device, hero contrast over a real photo.
+
 ## 2026-11-30: Slice 2b done
 
-Next: Slice 3 (Atelier Marrow), via `/new-slice 3`. Run the reviewer only if the user asks (skipped from 1b on).
+Next: Slice 3 (Atelier Marrow), via `/new-slice 3`. The reviewer step is back (reinstated by the user on 2026-11-30, during Slice 3): run it after the tester's gates pass, as `CLAUDE.md` describes.
 
 Verification (Turbopack production build): lint, typecheck, format:check clean; 343 unit tests pass; `npm run e2e` gave 553 passed, 0 failed, 29 skipped (the console-guard self-tests show a ✘ but count as passed). One test-fix cycle was used (mobile Scroll cue).
 
@@ -20,7 +43,7 @@ Before any client use:
 
 ## 2026-11-30: Slice 1b done
 
-Next: restyle Halvorsen Pierce after `designs/two.png` (see "Pending" below), then Slice 3 (Atelier Marrow) via `/new-slice 3`. The user decided to skip the reviewer step from here on.
+Next: restyle Halvorsen Pierce after `designs/two.png` (see "Pending" below), then Slice 3 (Atelier Marrow) via `/new-slice 3`. The user decided to skip the reviewer step from here on (reversed 2026-11-30: the reviewer is back from Slice 3 on).
 
 Verification (post-fix, Turbopack production build): `npm run e2e` on Desktop Chrome + Pixel 7 gave 529 passed, 0 failed, 25 skipped (the 25 are mobile-only tests that self-skip on desktop; the console-guard self-tests use `test.fail()` and show a ✘ in the list reporter but count as passed). `mobile.spec.ts` re-run on its own: 23 passed on mobile, including `:11` for `/vance/portfolio/print` and `:43` (nav links >= 44px). `typecheck`, `lint`, `format:check` and 320 unit tests pass. The Halvorsen hero contrast failure from the earlier webpack artifact no longer reproduces.
 

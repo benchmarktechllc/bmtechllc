@@ -1,5 +1,21 @@
 import { test, expect } from "./fixtures";
 import { expectDemoBanner } from "./helpers/labels";
+import {
+  NOW,
+  THU_11,
+  attachedEstimate,
+  lightbox,
+  resetButton,
+  resultRegion,
+  roomSelect,
+  sqftInput,
+  tierRadio,
+} from "./helpers/marrow";
+import {
+  HANDOFF_QUERY,
+  HEATED_RANGE,
+  PRIMARY_PREMIUM_RANGE,
+} from "./helpers/marrow-data";
 import { ROUTES } from "./helpers/sites";
 
 // Run with `npm run screenshots`. Output is gitignored.
@@ -63,6 +79,51 @@ for (const route of SLICE_2) {
       await page.screenshot({
         path: `tests/screenshots/slice-2/${testInfo.project.name}-${route.name}.png`,
         fullPage: true,
+      });
+    },
+  );
+}
+
+// Slice 3: Atelier Marrow. Dates are pinned so the consult calendar is stable.
+const SLICE_3 = [
+  { name: "marrow-home", path: "/marrow" },
+  { name: "marrow-hero", path: "/marrow" },
+  { name: "marrow-estimate", path: "/marrow/estimate" },
+  { name: "marrow-consult", path: `/marrow/consult?${HANDOFF_QUERY}` },
+  { name: "marrow-lightbox", path: "/marrow" },
+];
+for (const route of SLICE_3) {
+  test(
+    `screenshot slice 3 ${route.name}`,
+    { tag: "@screenshot" },
+    async ({ page }, testInfo) => {
+      await page.clock.setFixedTime(NOW);
+      await page.goto(route.path);
+      await expectDemoBanner(page);
+      await expect(resetButton(page)).toBeEnabled();
+      if (route.name === "marrow-estimate") {
+        // The estimator opens on its defaults; show a priced primary bath instead.
+        await roomSelect(page).selectOption({ label: "Primary bath" });
+        await sqftInput(page).fill("120");
+        await tierRadio(page, "Premium").check();
+        await expect(resultRegion(page)).toContainText(PRIMARY_PREMIUM_RANGE);
+      }
+      if (route.name === "marrow-consult") {
+        await expect(
+          page.getByRole("button", { name: THU_11, exact: true }),
+        ).toBeVisible();
+        await expect(attachedEstimate(page)).toContainText(HEATED_RANGE);
+      }
+      if (route.name === "marrow-lightbox") {
+        await page.getByRole("tabpanel").getByRole("button").first().click();
+        await expect(lightbox(page)).toBeVisible();
+      }
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({
+        path: `tests/screenshots/slice-3/${testInfo.project.name}-${route.name}.png`,
+        // The hero and the open lightbox are viewport-sized shots; the rest are full pages.
+        fullPage:
+          route.name !== "marrow-hero" && route.name !== "marrow-lightbox",
       });
     },
   );

@@ -36,10 +36,10 @@ export const SITES: SiteInfo[] = [
     id: "marrow",
     path: "/marrow",
     brand: "Atelier Marrow Renovation",
-    styleName: "Luxury architectural",
+    styleName: "Architectural modern",
     radiusPx: 0,
-    displayFont: "cormorantgaramond",
-    bodyFont: "jost",
+    displayFont: "poppins",
+    bodyFont: "opensans",
   },
   {
     id: "brightframe",
@@ -117,11 +117,18 @@ export const HALVORSEN_ROUTES: RouteInfo[] = [
   },
 ];
 
+/** Slice 3: extra Atelier Marrow routes. */
+export const MARROW_ROUTES: RouteInfo[] = [
+  { name: "marrow-estimate", path: "/marrow/estimate", site: SITES[2] },
+  { name: "marrow-consult", path: "/marrow/consult", site: SITES[2] },
+];
+
 /** Every page covered by the cross-cutting route, a11y and mobile specs. */
 export const PAGES: RouteInfo[] = [
   ...ROUTES,
   ...VANCE_ROUTES,
   ...HALVORSEN_ROUTES,
+  ...MARROW_ROUTES,
 ];
 
 /** Lowercase, letters only: "Instrument Serif", "instrument-serif" -> "instrumentserif". */

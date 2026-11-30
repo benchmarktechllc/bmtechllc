@@ -12,9 +12,11 @@ test.describe("routes", () => {
       await expectDemoBanner(page);
     });
 
-    // Vance and Halvorsen routes render the skip link before the banner, so it takes the first Tab.
+    // Vance, Halvorsen and Marrow routes render the skip link before the banner, so it takes the first Tab.
     const isVance =
-      route.path.startsWith("/vance") || route.path.startsWith("/halvorsen");
+      route.path.startsWith("/vance") ||
+      route.path.startsWith("/halvorsen") ||
+      route.path.startsWith("/marrow");
     const firstStop = isVance ? "Skip to content" : "Back to showcase";
     test(`${route.path}: first Tab focuses "${firstStop}"`, async ({
       page,

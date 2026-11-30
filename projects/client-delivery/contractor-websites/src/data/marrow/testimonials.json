@@ -1,1 +1,23 @@
-[]
+[
+  {
+    "id": "t1",
+    "author": "Priya Anand",
+    "role": "Homeowner",
+    "quote": "They drew the kitchen three ways before we chose one, and the finished room matches the drawings almost to the millimetre.",
+    "rating": 5
+  },
+  {
+    "id": "t2",
+    "author": "Daniel Whitcombe",
+    "role": "Homeowner",
+    "quote": "Our primary bath was done in nine weeks with one point of contact the whole time. The stone work is beautiful.",
+    "rating": 5
+  },
+  {
+    "id": "t3",
+    "author": "Lena Okonkwo",
+    "role": "Homeowner",
+    "quote": "The estimate range they gave us up front was honest, and the final cost landed inside it.",
+    "rating": 5
+  }
+]

@@ -20,3 +20,15 @@ The Halvorsen hero and the four project photos are Unsplash photos, adapted (cro
 - halvorsen/meridian-hall-office-retrofit: Unsplash contributor (name unavailable, Unsplash blocks automated lookups), https://unsplash.com/photos/office-workspace-with-white-desks-PG8NyM_Mcts, Unsplash License (https://unsplash.com/license). Adapted copy: centre crop to 3:2, resized to 1200x800 and converted to WebP.
 - halvorsen/queensbridge-research-center: Unsplash contributor (name unavailable, Unsplash blocks automated lookups), https://unsplash.com/photos/modern-building-with-curved-white-balconies-zryLj0aH3nU, Unsplash License (https://unsplash.com/license). Adapted copy: centre crop to 3:2, resized to 1200x800 and converted to WebP.
 - halvorsen/astor-lane-academy: Unsplash contributor (name unavailable, Unsplash blocks automated lookups), https://unsplash.com/photos/white-and-pink-concrete-house-c57r_Msoqcc, Unsplash License (https://unsplash.com/license). Adapted copy: centre crop to 3:2, resized to 1200x800 and converted to WebP.
+
+Marrow images are generated placeholders: flat vector interiors drawn for this demo and rendered to WebP, with no third-party photo or licence involved. They are stand-ins at the final sizes, to be replaced with licensed photos (Unsplash or Pexels) before any real use.
+
+- marrow/hero: generated placeholder image (1920x1080 WebP), to be replaced with a licensed photo; no third-party source.
+- marrow/ashgrove-kitchen-before: generated placeholder image (1500x1000 WebP), to be replaced with a licensed photo; no third-party source.
+- marrow/ashgrove-kitchen-after: generated placeholder image (1500x1000 WebP), to be replaced with a licensed photo; no third-party source.
+- marrow/travertine-primary-bath-before: generated placeholder image (1500x1000 WebP), to be replaced with a licensed photo; no third-party source.
+- marrow/travertine-primary-bath-after: generated placeholder image (1500x1000 WebP), to be replaced with a licensed photo; no third-party source.
+- marrow/gallery-kitchens-01: generated placeholder image (1200x800 WebP), to be replaced with a licensed photo; no third-party source.
+- marrow/gallery-kitchens-02: generated placeholder image (1200x800 WebP), to be replaced with a licensed photo; no third-party source.
+- marrow/gallery-bathrooms-01: generated placeholder image (1200x800 WebP), to be replaced with a licensed photo; no third-party source.
+- marrow/gallery-inspiration-01: generated placeholder image (1200x800 WebP), to be replaced with a licensed photo; no third-party source.

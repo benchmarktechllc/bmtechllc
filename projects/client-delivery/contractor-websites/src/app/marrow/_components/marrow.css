@@ -1,0 +1,45 @@
+/* Marrow site styles. Plain CSS with data-* selectors; colours come from theme tokens only. */
+
+/* Hero scrim: static, an accent wash that deepens toward the top. The top stop is
+   80% accent, which keeps accent-fg readable over even a white photo. */
+[data-hero-scrim] {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--accent) 80%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 45%, transparent) 100%
+  );
+}
+
+/* Header and footer links get an underline cue on hover and focus; no movement. */
+[data-marrow-link] {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.35em;
+}
+
+[data-marrow-link]:hover,
+[data-marrow-link]:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-marrow-link] {
+    transition: text-decoration-color var(--motion-ms) ease;
+  }
+
+  [data-marrow-button] {
+    transition:
+      background-color var(--motion-ms) ease,
+      color var(--motion-ms) ease;
+  }
+}
+
+/* Header buttons sit on the accent bar; focus rings must stay visible there. */
+[data-marrow-header] :focus-visible {
+  outline-color: var(--accent-fg);
+}
+
+/* Native dialogs sit in the top layer, outside the site header; keep the ring visible on dark. */
+dialog :focus-visible {
+  outline-color: var(--bg);
+}

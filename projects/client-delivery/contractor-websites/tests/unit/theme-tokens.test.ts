@@ -76,6 +76,16 @@ describe("theme tokens", () => {
     expect(block![1]).toMatch(/color-scheme:\s*light\s*;/);
   });
 
+  it("marrow declares color-scheme: light so native controls match its white surfaces", () => {
+    const css = readText("src/styles/themes/marrow.css").replace(
+      /\/\*[\s\S]*?\*\//g,
+      "",
+    );
+    const block = /\[data-theme="marrow"\]\s*\{([^}]*)\}/.exec(css);
+    expect(block, "marrow theme block").not.toBeNull();
+    expect(block![1]).toMatch(/color-scheme:\s*light\s*;/);
+  });
+
   it("vance declares color-scheme: dark so native controls match its dark surfaces", () => {
     const css = readText("src/styles/themes/vance.css").replace(
       /\/\*[\s\S]*?\*\//g,

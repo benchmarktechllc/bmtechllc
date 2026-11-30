@@ -1,0 +1,56 @@
+[
+  {
+    "id": "kitchens",
+    "label": "Kitchens",
+    "items": [
+      {
+        "id": "kitchens-1",
+        "caption": "Oak and plaster kitchen with a concealed pantry",
+        "image": {
+          "src": "/images/marrow/gallery-kitchens-01.webp",
+          "alt": "Kitchen with oak cabinetry, plaster walls and a concealed pantry door",
+          "credit": "marrow/gallery-kitchens-01"
+        }
+      },
+      {
+        "id": "kitchens-2",
+        "caption": "Compact city kitchen with a stone backsplash",
+        "image": {
+          "src": "/images/marrow/gallery-kitchens-02.webp",
+          "alt": "Compact kitchen with a full-height stone backsplash and open shelving",
+          "credit": "marrow/gallery-kitchens-02"
+        }
+      }
+    ]
+  },
+  {
+    "id": "bathrooms",
+    "label": "Bathrooms",
+    "items": [
+      {
+        "id": "bathrooms-1",
+        "caption": "Guest bath with a large-format tile wall",
+        "image": {
+          "src": "/images/marrow/gallery-bathrooms-01.webp",
+          "alt": "Guest bathroom with a large-format tile wall and a wall-hung vanity",
+          "credit": "marrow/gallery-bathrooms-01"
+        }
+      }
+    ]
+  },
+  {
+    "id": "inspiration",
+    "label": "Inspiration",
+    "items": [
+      {
+        "id": "inspiration-1",
+        "caption": "Material study: stone, oak and brushed brass",
+        "image": {
+          "src": "/images/marrow/gallery-inspiration-01.webp",
+          "alt": "Flat lay of stone, oak and brushed brass material samples",
+          "credit": "marrow/gallery-inspiration-01"
+        }
+      }
+    ]
+  }
+]

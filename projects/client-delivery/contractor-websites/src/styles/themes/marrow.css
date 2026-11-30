@@ -1,17 +1,18 @@
-/* Theme tokens for marrow (docs/SPEC.md section 6). Use accent only as a fill behind accent-fg. */
+/* Theme tokens for marrow (docs/SPEC.md section 6): architectural modern, white and blue. */
 [data-theme="marrow"] {
-  --bg: #e9e3da;
-  --surface: #f4f0ea;
-  --fg: #2a2420;
-  --muted: #5e544b;
-  --border: #c9bfb1;
-  --accent: #8a5a2b;
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #f1f4f9;
+  --fg: #141a26;
+  --muted: #4f5868;
+  --border: #d5dbe5;
+  --accent: #22418b;
   --accent-fg: #ffffff;
-  --danger: #9b2c2c;
-  --success: #3d6b3f;
-  --font-display: var(--font-marrow-display), serif;
+  --danger: #b42318;
+  --success: #1f7a43;
+  --font-display: var(--font-marrow-display), sans-serif;
   --font-body: var(--font-marrow-body), sans-serif;
   --radius: 0;
   --shadow: none;
-  --motion-ms: 400ms;
+  --motion-ms: 200ms;
 }

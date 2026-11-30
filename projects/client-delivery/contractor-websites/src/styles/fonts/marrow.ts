@@ -1,11 +1,12 @@
-import { Cormorant_Garamond, Jost } from "next/font/google";
+import { Poppins, Open_Sans } from "next/font/google";
 
-const display = Cormorant_Garamond({
+const display = Poppins({
   subsets: ["latin"],
+  weight: ["400", "600", "700"],
   display: "swap",
   variable: "--font-marrow-display",
 });
-const body = Jost({
+const body = Open_Sans({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-marrow-body",

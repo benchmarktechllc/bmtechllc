@@ -108,6 +108,41 @@ export function luminance(hex: string): number {
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
+/** HSL hue of a 6-digit hex color in degrees, [0, 360). Greys (no chroma) return 0. */
+export function hue(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  if (d === 0) return 0;
+  let h: number;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
+/** Shortest angular distance between the hues of two colors, [0, 180]. */
+export function hueDistance(a: string, b: string): number {
+  const d = Math.abs(hue(a) - hue(b)) % 360;
+  return d > 180 ? 360 - d : d;
+}
+
+/**
+ * Flattens `fg` at `percent`% opacity over `bg` (what `color-mix(in srgb, fg P%, transparent)`
+ * paints over an opaque ground) and returns a 6-digit hex.
+ */
+export function mixOver(fg: string, percent: number, bg: string): string {
+  const a = percent / 100;
+  const f = hexToRgb(fg);
+  const g = hexToRgb(bg);
+  const hex = (i: number) =>
+    Math.round(f[i] * a + g[i] * (1 - a))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${hex(0)}${hex(1)}${hex(2)}`;
+}
+
 /** WCAG 2.x contrast ratio between two 6-digit hex colors. */
 export function contrastRatio(a: string, b: string): number {
   const la = luminance(a);

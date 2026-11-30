@@ -1,1 +1,45 @@
-{ "roomTypes": [], "tiers": [], "options": [] }
+{
+  "roomTypes": [
+    { "id": "kitchen", "label": "Kitchen", "basePerSqft": 450 },
+    { "id": "primary-bath", "label": "Primary bath", "basePerSqft": 550 },
+    { "id": "guest-bath", "label": "Guest bath", "basePerSqft": 420 }
+  ],
+  "tiers": [
+    { "id": "essential", "label": "Essential", "multiplier": 1.0 },
+    { "id": "premium", "label": "Premium", "multiplier": 1.35 },
+    { "id": "bespoke", "label": "Bespoke", "multiplier": 1.8 }
+  ],
+  "options": [
+    {
+      "id": "heated-floors",
+      "label": "Heated floors",
+      "flat": 3200,
+      "appliesTo": ["kitchen", "primary-bath", "guest-bath"]
+    },
+    {
+      "id": "custom-cabinetry",
+      "label": "Custom cabinetry",
+      "flat": 14500,
+      "appliesTo": ["kitchen"]
+    },
+    {
+      "id": "steam-shower",
+      "label": "Steam shower",
+      "flat": 9800,
+      "appliesTo": ["primary-bath"]
+    },
+    {
+      "id": "lighting-design",
+      "label": "Lighting design",
+      "flat": 4800,
+      "appliesTo": ["kitchen", "primary-bath", "guest-bath"]
+    },
+    {
+      "id": "wall-relocation",
+      "label": "Wall relocation",
+      "flat": 7500,
+      "appliesTo": ["kitchen", "primary-bath", "guest-bath"]
+    }
+  ],
+  "sqft": { "min": 30, "max": 1500, "default": 180 }
+}

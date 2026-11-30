@@ -1,0 +1,34 @@
+[
+  {
+    "id": "ashgrove-kitchen",
+    "title": "Ashgrove kitchen",
+    "room": "Kitchen",
+    "summary": "A closed-off galley kitchen opened to the dining room, with a full-height pantry wall and a long island.",
+    "before": {
+      "src": "/images/marrow/ashgrove-kitchen-before.webp",
+      "alt": "Narrow galley kitchen with dated cabinets and a wall closing it off from the dining room",
+      "credit": "marrow/ashgrove-kitchen-before"
+    },
+    "after": {
+      "src": "/images/marrow/ashgrove-kitchen-after.webp",
+      "alt": "Open kitchen with pale cabinets, a stone island and a pantry wall",
+      "credit": "marrow/ashgrove-kitchen-after"
+    }
+  },
+  {
+    "id": "travertine-primary-bath",
+    "title": "Travertine primary bath",
+    "room": "Primary bath",
+    "summary": "A cramped bathroom rebuilt with a walk-in steam shower, travertine walls and heated floors.",
+    "before": {
+      "src": "/images/marrow/travertine-primary-bath-before.webp",
+      "alt": "Small bathroom with a tub-shower combination and worn tile",
+      "credit": "marrow/travertine-primary-bath-before"
+    },
+    "after": {
+      "src": "/images/marrow/travertine-primary-bath-after.webp",
+      "alt": "Spacious bathroom with travertine walls, a walk-in shower and a floating vanity",
+      "credit": "marrow/travertine-primary-bath-after"
+    }
+  }
+]

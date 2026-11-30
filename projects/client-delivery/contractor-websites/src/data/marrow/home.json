@@ -1,0 +1,12 @@
+{
+  "hero": {
+    "eyebrow": "Design-led renovation",
+    "headline": ["Rooms drawn", "to be lived in"],
+    "subhead": "Kitchens and bathrooms designed, priced and built by one team, from the first sketch to the last fixture.",
+    "image": {
+      "src": "/images/marrow/hero.webp",
+      "alt": "Bright renovated kitchen with a long island and tall windows",
+      "credit": "marrow/hero"
+    }
+  }
+}

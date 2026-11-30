@@ -28,6 +28,19 @@ describe("GET /api/sim/availability", () => {
     );
   });
 
+  it("serves marrow: 200, 60-minute slots, Thu 2026-12-10 at 11:00 open, no slots on the 2026-12-17 blackout", async () => {
+    const res = await call("site=marrow&from=2026-12-08&days=14");
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.simulated).toBe(true);
+    expect(body.site).toBe("marrow");
+    expect(body.timezone).toBe("America/New_York");
+    expect(body.slotMinutes).toBe(60);
+    const ids = body.slots.map((s: { id: string }) => s.id);
+    expect(ids).toContain("2026-12-10T11:00");
+    expect(ids.filter((id: string) => id.startsWith("2026-12-17"))).toEqual([]);
+  });
+
   it("defaults days to 14", async () => {
     const body = await (await call("site=vance&from=2026-12-08")).json();
     expect(body.days).toBe(14);

@@ -43,9 +43,9 @@ Tone: institutional, quantified ("2.4M sq ft delivered"). Look (restyled in Slic
 - **RFP**: multi-section form; file names listed, not uploaded.
 - **Subcontractors**: registration form (trade, licenses, insurance, union status, capacity).
 
-### 3.3 Atelier Marrow Renovation (luxury architectural)
-Tone: restrained, editorial, material-led. Imagery: kitchens, baths and textures, shot warm.
-- **Home**: hero · **before-and-after slider** (3 pairs) · gallery with tabs for Kitchens, Bathrooms and Inspiration, plus a lightbox · reviews · CTAs.
+### 3.3 Atelier Marrow Renovation (architectural modern)
+Tone: clear, confident, corporate. Look after `designs/three.png` (layout and style only): full-bleed blue-tinted hero photo, a solid blue headline panel overlapping the photo's bottom edge, white ground. Imagery: kitchens, baths and architecture; landscape hero.
+- **Home**: hero (full-bleed tinted photo + overlapping accent panel) · **before-and-after slider** (2 pairs) · gallery with tabs for Kitchens, Bathrooms and Inspiration, plus a lightbox · reviews · CTAs.
 - **Estimate**: **renovation cost estimator** (room type × size × finish tier × options) giving a low–high range with line items. "Book a consultation with this estimate" carries the result over to Consult.
 - **Consult**: consultation calendar plus an inquiry form with photo uploads (in-browser previews).
 
@@ -97,8 +97,8 @@ Accepted simplifications:
 |---|---|---|---|---|
 | vance | Oswald / Public Sans | hazard yellow on warm black | 0 | full-bleed yellow bands, hazard-stripe dividers, yellow hard-offset shadows, roomy spacing |
 | halvorsen | Playfair Display / Hanken Grotesk | ink on ivory | 0 | hairline rules, square ink buttons, denser corporate spacing |
-| marrow | Cormorant Garamond / Jost | bronze on warm stone | 0 | very generous spacing; keeps the darker greige ground and bronze fills, never ivory or ink square buttons (reserved for Halvorsen) |
-| brightframe | Space Grotesk / Inter | electric violet + cyan | 16px | soft cards, gradients |
+| marrow | Poppins / Open Sans | deep blue `#22418b` on white | 0 | full-bleed blue-tinted hero with an overlapping solid-blue headline panel, square blue buttons, crisp corporate spacing; never ivory/serif/ink (Halvorsen) or rounded/gradient/violet-cyan (BrightFrame) |
+| brightframe | Space Grotesk / Inter | electric violet + cyan | 16px | soft cards, gradients; its cyan must stay clearly cyan, distinct from Marrow's blue |
 | cinderwell | Barlow Condensed / Barlow | safety orange on charcoal | 4px | dense, heavy borders, caps; accent used sparingly (no full-bleed accent bands, no hazard stripes) |
 
 Fonts come through `next/font/google`, which self-hosts them at build time. Each site's pair lives in `src/styles/fonts/<site>.ts` and only its layout imports it, so a site preloads only its own fonts (`experimental.cssChunking` in `next.config.ts` keeps the font CSS in per-site chunks); only the showcase imports all five via `src/styles/fonts/index.ts`.
@@ -113,7 +113,9 @@ Project      { id, site, title, slug, category, sector?, borough?, year, valueBa
 ImageRef     { src, alt, credit }            // credit → public/images/CREDITS.md
 Testimonial  { id, author, role, company?, quote, rating? }
 Availability { timezone, weekly: {day, start, end}[], slotMinutes, blackoutDates[] }
-EstimateRates{ roomTypes: {id, basePerSqft}[], tiers: {id, multiplier}[], options: {id, flat}[] }
+EstimateRates{ roomTypes: {id, label, basePerSqft}[], tiers: {id, label, multiplier}[], options: {id, label, flat, appliesTo: string[]}[], sqft: {min, max, default} }
+EstimateInput{ roomType, sqft, tier, options: string[] }
+EstimateResult{ input, lineItems: {id, label, amount}[], subtotal, low, high, currency: 'USD' }
 LeadInput    { budgetBand, timeline, projectType, zip, isDecisionMaker }
 PortalProject{ id, name, progressPct, budget, spent, startDate, endDate, milestones: Milestone[], events: CalEvent[] }
 ChangeOrder  { id, title, amount, reason, status: 'pending'|'approved'|'rejected', comment? }
@@ -127,7 +129,7 @@ Map coordinates sit at neighborhood level (not real addresses); every project is
 | Endpoint | Behavior | Label |
 |---|---|---|
 | `GET /api/sim/availability?site=&from=` | Slots from the weekly hours minus blackouts; the client hides slots already booked in localStorage | badge on the calendar; confirmation notice |
-| `POST /api/sim/estimate` | rate × sqft × tier + options → `{low, high, lineItems}` (±12% range) | "Estimate is illustrative" + badge |
+| `POST /api/sim/estimate` | rate × sqft × tier + options → `{simulated, input, lineItems, subtotal, low, high, currency}` (±12% range, rounded to $100; 400 on invalid input; `no-store`) | "Estimate is illustrative" + badge |
 | `POST /api/sim/lead-score` | Scoring per §7.3 → `{score, tier, breakdown, reasons}` | badge on the score card |
 | `POST /api/sim/receptionist` | Intent match (EN/ES keywords) → `{reply, quickReplies, action?}`; 600 ms typing delay on the client | badge in the chat header |
 | `POST /api/sim/followups` | Turns tier and booking into `OutboxMsg[]` | "Simulated outbox: nothing was sent" |

@@ -47,9 +47,78 @@ export interface Availability {
 }
 
 export interface EstimateRates {
-  roomTypes: { id: string; basePerSqft: number }[];
-  tiers: { id: string; multiplier: number }[];
-  options: { id: string; flat: number }[];
+  roomTypes: { id: string; label: string; basePerSqft: number }[];
+  tiers: { id: string; label: string; multiplier: number }[];
+  options: { id: string; label: string; flat: number; appliesTo: string[] }[];
+  sqft: { min: number; max: number; default: number };
+}
+
+export interface EstimateInput {
+  roomType: string;
+  sqft: number;
+  tier: string;
+  options: string[];
+}
+
+export interface EstimateLineItem {
+  id: string;
+  label: string;
+  amount: number;
+}
+
+export interface EstimateResult {
+  input: EstimateInput;
+  lineItems: EstimateLineItem[];
+  subtotal: number;
+  low: number;
+  high: number;
+  currency: "USD";
+}
+
+export type EstimateResponse = EstimateResult & { simulated: true };
+
+export interface BeforeAfterPair {
+  id: string;
+  title: string;
+  room: string;
+  summary: string;
+  before: ImageRef;
+  after: ImageRef;
+}
+
+export type GalleryTabId = "kitchens" | "bathrooms" | "inspiration";
+
+export interface GalleryItem {
+  id: string;
+  caption: string;
+  image: ImageRef;
+}
+
+export interface GalleryTab {
+  id: GalleryTabId;
+  label: string;
+  items: GalleryItem[];
+}
+
+export interface MarrowHome {
+  hero: {
+    eyebrow: string;
+    headline: string[];
+    subhead: string;
+    image: ImageRef;
+  };
+}
+
+export interface PhotoMeta {
+  name: string;
+  size: number;
+  type: string;
+}
+
+export interface PhotoRejection {
+  name: string;
+  reason: "type" | "size" | "count" | "empty";
+  message: string;
 }
 
 export interface LeadInput {

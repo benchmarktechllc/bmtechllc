@@ -30,7 +30,7 @@ const EXPECTED = {
   marrow: {
     brand: "Atelier Marrow Renovation",
     typeTag: "Company website",
-    styleName: "Luxury architectural",
+    styleName: "Architectural modern",
     features: [
       "Before-and-after slider",
       "Renovation cost estimator",

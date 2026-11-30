@@ -109,7 +109,12 @@ describe("source guardrails (src/app and src/components .tsx)", () => {
     expect(offenders(FONT)).toEqual([]);
   });
 
-  for (const label of ["Fictional company", "BMTech demo", "Simulated:"]) {
+  for (const label of [
+    "Fictional company",
+    "BMTech demo",
+    "Simulated:",
+    "Estimate is illustrative",
+  ]) {
     it(`"${label}" appears only in src/components/shared/`, () => {
       const bad = files
         .filter((f) => !f.file.startsWith("src/components/shared/"))
