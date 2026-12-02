@@ -7,7 +7,6 @@ leaves the messages it already posted in the channel.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -19,10 +18,10 @@ import httpx
 
 from article_aggregator.config import AppConfig
 from article_aggregator.discord.embeds import build_digest_messages
-from article_aggregator.ingestion.fetch import fetch_feeds
+from article_aggregator.ingestion.collect import AllFeedsFailedError as AllFeedsFailedError
+from article_aggregator.ingestion.collect import collect_entries
 from article_aggregator.ingestion.match import KeywordMatcher
 from article_aggregator.ingestion.models import Entry, Match
-from article_aggregator.ingestion.parse import FeedParseError, parse_feed
 
 log = logging.getLogger(__name__)
 
@@ -30,10 +29,6 @@ DIGEST_TZ = ZoneInfo("Africa/Nairobi")
 LOOKBACK = timedelta(hours=24)
 
 Poster = Callable[[dict[str, Any]], str]
-
-
-class AllFeedsFailedError(Exception):
-    pass
 
 
 class PartialPostError(Exception):
@@ -87,19 +82,9 @@ def run_digest(
 ) -> DigestResult:
     """Build today's digest and post it with `poster`; `poster=None` is a dry run."""
     feeds = config.enabled_feeds
-    results = asyncio.run(fetch_feeds(feeds, transport=transport))
-
-    entries: list[Entry] = []
-    failed = 0
-    for fetched in results:
-        if fetched.content is None:
-            failed += 1
-            continue
-        try:
-            entries.extend(parse_feed(fetched.content, fetched.feed.name))
-        except FeedParseError as exc:
-            failed += 1
-            log.warning("%s", exc)
+    collected = collect_entries(feeds, transport=transport)
+    entries = collected.entries
+    failed = collected.failed
     if failed == len(feeds):
         raise AllFeedsFailedError(f"all {failed} enabled feeds failed; nothing was posted")
 
