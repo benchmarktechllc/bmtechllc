@@ -15,7 +15,7 @@ mypy --strict src
 
 ## Slice 1: Walking skeleton (fetch → filter → post, deployed)
 
-**Status (2026-11-18):** code, tests, CI and digest workflows, and RUNBOOK done; standard checks pass locally. **Not done:** the two live runs (needs the Discord bot, the `article-aggregator` environment and the PR merged to `main`). Real feeds (10) and keywords (17) are in `config/`.
+**Status (2026-12-04): done.** Code, tests, CI and digest workflows, and RUNBOOK done; standard checks pass. Live runs: `workflow_dispatch` with `target=test` posted to the test channel (run 46866416101, 2026-12-02); scheduled runs posted to the production channel on 2026-12-03 (run 47044276201, job 22 s) and 2026-12-04 (run 47280966351, job 30 s), both confirmed in the channel. Billed minutes: the billing API reports 0 for these runs because the repository is public (job durations above, each under a minute). Scheduled runs on 2026-11-27 to 2026-12-02 failed before the bot's channel access was fixed (a `403 Missing Access` was seen on a manual run; the scheduled runs' own logs were not retrievable). Real feeds (10) and keywords (17) are in `config/`.
 
 **Goal:** A real digest appears in the Discord channel every morning, built only from plain code.
 
@@ -44,7 +44,7 @@ mypy --strict src
 
 ## Slice 2a: Store and dedup matches
 
-**Status (2026-11-20):** code, migrations, unit + integration tests, CI Postgres service, poll workflow and RUNBOOK done; standard checks pass locally against Postgres 16. Live CLI check against a scratch database: seed poll stored 569 of 570 matches from 3,279 entries in ~4.5 s; the re-poll stored 0 new. **Not done:** Neon setup, the first (seed) production poll, and the 7-day budget check. Slice 1's live runs are still outstanding too.
+**Status (2026-12-02):** code, migrations, unit + integration tests, CI Postgres service, poll workflow and RUNBOOK done; merged to `main` (PR #74), CI green (142 tests against the Postgres service). Neon is set up (direct endpoint, `DATABASE_URL` secret) and the database holds 411 articles, all `skipped` as dedup history. The first production poll (run 46915865904) was started without the seed box ticked and stored them as `pending`; the seeded re-run (46918511196) found 0 new, and the rows were marked `skipped` by hand in SQL (see NOTES.md). The poll cron is `23 */2 * * *`, but GitHub started only one scheduled poll in the first ~42 h (run 47153735024, 2026-12-03, job 2 min 6 s). **Not done:** the 7-day budget check (median and maximum billed minutes per poll, monthly projection; over 350 means cron `23 */3 * * *` before 2b). The billing API reports 0 minutes while the repository is public; a private repo would bill about 3 minutes per poll.
 
 **Goal:** Every matched entry is stored once in Postgres, with dedup keys, between digests. The digest itself is unchanged from slice 1.
 
@@ -74,6 +74,8 @@ mypy --strict src
 ---
 
 ## Slice 2b: Digest from the database, exactly once
+
+**Status (2026-12-04):** built on branch `feat/article-aggregator-slice-2b`, **not merged**. Code, unit and integration tests (172 pass against Postgres 16; 49 integration tests skip without `TEST_DATABASE_URL`), workflow changes and RUNBOOK done; ruff and `mypy --strict src` clean. Merge is held until the 7-day poll budget check is recorded (about 2026-12-09), because merging switches the live digest to the database. Decisions made (also in SPEC.md and DECISIONS.md): `poll` seeds automatically on an empty `articles` table; a scheduled digest that starts before 08:30 EAT uses yesterday's date; a failed final poll is a warning. The digest job timeout is now 15 min because the lock wait is 10 min.
 
 **Goal:** Each matched article appears in at most one digest: either posted, or retired as `skipped`. No digest is ever posted twice, and none is silently lost.
 

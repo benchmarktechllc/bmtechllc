@@ -8,15 +8,24 @@ import logging
 import os
 import sys
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import psycopg
 
 from article_aggregator.config import ConfigError, load_config
-from article_aggregator.db.connection import DATABASE_URL_VAR, connect
+from article_aggregator.db.connection import DATABASE_URL_VAR, RunLockTimeoutError, connect
 from article_aggregator.db.migrate import MigrationError, apply_migrations
-from article_aggregator.digest import AllFeedsFailedError, PartialPostError, run_digest
+from article_aggregator.digest import (
+    DIGEST_TZ,
+    AllFeedsFailedError,
+    DigestDateError,
+    DigestPreview,
+    PartialPostError,
+    preview_digest,
+    resolve_digest_date,
+    run_digest,
+)
 from article_aggregator.discord.client import DiscordClient, DiscordError
 from article_aggregator.poll import run_poll
 
@@ -37,8 +46,19 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="article-aggregator")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    digest = commands.add_parser("digest", help="fetch feeds and post today's digest")
+    digest = commands.add_parser("digest", help="post the digest from the database")
     digest.add_argument("--dry-run", action="store_true", help="print the payloads, do not post")
+    digest.add_argument(
+        "--date",
+        type=date.fromisoformat,
+        metavar="YYYY-MM-DD",
+        help="digest date in Nairobi (default: today); to rerun a missed digest",
+    )
+    digest.add_argument(
+        "--scheduled",
+        action="store_true",
+        help="a scheduled run: one that starts before 08:30 EAT digests yesterday",
+    )
     digest.add_argument(
         "--target",
         choices=sorted(CHANNEL_VARS),
@@ -92,6 +112,7 @@ def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None
 def _digest(args: argparse.Namespace, env: Mapping[str, str]) -> int:
     try:
         config = load_config(args.config_dir)
+        database_url = _require(env, DATABASE_URL_VAR)
         if not args.dry_run:
             token = _require(env, TOKEN_VAR)
             channel_id = _require(env, CHANNEL_VARS[args.target])
@@ -102,26 +123,47 @@ def _digest(args: argparse.Namespace, env: Mapping[str, str]) -> int:
     now = datetime.now(UTC)
     try:
         if args.dry_run:
-            result = run_digest(config, now=now, poster=None)
+            # A dry run never writes, so the date rules (which guard the real slot) do not apply.
+            digest_date = args.date or now.astimezone(DIGEST_TZ).date()
         else:
+            digest_date = resolve_digest_date(now, args.date, scheduled=args.scheduled)
+    except DigestDateError as exc:
+        log.error("%s", exc)
+        return EXIT_CONFIG
+
+    try:
+        with connect(database_url) as conn:
+            if args.dry_run:
+                return _print_preview(preview_digest(config, conn, digest_date))
             with DiscordClient(token) as client:
-                result = run_digest(
-                    config, now=now, poster=lambda payload: client.post_message(channel_id, payload)
+                run_digest(
+                    config,
+                    conn,
+                    now=now,
+                    digest_date=digest_date,
+                    discord=client,
+                    channel_id=channel_id,
                 )
-    except (AllFeedsFailedError, DiscordError, PartialPostError) as exc:
+    except (
+        AllFeedsFailedError,
+        DiscordError,
+        PartialPostError,
+        RunLockTimeoutError,
+        psycopg.Error,
+    ) as exc:
         log.error("%s", exc)
         return EXIT_FAILED
+    return EXIT_OK
 
-    if args.dry_run:
-        if not result.payloads:
-            print("No matches in the last 24 h; nothing would be posted.")
-        else:
-            json.dump(result.payloads, sys.stdout, indent=2, ensure_ascii=False)
-            print()
-    elif result.message_ids:
-        log.info("posted %d messages to the %s channel", len(result.message_ids), args.target)
+
+def _print_preview(preview: DigestPreview) -> int:
+    if preview.existing_status is not None:
+        print(f"The digest for {preview.digest_date} already exists ({preview.existing_status}).")
+    elif not preview.payloads:
+        print("No pending matches; nothing would be posted.")
     else:
-        log.info("quiet day: no matches, nothing posted")
+        json.dump(preview.payloads, sys.stdout, indent=2, ensure_ascii=False)
+        print()
     return EXIT_OK
 
 

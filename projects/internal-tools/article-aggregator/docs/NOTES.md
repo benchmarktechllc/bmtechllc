@@ -1,5 +1,42 @@
 # Notes
 
+## 2026-12-04: Slice 2b built on `feat/article-aggregator-slice-2b`, not merged
+
+Slice 1 is done (scheduled production digests 47044276201 and 47280966351 posted; TASKS.md ticked). 2b follows SPEC *Digest procedure* step by step. New: `db/digests.py` (rows, snapshot, per-message IDs, prune), `run_lock` (waits up to 10 min), Discord `list_messages` and `bot_user_id` (for reconciling an interrupted run), `digest --date` and `--scheduled`, a `date` input on the digest workflow. Slice 1's 24 h window and in-run URL dedup are gone; `digest --dry-run` now needs `DATABASE_URL` and prints the next snapshot without writing.
+
+Next steps, in order:
+1. Record the 7-day poll budget check (around 2026-12-09). GitHub started only 1 scheduled poll in the first ~42 h, so there may be few data points. The repo is public, so the billing API shows 0 minutes; a private repo would bill about 3 min per poll (2 min 6 s rounds up).
+2. Open the 2b PR and merge it only after step 1. Tick the Self-review boxes yourself.
+3. Before merging, confirm the `article-aggregator` environment has `DATABASE_URL` (the digest workflow now uses it). After merging, the next scheduled digest is the first database-backed one: only articles stored since 2026-12-02 are pending, so expect a small first digest. Check the production channel, then a rerun of the same date should post nothing.
+4. Then slice 2c (plain-code summaries).
+
+Decisions made this session: automatic seed on an empty `articles` table; scheduled digest before 08:30 EAT uses yesterday; a failed final poll is only a warning; digest workflow `timeout-minutes` 5 → 15.
+
+Found and fixed: `test_poll_exits_quietly_when_the_lock_is_held` (slice 2a) failed about 1 run in 10 because Postgres releases a closed session's advisory lock slightly after `close()` returns; the test now retries for up to 5 s.
+
+Proposed CLAUDE.md gotchas (not added; your call):
+- The first poll on an empty database seeds automatically; a seed cannot fix rows already stored as `pending` (use the SQL in RUNBOOK).
+- A scheduled GitHub run can start hours late; never assume it runs at its cron time.
+- Integration tests need `TEST_DATABASE_URL` (a throwaway Postgres); without it 49 tests skip, so run them before saying a task is done.
+
+## 2026-12-02: Slice 2a merged (PR #74), Neon set up, dedup history seeded
+
+State: PR #74 merged to `main` (58a0833); CI green (142 tests incl. Postgres). Neon project created (direct endpoint), `DATABASE_URL` set in the `article-aggregator` environment. Database holds 411 articles, all `skipped` (dedup history only).
+
+What happened on the first poll:
+- Run 46915865904 (workflow_dispatch) was started with **seed unticked**, so it stored 411 matches as `pending` (feeds ok=10, entries=2945, matched=412, new=411, duplicates=1).
+- Run 46918511196 re-ran with seed ticked: new=0, duplicates=412. **A seed cannot repair rows that already exist** (dedup hits are left alone), so it changed nothing.
+- Fixed by hand in the Neon SQL editor: `UPDATE articles SET delivery_status = 'skipped' WHERE delivery_status = 'pending' AND digest_id IS NULL;` (411 rows). Verified with `SELECT delivery_status, count(*) FROM articles GROUP BY 1;` → 411 skipped.
+
+Gotchas to carry forward:
+- The seed checkbox defaults to **off**. The first poll on an empty database must have it ticked; check the log for `poll (seed):`. This is more evidence for the open 2b decision below: treat an empty `articles` table as `--seed` automatically.
+- Billed minutes for the first poll runs were not recorded (the timing API returned 0 ms; read them from the run summary page). Wall-clock was about 2 min 12 s, mostly setup.
+
+Still open:
+1. Slice 1 digest: scheduled runs on `main` already exist (11-28 failure, 11-29 success, 11-30 failure, 12-02 00:28 failure; manual test run 46866416101 succeeded 12-02). Failure cause not yet found (logs were not retrievable); check the production channel's bot permissions and what the 11-29 run posted. Record a scheduled run's ID and billed minutes, then tick slice 1.
+2. 7-day budget check on scheduled polls (median/max billed minutes, monthly projection; over 350 → cron `23 */3 * * *`).
+3. 2b decisions: automatic seed when `articles` is empty (recommended) vs. ignoring old articles in the snapshot.
+
 ## 2026-11-20: Slice 2a built, not yet live
 
 Branch `feat/article-aggregator-slice-2a` (from `origin/main`, where slice 1 is merged). Committed locally; not pushed, no PR yet.

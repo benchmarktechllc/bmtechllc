@@ -1,4 +1,4 @@
-"""Minimal Discord REST client: post one message with a bot token, no gateway."""
+"""Minimal Discord REST client: post and read messages with a bot token, no gateway."""
 
 from __future__ import annotations
 
@@ -53,26 +53,40 @@ class DiscordClient:
 
         Waits out an exhausted rate-limit bucket before posting, and retries once on HTTP 429.
         """
-        path = f"/channels/{channel_id}/messages"
         if self._pause > 0:
             self._sleep(self._pause)
             self._pause = 0.0
-        response = self._post(path, payload)
+        response = self._send("POST", f"/channels/{channel_id}/messages", json=payload)
+        self._pause = _bucket_pause(response)
+        return str(response.json()["id"])
+
+    def list_messages(self, channel_id: str, limit: int = 100) -> list[dict[str, Any]]:
+        """The channel's most recent messages, newest first (needs Read Message History)."""
+        response = self._send("GET", f"/channels/{channel_id}/messages", params={"limit": limit})
+        messages: list[dict[str, Any]] = response.json()
+        return messages
+
+    def bot_user_id(self) -> str:
+        """The ID of the bot account the token belongs to."""
+        return str(self._send("GET", "/users/@me").json()["id"])
+
+    def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        """One request, retried once on HTTP 429; any other error status raises."""
+        response = self._request(method, path, **kwargs)
         if response.status_code == 429:
             wait = min(_retry_after(response), MAX_RETRY_AFTER_SECONDS)
-            log.warning("Discord rate limited the post; retrying once in %.1fs", wait)
+            log.warning("Discord rate limited the request; retrying once in %.1fs", wait)
             self._sleep(wait)
-            response = self._post(path, payload)
+            response = self._request(method, path, **kwargs)
         if response.status_code >= 400:
             raise DiscordError(
                 f"Discord API returned HTTP {response.status_code}: {response.text[:300]}"
             )
-        self._pause = _bucket_pause(response)
-        return str(response.json()["id"])
+        return response
 
-    def _post(self, path: str, payload: dict[str, Any]) -> httpx.Response:
+    def _request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         try:
-            return self._client.post(path, json=payload)
+            return self._client.request(method, path, **kwargs)
         except httpx.HTTPError as exc:
             raise DiscordError(f"Discord request failed: {type(exc).__name__}: {exc}") from exc
 

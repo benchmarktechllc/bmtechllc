@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 import psycopg
+import psycopg.errors
 from psycopg.rows import TupleRow
 
 Connection = psycopg.Connection[TupleRow]
@@ -14,6 +15,12 @@ DATABASE_URL_VAR = "DATABASE_URL"
 CONNECT_TIMEOUT_SECONDS = 10
 # Session-level advisory lock key (the bytes "artagg" + 0x0001). Poll and digest take the same one.
 RUN_LOCK_KEY = int.from_bytes(b"artagg\x00\x01", "big")
+# How long the digest waits for a running poll before giving up (SPEC.md *Digest procedure*).
+RUN_LOCK_WAIT_SECONDS = 600.0
+
+
+class RunLockTimeoutError(Exception):
+    """The run lock was still held after the wait."""
 
 
 def connect(database_url: str) -> Connection:
@@ -39,4 +46,28 @@ def try_run_lock(conn: Connection) -> Iterator[bool]:
         yield acquired
     finally:
         if acquired and not conn.closed:
+            conn.execute("SELECT pg_advisory_unlock(%s)", (RUN_LOCK_KEY,))
+
+
+@contextmanager
+def run_lock(conn: Connection, *, timeout_seconds: float = RUN_LOCK_WAIT_SECONDS) -> Iterator[None]:
+    """Take the run lock, waiting up to `timeout_seconds`, and release it on exit.
+
+    Raises `RunLockTimeoutError` if it is still held after the wait. The same session can take
+    the lock again (a poll run from inside the digest): Postgres counts the holds.
+    """
+    milliseconds = max(1, round(timeout_seconds * 1000))
+    conn.execute("SELECT set_config('lock_timeout', %s, false)", (f"{milliseconds}ms",))
+    try:
+        conn.execute("SELECT pg_advisory_lock(%s)", (RUN_LOCK_KEY,))
+    except psycopg.errors.LockNotAvailable as exc:
+        raise RunLockTimeoutError(
+            f"another poll or digest still holds the run lock after {timeout_seconds:g}s"
+        ) from exc
+    finally:
+        conn.execute("RESET lock_timeout")
+    try:
+        yield
+    finally:
+        if not conn.closed:
             conn.execute("SELECT pg_advisory_unlock(%s)", (RUN_LOCK_KEY,))

@@ -7,9 +7,9 @@ payload disables all mentions.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, date, datetime
-from typing import Any
+from typing import Any, TypeVar
 from urllib.parse import urlsplit
 
 from article_aggregator.ingestion.models import Match
@@ -28,6 +28,7 @@ _MARKDOWN = re.compile(r"([\\*_~`|>#\[\]()<@:-])")
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 Payload = dict[str, Any]
+T = TypeVar("T")
 
 
 def rank(matches: Sequence[Match]) -> list[Match]:
@@ -42,22 +43,32 @@ def rank(matches: Sequence[Match]) -> list[Match]:
     )
 
 
-def select(
-    ranked: Sequence[Match], feed_caps: Mapping[str, int], limit: int = MAX_ARTICLES
-) -> list[Match]:
-    """Take up to `limit` matches in rank order, skipping any whose feed has hit its cap."""
+def select_capped(
+    ranked: Sequence[T],
+    feed_of: Callable[[T], str],
+    feed_caps: Mapping[str, int],
+    limit: int = MAX_ARTICLES,
+) -> list[T]:
+    """Take up to `limit` items in rank order, skipping any whose feed has hit its cap."""
     taken: dict[str, int] = {}
-    chosen: list[Match] = []
-    for match in ranked:
+    chosen: list[T] = []
+    for item in ranked:
         if len(chosen) == limit:
             break
-        feed = match.entry.feed_name
+        feed = feed_of(item)
         cap = feed_caps.get(feed)
         if cap is not None and taken.get(feed, 0) >= cap:
             continue
         taken[feed] = taken.get(feed, 0) + 1
-        chosen.append(match)
+        chosen.append(item)
     return chosen
+
+
+def select(
+    ranked: Sequence[Match], feed_caps: Mapping[str, int], limit: int = MAX_ARTICLES
+) -> list[Match]:
+    """Take up to `limit` matches in rank order, skipping any whose feed has hit its cap."""
+    return select_capped(ranked, lambda m: m.entry.feed_name, feed_caps, limit)
 
 
 def escape_markdown(text: str) -> str:
@@ -111,18 +122,21 @@ def embed_char_count(embeds: Sequence[Payload]) -> int:
     return total
 
 
+def header_message(digest_date: date, count: int) -> Payload:
+    noun = "article" if count == 1 else "articles"
+    content = f"**Digest {digest_date.isoformat()}** · {count} {noun}"
+    return {"content": content[:CONTENT_LIMIT], "allowed_mentions": NO_MENTIONS}
+
+
+def article_message(match: Match) -> Payload:
+    return {"embeds": [build_embed(match)], "allowed_mentions": NO_MENTIONS}
+
+
 def build_digest_messages(
     matches: Sequence[Match], digest_date: date, feed_caps: Mapping[str, int] | None = None
 ) -> list[Payload]:
     """Header message, then one single-embed message per article. Empty on a quiet day."""
     if not matches:
         return []
-    ranked = rank(matches)
-    shown = select(ranked, feed_caps or {})
-    noun = "article" if len(shown) == 1 else "articles"
-    content = f"**Digest {digest_date.isoformat()}** · {len(shown)} {noun}"
-    header: Payload = {"content": content[:CONTENT_LIMIT], "allowed_mentions": NO_MENTIONS}
-    articles: list[Payload] = [
-        {"embeds": [build_embed(match)], "allowed_mentions": NO_MENTIONS} for match in shown
-    ]
-    return [header, *articles]
+    shown = select(rank(matches), feed_caps or {})
+    return [header_message(digest_date, len(shown)), *(article_message(m) for m in shown)]

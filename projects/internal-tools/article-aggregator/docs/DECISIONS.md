@@ -22,6 +22,15 @@
 | Lint / types | `ruff`, `mypy --strict` on `src/` | Ruff matches the repo; mypy adds the typecheck gate this project needs. |
 | Secrets | GitHub environment `article-aggregator`: `DATABASE_URL`, `DISCORD_DIGEST_BOT_TOKEN`; vars `DISCORD_DIGEST_CHANNEL_ID`, `DISCORD_DIGEST_TEST_CHANNEL_ID` (manual runs default to the test channel) | Same pattern as `discord-ingestion.yml`; nothing in the repo. |
 
+## Slice 2b decisions (2026-12-04)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Empty `articles` table | `poll` treats it as `--seed` and logs a warning | The first live poll on 2026-12-02 was run without the seed box ticked and stored 411 old matches as `pending`; a digest reading the database would have posted them. |
+| Scheduled digest starting before 08:30 EAT | Uses yesterday's date (`--scheduled`); manual runs keep the strict refusal | GitHub started scheduled runs hours late (some after midnight EAT); refusing them would fail the run for no reason. A digest already posted makes the late run exit 0. |
+| Final poll inside the digest fails (all feeds down) | Warn and digest from what is stored | The digest reads the database; a fresh poll only adds recent items. |
+| Merge timing | Build and test 2b now; merge after the 7-day poll budget check is recorded | Merging switches the live digest to the database. |
+
 ## Rejected
 
 - **TypeScript/Node on Actions.** Stronger Discord SDK, but weaker RSS parsing and article extraction, and it adds a second toolchain to a Python monorepo.
