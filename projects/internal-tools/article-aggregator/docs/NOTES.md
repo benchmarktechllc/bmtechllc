@@ -83,6 +83,6 @@ Next steps, in order:
 Decisions made this session:
 - Layout: CLAUDE.md's folder split inside one package, `src/article_aggregator/`.
 - Dependencies approved: feedparser, httpx, pydantic, PyYAML; dev: pytest, ruff, mypy, types-PyYAML.
-- CLI `--target` defaults to `test`; only the scheduled workflow posts to production.
+- CLI `--target` defaults to `test` (test = preview, writes nothing); only the scheduled workflow posts to production.
 - Exact-URL repeats within one run are dropped so the same item from two feeds isn't shown twice. Real dedup is still slice 2a.
 - Feed text is escaped for Discord markdown and every message sets `allowed_mentions: {parse: []}`.

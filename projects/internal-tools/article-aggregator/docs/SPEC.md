@@ -86,7 +86,7 @@ Config:
 - LLM summaries (blocked until a budget is approved)
 - Paid news APIs, social media, non-RSS scraping
 - Reposting full article text (summary + link only)
-- More than one reader-facing Discord channel; per-user subscriptions or DMs (a private test channel for manual runs is allowed)
+- More than one reader-facing Discord channel; per-user subscriptions or DMs (a private test channel for manual preview runs is allowed)
 - Semantic / near-duplicate dedup; re-posting edited articles
 - Analytics or read tracking
 
@@ -111,5 +111,5 @@ Config:
 8. Retiring matches outside the top 10 is intended: most days that is 100+ articles, almost all from arXiv.
 9. The bot is granted Read Message History so an interrupted digest can be reconciled.
 10. Poll falls back to every 3 h if the measured Actions minutes run over budget.
-11. Manual runs default to a private test channel (`DISCORD_DIGEST_TEST_CHANNEL_ID`).
+11. Manual runs default to a private test channel (`DISCORD_DIGEST_TEST_CHANNEL_ID`). A test-channel run is a preview: it posts what the digest would show and writes no digest state. Only production runs follow the Digest procedure.
 12. "Anthropic News" comes from an unofficial community mirror, because Anthropic publishes no RSS feed.

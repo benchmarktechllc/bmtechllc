@@ -34,7 +34,7 @@ mypy --strict src
   - installs runtime dependencies only, with the pip cache;
   - scheduled runs post to `DISCORD_DIGEST_CHANNEL_ID`; `workflow_dispatch` has a `target` input that defaults to `test` (`DISCORD_DIGEST_TEST_CHANNEL_ID`).
 - CI workflow runs the standard checks on PRs that touch the project.
-- `docs/RUNBOOK.md` covers rotating the bot token, disabling the scheduled workflow, and doing a manual run to the test channel.
+- `docs/RUNBOOK.md` covers rotating the bot token, disabling the scheduled workflow, and doing a manual run to the test channel (test = preview, writes nothing).
 - **Live:** one `workflow_dispatch` run with `target=test` posts to the test channel, and the first scheduled run posts to the production channel. Record both run IDs, and the billed minutes of the scheduled run, in the PR.
 - Standard checks pass.
 

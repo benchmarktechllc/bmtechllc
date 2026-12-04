@@ -148,6 +148,21 @@ def preview_digest(config: AppConfig, conn: Connection, digest_date: date) -> Di
     return DigestPreview(digest_date, None, payloads)
 
 
+def post_preview(
+    config: AppConfig,
+    conn: Connection,
+    digest_date: date,
+    *,
+    discord: DigestDiscord,
+    channel_id: str,
+) -> DigestPreview:
+    """Post what a digest would show to `channel_id`. Takes no lock and writes nothing."""
+    preview = preview_digest(config, conn, digest_date)
+    for payload in preview.payloads:
+        discord.post_message(channel_id, payload)
+    return preview
+
+
 def run_digest(
     config: AppConfig,
     conn: Connection,

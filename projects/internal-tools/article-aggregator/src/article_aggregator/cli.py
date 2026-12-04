@@ -22,6 +22,7 @@ from article_aggregator.digest import (
     DigestDateError,
     DigestPreview,
     PartialPostError,
+    post_preview,
     preview_digest,
     resolve_digest_date,
     run_digest,
@@ -63,7 +64,7 @@ def _parser() -> argparse.ArgumentParser:
         "--target",
         choices=sorted(CHANNEL_VARS),
         default="test",
-        help="which channel to post to (default: test)",
+        help="production runs the digest; test posts a preview and records nothing (default: test)",
     )
     _add_config_dir(digest)
 
@@ -136,6 +137,12 @@ def _digest(args: argparse.Namespace, env: Mapping[str, str]) -> int:
             if args.dry_run:
                 return _print_preview(preview_digest(config, conn, digest_date))
             with DiscordClient(token) as client:
+                if args.target == "test":
+                    return _report_preview(
+                        post_preview(
+                            config, conn, digest_date, discord=client, channel_id=channel_id
+                        )
+                    )
                 run_digest(
                     config,
                     conn,
@@ -153,6 +160,23 @@ def _digest(args: argparse.Namespace, env: Mapping[str, str]) -> int:
     ) as exc:
         log.error("%s", exc)
         return EXIT_FAILED
+    return EXIT_OK
+
+
+def _report_preview(preview: DigestPreview) -> int:
+    if preview.existing_status is not None:
+        log.info(
+            "digest %s already exists (%s); nothing posted to the test channel",
+            preview.digest_date,
+            preview.existing_status,
+        )
+    elif not preview.payloads:
+        log.info("no pending matches; nothing posted")
+    else:
+        log.info(
+            "preview: posted %d messages to the test channel; nothing was recorded",
+            len(preview.payloads),
+        )
     return EXIT_OK
 
 

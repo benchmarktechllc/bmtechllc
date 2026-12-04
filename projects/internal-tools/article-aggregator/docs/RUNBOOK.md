@@ -10,7 +10,7 @@ Operating notes for what is in production. Each slice adds to this file.
 | `.github/workflows/article-aggregator-poll.yml` | Every 2 h at :23 UTC and manual | Applies pending migrations, then fetches feeds and stores each new keyword match once in Postgres (dedup). Posts nothing. |
 | `.github/workflows/article-aggregator.yml` | PRs and pushes to `main` touching the project | pytest (with a Postgres service for integration tests), ruff, mypy |
 
-The digest reads what poll stores. Each matched article appears in at most one digest (posted, or retired as `skipped`), and a digest is posted at most once per date: a second run on the same date posts nothing, and a run that fails partway resumes where it stopped (see *Digest status* below). Use manual runs on the **test** channel.
+The digest reads what poll stores. Each matched article appears in at most one digest (posted, or retired as `skipped`), and a digest is posted at most once per date: a second run on the same date posts nothing, and a run that fails partway resumes where it stopped (see *Digest status* below). Manual runs on the **test** channel are previews: they post but record nothing.
 
 A poll on an empty `articles` table (first deploy, or after database loss) stores its matches as `skipped` automatically and logs `the articles table is empty`, so old matches are never queued for the digest. The `seed` checkbox does the same on purpose and is still how you rebuild history; see *Restore after database loss*.
 
@@ -39,8 +39,10 @@ python -m pip install -e '.[dev]'
 cp .env.example .env                         # fill in values; .env is gitignored
 set -a; . ./.env; set +a
 article-aggregator digest --dry-run          # prints what the next digest would post; needs DATABASE_URL, writes nothing
-article-aggregator digest --target test
+article-aggregator digest --target test      # preview only; records nothing
 ```
+
+`--target test` is a posting preview. It posts the header and the articles the next production digest would show, and writes nothing: no digests row, no article status, no final poll, no prune. It does not use up the date. If a digest row already exists for the date (any status), it posts nothing and says so. It shows only what is already stored, so the real run may include more. Use it to check the bot can post to the channel, not as a rehearsal of exactly-once behavior.
 
 Exit codes: `0` ok (including a quiet day with no post, and a date whose digest is already posted), `1` Discord rejected a post, the run lock stayed held for 10 minutes, or a database error, `2` bad config, a missing environment variable, or a refused digest date.
 
@@ -75,6 +77,7 @@ A seed cannot repair rows that are already stored: if a poll ran on a database t
 Actions → **Article aggregator digest** → Run workflow, with `target` and `date` (YYYY-MM-DD in Nairobi; blank means today). Locally: `article-aggregator digest --target production --date 2026-12-03`.
 
 - A date that is already `posted` or `empty` exits 0 and posts nothing, so rerunning is always safe.
+- Only `--target production` runs or resumes a digest; `target: test` never does.
 - A **future** date is refused, and so is **today before 08:30 EAT** (exit 2; the message suggests yesterday's date). Use `--date <yesterday>` for a missed run.
 - GitHub sometimes starts the scheduled run hours late. A scheduled run that starts before 08:30 EAT digests **yesterday**, so a run that lands after midnight EAT finishes yesterday's digest (or exits 0 if it was already posted).
 - The digest first runs one more poll, so a rerun also picks up articles published since the last poll.
