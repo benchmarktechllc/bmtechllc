@@ -93,7 +93,7 @@ Config:
 ## Constraints
 
 - **$0/month.** GitHub Actions minutes plus a free-tier hosted Postgres. No paid APIs.
-- **Actions minutes budget.** Projected monthly usage (polls + digests + CI) stays ≤ 350 minutes, leaving headroom under the ~400 available. GitHub bills each job rounded up to a whole minute, so 12 polls a day is already ≥ 360 billed minutes a month if each poll takes even one minute.
+- **Actions minutes budget.** *Applies only while the repository is private. It is public (decision 2026-12-04), so standard-runner minutes are free and this limit is not enforced; revisit it if that changes.* Projected monthly usage (polls + digests + CI) stays ≤ 350 minutes, leaving headroom under the ~400 available. GitHub bills each job rounded up to a whole minute, so 12 polls a day is already ≥ 360 billed minutes a month if each poll takes even one minute.
   - Scheduled workflows install runtime dependencies only (`pip install .`, not `.[dev]`), use the `actions/setup-python` pip cache, and set `timeout-minutes: 5`.
   - If measured usage projects over 350, poll drops to every 3 h (`23 */3 * * *`).
 - Discord: bot account and REST API only (no gateway connection); permissions View Channel, Send Messages, Embed Links, Read Message History (for digest reconciliation). Limits: title ≤ 256 chars, 6,000 embed chars per message (one embed per message stays far below it); posting 11 messages in a row hits the per-channel rate limit, so the client paces itself from the rate-limit headers.

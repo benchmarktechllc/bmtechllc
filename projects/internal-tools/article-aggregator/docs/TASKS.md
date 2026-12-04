@@ -44,7 +44,7 @@ mypy --strict src
 
 ## Slice 2a: Store and dedup matches
 
-**Status (2026-12-02):** code, migrations, unit + integration tests, CI Postgres service, poll workflow and RUNBOOK done; merged to `main` (PR #74), CI green (142 tests against the Postgres service). Neon is set up (direct endpoint, `DATABASE_URL` secret) and the database holds 411 articles, all `skipped` as dedup history. The first production poll (run 46915865904) was started without the seed box ticked and stored them as `pending`; the seeded re-run (46918511196) found 0 new, and the rows were marked `skipped` by hand in SQL (see NOTES.md). The poll cron is `23 */2 * * *`, but GitHub started only one scheduled poll in the first ~42 h (run 47153735024, 2026-12-03, job 2 min 6 s). **Not done:** the 7-day budget check (median and maximum billed minutes per poll, monthly projection; over 350 means cron `23 */3 * * *` before 2b). The billing API reports 0 minutes while the repository is public; a private repo would bill about 3 minutes per poll.
+**Status (2026-12-02):** code, migrations, unit + integration tests, CI Postgres service, poll workflow and RUNBOOK done; merged to `main` (PR #74), CI green (142 tests against the Postgres service). Neon is set up (direct endpoint, `DATABASE_URL` secret) and the database holds 411 articles, all `skipped` as dedup history. The first production poll (run 46915865904) was started without the seed box ticked and stored them as `pending`; the seeded re-run (46918511196) found 0 new, and the rows were marked `skipped` by hand in SQL (see NOTES.md). The poll cron is `23 */2 * * *`, but GitHub started only one scheduled poll in the first ~42 h (run 47153735024, 2026-12-03, job 2 min 6 s). **Budget check:** waived on 2026-12-04 while the repository is public (Actions minutes are free), see DECISIONS.md. The billing API reports 0 minutes; if the repository ever goes private, a poll bills about 3 minutes, and the 350-minute limit and the `23 */3 * * *` fallback apply again. Slice 2a is otherwise done.
 
 **Goal:** Every matched entry is stored once in Postgres, with dedup keys, between digests. The digest itself is unchanged from slice 1.
 
@@ -65,7 +65,7 @@ mypy --strict src
 - Workflow `article-aggregator-poll.yml`:
   - cron `23 */2 * * *`, its own `concurrency` group (not shared with the digest), `timeout-minutes: 5`;
   - installs runtime dependencies only, with the pip cache.
-- **Budget check:** after 7 days of scheduled polls, record the median and maximum billed minutes per poll and the projected monthly total (polls + digests + CI) in the PR or a follow-up issue. If the projection is over 350 minutes, switch poll to `23 */3 * * *` before starting slice 2b.
+- **Budget check:** after 7 days of scheduled polls, record the median and maximum billed minutes per poll and the projected monthly total (polls + digests + CI) in the PR or a follow-up issue. If the projection is over 350 minutes, switch poll to `23 */3 * * *` before starting slice 2b. *(Waived on 2026-12-04 while the repository is public (Actions minutes are free), see DECISIONS.md.)*
 - `docs/RUNBOOK.md` adds running migrations and restoring after DB loss (`migrate`, then `poll --seed`).
 - Standard checks pass, with integration tests running against the Postgres service container.
 
@@ -75,7 +75,7 @@ mypy --strict src
 
 ## Slice 2b: Digest from the database, exactly once
 
-**Status (2026-12-04):** built on branch `feat/article-aggregator-slice-2b`, **not merged**. Code, unit and integration tests (172 pass against Postgres 16; 49 integration tests skip without `TEST_DATABASE_URL`), workflow changes and RUNBOOK done; ruff and `mypy --strict src` clean. Merge is held until the 7-day poll budget check is recorded (about 2026-12-09), because merging switches the live digest to the database. Decisions made (also in SPEC.md and DECISIONS.md): `poll` seeds automatically on an empty `articles` table; a scheduled digest that starts before 08:30 EAT uses yesterday's date; a failed final poll is a warning. The digest job timeout is now 15 min because the lock wait is 10 min.
+**Status (2026-12-04):** built on branch `feat/article-aggregator-slice-2b`, **not merged**. Code, unit and integration tests (172 pass against Postgres 16; 49 integration tests skip without `TEST_DATABASE_URL`), workflow changes and RUNBOOK done; ruff and `mypy --strict src` clean. The merge hold for the poll budget check was lifted on 2026-12-04 (the check is waived while the repository is public), and `DATABASE_URL` is confirmed in the `article-aggregator` environment. Merging switches the live digest to the database. Decisions made (also in SPEC.md and DECISIONS.md): `poll` seeds automatically on an empty `articles` table; a scheduled digest that starts before 08:30 EAT uses yesterday's date; a failed final poll is a warning. The digest job timeout is now 15 min because the lock wait is 10 min.
 
 **Goal:** Each matched article appears in at most one digest: either posted, or retired as `skipped`. No digest is ever posted twice, and none is silently lost.
 
@@ -157,7 +157,7 @@ mypy --strict src
 - Use the extracted text only if it has **≥ 150 words and is longer than the RSS summary**; set `summary_status = article_text`. Otherwise use the slice 2c path.
 - Only the ≤ 300-char summary is stored and posted; the full text is never persisted.
 - Fixture tests: a full article, a paywall teaser, a cookie wall, an empty JS shell, a `robots.txt` disallow, a timeout, and the 10-per-run cap.
-- **Budget check:** after 7 days, re-record billed minutes per poll and the monthly projection; it must stay ≤ 350.
+- **Budget check:** after 7 days, re-record billed minutes per poll and the monthly projection; it must stay ≤ 350. *(Applies only if the repository is private; see DECISIONS.md.)*
 - Standard checks pass.
 
 **Out of scope:** headless browsers, login cookies, paywall bypassing.

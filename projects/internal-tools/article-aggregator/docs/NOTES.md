@@ -1,5 +1,11 @@
 # Notes
 
+## 2026-12-04 (later): budget check waived, merge hold lifted
+
+The repository is staying public, so Actions minutes are free and the 7-day budget check (and its 350-minute limit) is waived; see DECISIONS.md. This **supersedes** the "wait for the budget check" steps in the notes below. `DATABASE_URL` is confirmed in the `article-aggregator` environment, so PR #75 (2b) is ready to merge; then merge #76 (2c; retarget it to `main` if GitHub does not). After the first database-backed digest, check the production channel and rerun the same date: the second run must post nothing.
+
+If the repository ever goes private: a poll bills about 3 minutes per run, so the minutes budget, the poll cadence and the setup time of the poll job all need redoing first.
+
 ## 2026-12-04: Slice 2b built on `feat/article-aggregator-slice-2b`, not merged
 
 Slice 1 is done (scheduled production digests 47044276201 and 47280966351 posted; TASKS.md ticked). 2b follows SPEC *Digest procedure* step by step. New: `db/digests.py` (rows, snapshot, per-message IDs, prune), `run_lock` (waits up to 10 min), Discord `list_messages` and `bot_user_id` (for reconciling an interrupted run), `digest --date` and `--scheduled`, a `date` input on the digest workflow. Slice 1's 24 h window and in-run URL dedup are gone; `digest --dry-run` now needs `DATABASE_URL` and prints the next snapshot without writing.
