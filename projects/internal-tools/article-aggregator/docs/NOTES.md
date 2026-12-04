@@ -1,10 +1,16 @@
 # Notes
 
+## 2026-12-04 (later): budget check waived, merge hold lifted
+
+The repository is staying public, so Actions minutes are free and the 7-day budget check (and its 350-minute limit) is waived; see DECISIONS.md. This **supersedes** the "wait for the budget check" steps in the notes below. `DATABASE_URL` is confirmed in the `article-aggregator` environment, so PR #75 (2b) is ready to merge; then merge #76 (2c; retarget it to `main` if GitHub does not). After the first database-backed digest, check the production channel and rerun the same date: the second run must post nothing.
+
+If the repository ever goes private: a poll bills about 3 minutes per run, so the minutes budget, the poll cadence and the setup time of the poll job all need redoing first.
+
 ## 2026-12-04: Slice 2c built on `feat/article-aggregator-slice-2c`, not merged
 
-Stacked on `feat/article-aggregator-slice-2b` (PR #75, held for the budget check). Merge 2b first, then retarget or rebase the 2c PR onto `main`. No migration. New `summarizer/` package (`Summarizer`, `PlainSummarizer`, `summarize_safely`), `summarize_text` in `ingestion/text.py`, `store_match` and `run_poll` take an optional `summarizer`. The digest posts `summary` when `summary_status` is not `pending`; `none` posts title and link only; `pending` (everything stored before 2c, including the polls between 2a's merge and this slice) keeps the old behaviour.
+Stacked on `feat/article-aggregator-slice-2b` (PR #75). Merge 2b first, then retarget or rebase the 2c PR onto `main`. No migration. New `summarizer/` package (`Summarizer`, `PlainSummarizer`, `summarize_safely`), `summarize_text` in `ingestion/text.py`, `store_match` and `run_poll` take an optional `summarizer`. The digest posts `summary` when `summary_status` is not `pending`; `none` posts title and link only; `pending` (everything stored before 2c, including the polls between 2a's merge and this slice) keeps the old behaviour.
 
-Next steps: open the 2c PR (after 2b's, or stacked), then slice 3 (feed resilience and operator visibility) is the most useful next one given the scheduled-run flakiness. Slice 4 adds article-text summaries and re-opens the minutes budget.
+PR #76 is open, stacked on #75. Next steps: after both merge, slice 3 (feed resilience and operator visibility) is the most useful next one given the scheduled-run flakiness. Slice 4 adds article-text summaries and re-opens the minutes budget.
 
 Known limits: a sentence end followed by a capitalised abbreviation ("U.S. Government") can cut a summary early; it only shortens it. A summary that was stored never gets re-cleaned, so a later change to the cleaner affects new articles only.
 

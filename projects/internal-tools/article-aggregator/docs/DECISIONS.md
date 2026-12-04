@@ -29,7 +29,8 @@
 | Empty `articles` table | `poll` treats it as `--seed` and logs a warning | The first live poll on 2026-12-02 was run without the seed box ticked and stored 411 old matches as `pending`; a digest reading the database would have posted them. |
 | Scheduled digest starting before 08:30 EAT | Uses yesterday's date (`--scheduled`); manual runs keep the strict refusal | GitHub started scheduled runs hours late (some after midnight EAT); refusing them would fail the run for no reason. A digest already posted makes the late run exit 0. |
 | Final poll inside the digest fails (all feeds down) | Warn and digest from what is stored | The digest reads the database; a fresh poll only adds recent items. |
-| Merge timing | Build and test 2b now; merge after the 7-day poll budget check is recorded | Merging switches the live digest to the database. |
+| Merge timing | Build and test 2b now; merge was first held for the 7-day poll budget check, then released when that check was waived (next row) | Merging switches the live digest to the database. |
+| Actions minutes budget | Not enforced while the repository is public; the 7-day check and the 350-minute limit are waived | Standard-runner minutes are free on public repositories (the billing API reports 0 for every run). If the repository goes private, a poll bills about 3 minutes (2 min 6 s rounds up), so even `23 */3 * * *` would project to about 720 min/month: reduce setup time or poll less often (about every 6 h) first. |
 
 ## Slice 2c decisions (2026-12-04)
 
