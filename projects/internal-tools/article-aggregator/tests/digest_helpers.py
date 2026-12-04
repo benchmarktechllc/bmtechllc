@@ -43,11 +43,16 @@ def add_article(
     keywords: tuple[str, ...] = ("kw",),
     first_seen: datetime = NOW,
     status: str = "pending",
+    summary: str | None = None,
+    summary_status: str = "pending",
 ) -> int:
-    """Article `n`: lower numbers are newer, so rank order follows `n`."""
+    """Article `n`: lower numbers are newer, so rank order follows `n`.
+
+    Without `summary_status`, the article looks like one stored before slice 2c."""
     row = conn.execute(
         "INSERT INTO articles (feed_url, url, title, rss_summary, published_at, first_seen_at,"
-        " matched_keywords, delivery_status) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+        " matched_keywords, delivery_status, summary, summary_status)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
         (
             feed.url,
             f"https://example.com/{feed.name.replace(' ', '-')}/{n}",
@@ -57,6 +62,8 @@ def add_article(
             first_seen,
             list(keywords),
             status,
+            summary,
+            summary_status,
         ),
     ).fetchone()
     assert row is not None

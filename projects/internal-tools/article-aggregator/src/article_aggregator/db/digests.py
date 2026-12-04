@@ -16,7 +16,7 @@ ARTICLE_RETENTION = timedelta(days=90)
 
 _ARTICLE_COLUMNS = (
     "a.id, f.name, a.url, a.title, a.rss_summary, a.published_at, a.first_seen_at,"
-    " a.matched_keywords, a.discord_message_id"
+    " a.matched_keywords, a.discord_message_id, a.summary, a.summary_status"
 )
 
 
@@ -40,6 +40,8 @@ class DigestArticle:
     first_seen_at: datetime
     keywords: tuple[str, ...]
     discord_message_id: str | None
+    summary: str | None = None
+    summary_status: str = "pending"
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,8 @@ def _article(row: tuple[object, ...]) -> DigestArticle:
         first_seen_at=row[6],  # type: ignore[arg-type]
         keywords=tuple(row[7]),  # type: ignore[arg-type]
         discord_message_id=row[8],  # type: ignore[arg-type]
+        summary=row[9],  # type: ignore[arg-type]
+        summary_status=row[10],  # type: ignore[arg-type]
     )
 
 

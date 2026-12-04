@@ -8,6 +8,7 @@ the snapshot as `skipped`, and prune old dedup state.
 
 from __future__ import annotations
 
+import html
 import logging
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
@@ -118,12 +119,24 @@ def rank_snapshot(articles: list[DigestArticle]) -> list[DigestArticle]:
     )
 
 
+def _summary_html(article: DigestArticle) -> str:
+    """What the embed builder shows as the summary.
+
+    A stored summary is plain text (empty for `none`: title and link only); it is escaped so it
+    survives the builder's HTML stripping unchanged. An article stored before slice 2c is still
+    `pending`: it falls back to its raw RSS summary, cleaned and truncated at post time.
+    """
+    if article.summary_status == "pending":
+        return article.rss_summary
+    return html.escape(article.summary or "")
+
+
 def _match(article: DigestArticle) -> Match:
     entry = Entry(
         title=article.title,
         url=article.url,
         guid=None,
-        summary_html=article.rss_summary,
+        summary_html=_summary_html(article),
         published_at=article.published_at,
         feed_name=article.feed_name,
     )

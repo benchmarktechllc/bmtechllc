@@ -111,6 +111,8 @@ mypy --strict src
 
 ## Slice 2c: Plain-code summaries
 
+**Status (2026-12-04):** built on branch `feat/article-aggregator-slice-2c` (stacked on the 2b branch, PR #75), **not merged**. `Summarizer` protocol, `PlainSummarizer` and a wrapper that turns any exception into "no summary" (`src/article_aggregator/summarizer/`); `poll` summarizes each new article as it is stored; `digest` posts the stored summary and falls back to the old truncation for `pending` articles. No migration needed. ruff and `mypy --strict src` clean; 199 tests pass against Postgres 16 (56 integration tests skip without `TEST_DATABASE_URL`). Merge after 2b.
+
 **Goal:** Every posted article has a clean summary, or a clean title-and-link fallback.
 
 **Context:** Adds the `Summarizer` interface. The original plan had an AI summarizer here; with no LLM budget, the **plain-code summarizer is the only implementation** and the LLM moves to slice 6.

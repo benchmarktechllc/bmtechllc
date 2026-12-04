@@ -31,6 +31,14 @@
 | Final poll inside the digest fails (all feeds down) | Warn and digest from what is stored | The digest reads the database; a fresh poll only adds recent items. |
 | Merge timing | Build and test 2b now; merge after the 7-day poll budget check is recorded | Merging switches the live digest to the database. |
 
+## Slice 2c decisions (2026-12-04)
+
+| Topic | Decision | Why |
+|---|---|---|
+| What counts as a sentence end | `.`, `!` or `?` (plus a closing quote), then a space, then a capital letter or digit | Skips "e.g. the" and "vs. the" cheaply; abbreviations followed by a capital ("U.S. Government") can still cut early, which only shortens a summary. |
+| Stored summary vs. raw text | `summary` holds the cleaned text; `rss_summary` keeps the raw feed HTML | The raw text stays available for later slices; the digest never needs to re-clean new articles. |
+| Articles stored before 2c | Left `pending`; the digest cleans and truncates their raw summary at post time | No backfill needed; the 2c criteria call for exactly this fallback. |
+
 ## Rejected
 
 - **TypeScript/Node on Actions.** Stronger Discord SDK, but weaker RSS parsing and article extraction, and it adds a second toolchain to a Python monorepo.

@@ -64,7 +64,7 @@ def test_new_article_is_stored_with_its_keys(conn: Connection) -> None:
     ).fetchone()
     assert row == (
         FEED_A, "https://x.com/1", LONG_TITLE, "<p>s</p>", ["patch", "security"],
-        "pending", "pending", None, NOW,
+        "pending", "rss_summary", None, NOW,  # summarized as it is stored (slice 2c)
     )
     keys = conn.execute(
         "SELECT key_type FROM article_keys WHERE article_id = %s ORDER BY key_type", (article_id,)
