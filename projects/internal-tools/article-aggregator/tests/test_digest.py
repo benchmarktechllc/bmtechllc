@@ -494,7 +494,84 @@ def test_cli_target_picks_the_channel_and_date_selects_the_digest(
     add_article(db, 2)
     assert cli.main(["digest", "--date", "2026-11-17", *folder], env=ENV) == cli.EXIT_OK
     assert [c for c, _ in CliDiscord.instances[1].sent] == ["test", "test"]  # the default
-    assert dg.get_digest(db, date(2026, 11, 17)) is not None
+    assert dg.get_digest(db, date(2026, 11, 17)) is None  # a preview records nothing
+    assert scalar(db, "SELECT delivery_status FROM articles WHERE id = 2") == "pending"
+
+
+def table_rows(db: Connection, table: str) -> list[Any]:
+    return db.execute(f"SELECT * FROM {table} ORDER BY id").fetchall()
+
+
+def test_cli_target_test_posts_a_preview_and_leaves_the_database_unchanged(
+    db: Connection, config_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    add_feeds(db, config())
+    add_article(db, 1)
+    add_article(db, 2)
+    patch_cli(monkeypatch, db)
+    before = table_rows(db, "articles")
+
+    code = cli.main(["digest", "--date", "2026-11-18", "--config-dir", str(config_dir)], env=ENV)
+
+    assert code == cli.EXIT_OK
+    assert [c for c, _ in CliDiscord.instances[0].sent] == ["test"] * 3
+    assert scalar(db, "SELECT count(*) FROM digests") == 0
+    assert table_rows(db, "articles") == before
+
+
+def test_a_production_run_after_a_test_preview_still_posts_that_date(
+    db: Connection, config_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    add_feeds(db, config())
+    add_article(db, 1)
+    add_article(db, 2)
+    patch_cli(monkeypatch, db)
+    base = ["digest", "--date", "2026-11-18", "--config-dir", str(config_dir)]
+
+    assert cli.main(base, env=ENV) == cli.EXIT_OK
+    assert cli.main([*base, "--target", "production"], env=ENV) == cli.EXIT_OK
+
+    assert [c for c, _ in CliDiscord.instances[1].sent] == ["prod"] * 3
+    row = dg.get_digest(db, DIGEST_DATE)
+    assert row is not None and row.status == "posted"
+    assert scalar(db, "SELECT count(*) FROM articles WHERE delivery_status = 'posted'") == 2
+
+
+@pytest.mark.parametrize("status", ["posting", "failed"])
+def test_cli_target_test_does_not_resume_an_interrupted_production_digest(
+    db: Connection,
+    config_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    status: str,
+) -> None:
+    start_posting(db, 3)
+    row = dg.get_digest(db, DIGEST_DATE)
+    assert row is not None
+    if status == "failed":
+        dg.set_status(db, row.id, "failed")
+    patch_cli(monkeypatch, db)
+    listed: list[str] = []
+
+    def list_messages(self: CliDiscord, *args: object, **kwargs: object) -> list[dict[str, Any]]:
+        listed.append("called")
+        return []
+
+    monkeypatch.setattr(CliDiscord, "list_messages", list_messages)
+    digests_before = table_rows(db, "digests")
+    articles_before = table_rows(db, "articles")
+
+    with caplog.at_level("INFO"):
+        code = cli.main(["digest", "--date", "2026-11-18", "--config-dir", str(config_dir)], env=ENV)
+
+    assert code == cli.EXIT_OK
+    assert CliDiscord.instances[0].sent == []
+    assert listed == []
+    after = dg.get_digest(db, DIGEST_DATE)
+    assert after is not None and after.status == status and after.header_message_id is None
+    assert table_rows(db, "digests") == digests_before
+    assert table_rows(db, "articles") == articles_before
+    assert "already exists" in caplog.text
 
 
 def test_cli_exits_non_zero_when_discord_fails(
@@ -505,7 +582,8 @@ def test_cli_exits_non_zero_when_discord_fails(
     patch_cli(monkeypatch, db)
     monkeypatch.setattr(CliDiscord, "fail_next", 2)  # the header goes out, the article fails
 
-    code = cli.main(["digest", "--date", "2026-11-18", "--config-dir", str(config_dir)], env=ENV)
+    args = ["digest", "--date", "2026-11-18", "--target", "production"]
+    code = cli.main([*args, "--config-dir", str(config_dir)], env=ENV)
 
     assert code == cli.EXIT_FAILED
     row = dg.get_digest(db, DIGEST_DATE)
