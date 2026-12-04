@@ -1,6 +1,6 @@
 """Poll: fetch every enabled feed, keep keyword matches, and store each new one once.
 
-Runs between digests (slice 2a). The digest does not read what poll stores until slice 2b.
+Runs between digests, and once more at the start of each digest (slice 2b).
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ class PollResult:
     new: int
     duplicates: int
     removed_feeds: list[str]
+    seeded: bool = False
 
 
 def run_poll(
@@ -42,12 +43,21 @@ def run_poll(
 ) -> PollResult | None:
     """Poll once. Returns None, having written nothing, if another run holds the run lock.
 
-    With `seed`, new matches are stored as `skipped`: dedup history that is never posted.
+    With `seed`, new matches are stored as `skipped`: dedup history that is never posted. An
+    empty `articles` table (first deploy, or after database loss) seeds automatically, so years
+    of old matches are never queued for the digest.
     """
     with try_run_lock(conn) as acquired:
         if not acquired:
             log.info("another poll or digest holds the run lock; nothing to do")
             return None
+
+        if not seed and _articles_table_is_empty(conn):
+            log.warning(
+                "the articles table is empty: storing this poll's matches as skipped"
+                " (automatic seed), so old matches are not posted"
+            )
+            seed = True
 
         removed = sync_feeds(conn, config.feeds, now)
         for url in removed:
@@ -77,6 +87,7 @@ def run_poll(
         new=new,
         duplicates=matched - new,
         removed_feeds=removed,
+        seeded=seed,
     )
     log.info(
         "poll%s: feeds ok=%d failed=%d, entries=%d, matched=%d, new=%d, duplicates=%d",
@@ -89,3 +100,8 @@ def run_poll(
         result.duplicates,
     )
     return result
+
+
+def _articles_table_is_empty(conn: Connection) -> bool:
+    row = conn.execute("SELECT NOT EXISTS (SELECT 1 FROM articles)").fetchone()
+    return bool(row and row[0])

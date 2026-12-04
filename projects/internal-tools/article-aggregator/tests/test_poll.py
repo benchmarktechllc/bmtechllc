@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from datetime import timedelta
 from pathlib import Path
 
@@ -42,9 +43,21 @@ def count(conn: Connection, query: str) -> int:
     return int(row[0])
 
 
+def add_history(conn: Connection) -> None:
+    """One old stored article, so the next poll is an ordinary poll and not an automatic seed."""
+    conn.execute("INSERT INTO feeds (url, name) VALUES ('https://old.example.com/feed', 'Old')")
+    conn.execute(
+        "INSERT INTO articles (feed_url, url, title, published_at, first_seen_at,"
+        " matched_keywords, delivery_status) VALUES ('https://old.example.com/feed',"
+        " 'https://old.example.com/1', 'Old', %s, %s, '{kw}', 'skipped')",
+        (NOW, NOW),
+    )
+
+
 def test_poll_stores_matches_once(db: Connection) -> None:
+    add_history(db)
     result = run_poll(config(RSS, ATOM), db, now=NOW, transport=transport())
-    assert result is not None
+    assert result is not None and not result.seeded
     # Poll has no 24 h window: the old and the undated matches are stored too.
     assert (result.feeds_ok, result.feeds_failed, result.entries_seen) == (2, 0, 7)
     assert (result.matched, result.new, result.duplicates) == (5, 5, 0)
@@ -54,7 +67,25 @@ def test_poll_stores_matches_once(db: Connection) -> None:
     again = run_poll(config(RSS, ATOM), db, now=NOW + timedelta(hours=2), transport=transport())
     assert again is not None
     assert (again.matched, again.new, again.duplicates) == (5, 0, 5)
-    assert count(db, "SELECT count(*) FROM articles") == 5
+    assert count(db, "SELECT count(*) FROM articles") == 6  # the five matches and the history row
+
+
+def test_an_empty_articles_table_seeds_automatically(db: Connection) -> None:
+    result = run_poll(config(RSS, ATOM), db, now=NOW, transport=transport())  # no seed flag
+    assert result is not None and result.seeded and result.new == 5
+    assert count(db, "SELECT count(*) FROM articles WHERE delivery_status = 'skipped'") == 5
+    assert count(db, "SELECT count(*) FROM articles WHERE delivery_status = 'pending'") == 0
+
+    # The table is no longer empty, so the next poll is ordinary: a new article would be pending.
+    again = run_poll(config(RSS, ATOM), db, now=NOW + timedelta(hours=2), transport=transport())
+    assert again is not None and not again.seeded and again.new == 0
+
+
+def test_a_stored_article_of_any_status_keeps_the_poll_ordinary(db: Connection) -> None:
+    add_history(db)
+    result = run_poll(config(RSS, ATOM), db, now=NOW, transport=transport())
+    assert result is not None and not result.seeded
+    assert count(db, "SELECT count(*) FROM articles WHERE delivery_status = 'pending'") == 5
 
 
 def test_poll_seed_stores_everything_as_skipped(db: Connection) -> None:
@@ -104,8 +135,16 @@ def test_poll_exits_quietly_when_the_lock_is_held(db: Connection) -> None:
         assert count(db, "SELECT count(*) FROM feeds") == 0
     finally:
         holder.close()
-    # The lock is free again, so the next poll runs.
-    assert run_poll(config(RSS, ATOM), db, now=NOW, transport=transport()) is not None
+    # The lock is free again, so the next poll runs. Postgres releases a closed session's lock a
+    # moment after `close()` returns, so retry briefly; a poll that finds the lock held writes
+    # nothing, so retrying is safe.
+    deadline = time.monotonic() + 5
+    result = None
+    while result is None and time.monotonic() < deadline:
+        result = run_poll(config(RSS, ATOM), db, now=NOW, transport=transport())
+        if result is None:
+            time.sleep(0.05)
+    assert result is not None
 
 
 def test_poll_releases_the_lock_after_running(db: Connection) -> None:

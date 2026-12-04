@@ -12,6 +12,7 @@ A scheduled job that reads RSS/Atom feeds, keeps articles matching a target keyw
 1. **Poll (every 2 h, GitHub Actions cron `23 */2 * * *` UTC).** Try to take the run lock (see *Concurrency*); if the digest holds it, exit 0 because the digest runs its own poll. For each enabled feed: fetch (15 s timeout, 5 MB cap), parse, normalize each entry. One failing feed never stops the others.
 2. **Filter.** Keep an entry if any keyword matches the title or RSS summary as a **case-insensitive whole word or phrase** (HTML stripped, Unicode NFKC, whitespace collapsed; `zero day` matches `Zero  Day`, `AI` does not match `said`).
 3. **Dedup.** Compute keys (see *Dedup keys*). If any key is a hit, skip the entry and update `last_seen_at` on its existing keys. Otherwise store the article and its keys in one transaction.
+   **Empty database:** if the `articles` table has no rows, the poll behaves as `poll --seed` (new matches are stored as `skipped`) and logs a warning. A first deploy or a database loss can then never queue years of old matches for the digest.
 4. **Summarize.** Plain-code summary from the RSS summary: strip HTML, collapse whitespace, cut to ≤ 300 chars at a sentence (else word) boundary. Record `summary_status`.
 5. **Digest (daily, cron `53 5 * * *` UTC ≈ 09:00 EAT; GitHub may start it up to ~30 min late).** See *Digest procedure*. It posts a **header message** (`Digest <date>` · article count; matches beyond the top 10 are not mentioned) followed by the **top 10** pending articles as **10 separate messages**, one embed each. It retires the rest as `skipped` (they are **not** carried over; most of them are arXiv overflow). A feed with `max_per_digest` (arXiv cs.AI 2, TechCrunch AI 2, LangChain Blog 3) never takes more slots than that; lower-ranked articles from other feeds fill in, so a day can have fewer than 10. **Quiet day: post nothing.** A digest is posted at most once per date.
 6. **Prune** (end of every digest run; a prune failure never changes the digest's status):
@@ -31,7 +32,7 @@ A `title` key older than 7 days is not a hit. If the entry is otherwise new, tha
 
 ### Digest procedure
 
-1. **Resolve `digest_date`** (Africa/Nairobi). Scheduled runs use today. Manual runs take `--date` (default today). The command refuses, exiting non-zero and writing nothing, if `digest_date` is in the future or if it is `digest_date` before 08:30 EAT. This stops a late-evening manual rerun from taking the next morning's slot.
+1. **Resolve `digest_date`** (Africa/Nairobi). Manual runs take `--date` (default today). The command refuses, exiting non-zero and writing nothing, if `digest_date` is in the future or if it is today and the time is before 08:30 EAT. This stops an early-morning manual run from taking the day's slot. Scheduled runs (`--scheduled`, no `--date`) use today, except that a scheduled run that starts before 08:30 EAT uses **yesterday**: GitHub can start a scheduled run hours late, so one that lands after midnight EAT is the previous day's slot arriving late, and a digest already `posted` makes it exit 0.
 2. **Take the run lock**, waiting up to 10 minutes; if it is still held after that, exit non-zero.
 3. **If a `digests` row exists for the date:**
    - `posted` or `empty`: exit 0.
@@ -39,7 +40,7 @@ A `title` key older than 7 days is not a hit. If the entry is otherwise new, tha
      - a message whose content contains `Digest <digest_date>` is the header, so record its ID as `header_message_id`;
      - a message whose embed URL equals a shown article's URL is that article's message, so record its ID on the article.
      Step 5 then posts only what is still missing, so a rerun never duplicates a message.
-4. **If no row exists:** run one final poll under the lock. Then snapshot every `pending` article with `digest_id IS NULL`, ranked by most distinct keywords matched, then newest (`published_at`, else `first_seen_at`), then normalized URL. In one transaction:
+4. **If no row exists:** run one final poll under the lock (if every feed fails, log a warning and carry on with what is stored). Then snapshot every `pending` article with `digest_id IS NULL`, ranked by most distinct keywords matched, then newest (`published_at`, else `first_seen_at`), then normalized URL. In one transaction:
    - insert the `digests` row (`status = posting`, `ranked_article_ids` = the snapshot in order);
    - set `digest_id` on the snapshot articles;
    - commit.
@@ -85,14 +86,14 @@ Config:
 - LLM summaries (blocked until a budget is approved)
 - Paid news APIs, social media, non-RSS scraping
 - Reposting full article text (summary + link only)
-- More than one reader-facing Discord channel; per-user subscriptions or DMs (a private test channel for manual runs is allowed)
+- More than one reader-facing Discord channel; per-user subscriptions or DMs (a private test channel for manual preview runs is allowed)
 - Semantic / near-duplicate dedup; re-posting edited articles
 - Analytics or read tracking
 
 ## Constraints
 
 - **$0/month.** GitHub Actions minutes plus a free-tier hosted Postgres. No paid APIs.
-- **Actions minutes budget.** Projected monthly usage (polls + digests + CI) stays ≤ 350 minutes, leaving headroom under the ~400 available. GitHub bills each job rounded up to a whole minute, so 12 polls a day is already ≥ 360 billed minutes a month if each poll takes even one minute.
+- **Actions minutes budget.** *Applies only while the repository is private. It is public (decision 2026-12-04), so standard-runner minutes are free and this limit is not enforced; revisit it if that changes.* Projected monthly usage (polls + digests + CI) stays ≤ 350 minutes, leaving headroom under the ~400 available. GitHub bills each job rounded up to a whole minute, so 12 polls a day is already ≥ 360 billed minutes a month if each poll takes even one minute.
   - Scheduled workflows install runtime dependencies only (`pip install .`, not `.[dev]`), use the `actions/setup-python` pip cache, and set `timeout-minutes: 5`.
   - If measured usage projects over 350, poll drops to every 3 h (`23 */3 * * *`).
 - Discord: bot account and REST API only (no gateway connection); permissions View Channel, Send Messages, Embed Links, Read Message History (for digest reconciliation). Limits: title ≤ 256 chars, 6,000 embed chars per message (one embed per message stays far below it); posting 11 messages in a row hits the per-channel rate limit, so the client paces itself from the rate-limit headers.
@@ -110,5 +111,5 @@ Config:
 8. Retiring matches outside the top 10 is intended: most days that is 100+ articles, almost all from arXiv.
 9. The bot is granted Read Message History so an interrupted digest can be reconciled.
 10. Poll falls back to every 3 h if the measured Actions minutes run over budget.
-11. Manual runs default to a private test channel (`DISCORD_DIGEST_TEST_CHANNEL_ID`).
+11. Manual runs default to a private test channel (`DISCORD_DIGEST_TEST_CHANNEL_ID`). A test-channel run is a preview: it posts what the digest would show and writes no digest state. Only production runs follow the Digest procedure.
 12. "Anthropic News" comes from an unofficial community mirror, because Anthropic publishes no RSS feed.

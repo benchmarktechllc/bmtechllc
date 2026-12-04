@@ -11,6 +11,10 @@ on:
         type: choice
         options: [test, production]
         default: test
+      date:
+        description: "Digest date YYYY-MM-DD in Nairobi (blank = today); to rerun a missed digest"
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -27,7 +31,8 @@ jobs:
   digest:
     runs-on: ubuntu-latest
     environment: article-aggregator
-    timeout-minutes: 5
+    # The digest waits up to 10 minutes for a running poll's lock, so 5 minutes would cut it off.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,10 +41,15 @@ jobs:
           cache: pip
           cache-dependency-path: projects/internal-tools/article-aggregator/pyproject.toml
       - run: python -m pip install .
-      - run: article-aggregator digest --target "$TARGET"
+      - run: article-aggregator digest --target "$TARGET" ${SCHEDULED:+--scheduled} ${DIGEST_DATE:+--date "$DIGEST_DATE"}
         env:
           # Scheduled runs always post to production; manual runs default to the test channel.
           TARGET: ${{ github.event_name == 'schedule' && 'production' || inputs.target }}
+          # A scheduled run that GitHub starts before 08:30 EAT digests the previous day.
+          SCHEDULED: ${{ github.event_name == 'schedule' && '1' || '' }}
+          # Passed through the environment, never interpolated into the shell command.
+          DIGEST_DATE: ${{ inputs.date }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DISCORD_DIGEST_BOT_TOKEN: ${{ secrets.DISCORD_DIGEST_BOT_TOKEN }}
           DISCORD_DIGEST_CHANNEL_ID: ${{ vars.DISCORD_DIGEST_CHANNEL_ID }}
           DISCORD_DIGEST_TEST_CHANNEL_ID: ${{ vars.DISCORD_DIGEST_TEST_CHANNEL_ID }}
