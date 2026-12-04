@@ -59,3 +59,40 @@ def truncate(text: str, limit: int) -> str:
     if space > 0:
         cut = cut[:space]
     return cut.rstrip(" ,;:-") + "…"
+
+
+_SENTENCE_END = ".!?"
+_CLOSERS = "\"')]\u201d\u2019"
+_OPENERS = "\"'([\u201c\u2018"
+
+
+def summarize_text(text: str, limit: int = 300, min_sentence: int = 150) -> str:
+    """Shorten `text` (already plain, whitespace-collapsed) to at most `limit` characters.
+
+    Text that fits is returned unchanged. Otherwise cut after the last sentence end that falls
+    between `min_sentence` and `limit` characters, or, with none, at a word boundary plus `…`.
+    A sentence end is `.`, `!` or `?` (and any closing quote) followed by a space and a capital
+    letter or digit, so "e.g. the" and "vs. the" do not count.
+    """
+    if len(text) <= limit:
+        return text
+    cut = _last_sentence_end(text, limit, min_sentence)
+    return text[:cut] if cut else truncate(text, limit)
+
+
+def _last_sentence_end(text: str, limit: int, minimum: int) -> int | None:
+    best: int | None = None
+    for i, char in enumerate(text[:limit]):
+        if char not in _SENTENCE_END:
+            continue
+        end = i + 1
+        while end < len(text) and text[end] in _CLOSERS:
+            end += 1
+        if end > limit:
+            break
+        if end < minimum or text[end : end + 1] != " ":
+            continue
+        following = text[end + 1 :].lstrip(_OPENERS)[:1]
+        if following and (following.isupper() or following.isdigit()):
+            best = end
+    return best

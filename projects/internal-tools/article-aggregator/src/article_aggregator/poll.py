@@ -17,6 +17,7 @@ from article_aggregator.db.feeds import sync_feeds
 from article_aggregator.db.store import store_match
 from article_aggregator.ingestion.collect import AllFeedsFailedError, collect_entries
 from article_aggregator.ingestion.match import KeywordMatcher
+from article_aggregator.summarizer import Summarizer
 
 log = logging.getLogger(__name__)
 
@@ -39,6 +40,7 @@ def run_poll(
     *,
     now: datetime,
     seed: bool = False,
+    summarizer: Summarizer | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> PollResult | None:
     """Poll once. Returns None, having written nothing, if another run holds the run lock.
@@ -74,7 +76,12 @@ def run_poll(
             for match in matcher.filter(feed_entries.entries):
                 matched += 1
                 article_id = store_match(
-                    conn, feed_url=feed_entries.feed.url, match=match, now=now, seed=seed
+                    conn,
+                    feed_url=feed_entries.feed.url,
+                    match=match,
+                    now=now,
+                    seed=seed,
+                    summarizer=summarizer,
                 )
                 if article_id is not None:
                     new += 1

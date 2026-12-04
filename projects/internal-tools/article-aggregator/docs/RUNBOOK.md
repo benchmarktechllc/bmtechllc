@@ -7,7 +7,7 @@ Operating notes for what is in production. Each slice adds to this file.
 | Workflow | When | What it does |
 |---|---|---|
 | `.github/workflows/article-aggregator-digest.yml` | Daily 05:53 UTC (≈ 08:53 EAT; GitHub can start it hours late) and manual | Takes the run lock, runs one final poll, snapshots the pending articles, posts a header message plus up to 10 article messages (arXiv and TechCrunch capped at 2, LangChain at 3), retires the rest of the snapshot as `skipped`, then prunes old dedup state |
-| `.github/workflows/article-aggregator-poll.yml` | Every 2 h at :23 UTC and manual | Applies pending migrations, then fetches feeds and stores each new keyword match once in Postgres (dedup). Posts nothing. |
+| `.github/workflows/article-aggregator-poll.yml` | Every 2 h at :23 UTC and manual | Applies pending migrations, then fetches feeds and stores each new keyword match once in Postgres (dedup), with a plain-text summary (`summary_status` `rss_summary`, or `none` when the feed gave no usable text). Posts nothing. |
 | `.github/workflows/article-aggregator.yml` | PRs and pushes to `main` touching the project | pytest (with a Postgres service for integration tests), ruff, mypy |
 
 The digest reads what poll stores. Each matched article appears in at most one digest (posted, or retired as `skipped`), and a digest is posted at most once per date: a second run on the same date posts nothing, and a run that fails partway resumes where it stopped (see *Digest status* below). Manual runs on the **test** channel are previews: they post but record nothing.

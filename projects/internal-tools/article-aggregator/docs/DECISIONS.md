@@ -32,6 +32,14 @@
 | Merge timing | Build and test 2b now; merge was first held for the 7-day poll budget check, then released when that check was waived (next row) | Merging switches the live digest to the database. |
 | Actions minutes budget | Not enforced while the repository is public; the 7-day check and the 350-minute limit are waived | Standard-runner minutes are free on public repositories (the billing API reports 0 for every run). If the repository goes private, a poll bills about 3 minutes (2 min 6 s rounds up), so even `23 */3 * * *` would project to about 720 min/month: reduce setup time or poll less often (about every 6 h) first. |
 
+## Slice 2c decisions (2026-12-04)
+
+| Topic | Decision | Why |
+|---|---|---|
+| What counts as a sentence end | `.`, `!` or `?` (plus a closing quote), then a space, then a capital letter or digit | Skips "e.g. the" and "vs. the" cheaply; abbreviations followed by a capital ("U.S. Government") can still cut early, which only shortens a summary. |
+| Stored summary vs. raw text | `summary` holds the cleaned text; `rss_summary` keeps the raw feed HTML | The raw text stays available for later slices; the digest never needs to re-clean new articles. |
+| Articles stored before 2c | Left `pending`; the digest cleans and truncates their raw summary at post time | No backfill needed; the 2c criteria call for exactly this fallback. |
+
 ## Rejected
 
 - **TypeScript/Node on Actions.** Stronger Discord SDK, but weaker RSS parsing and article extraction, and it adds a second toolchain to a Python monorepo.

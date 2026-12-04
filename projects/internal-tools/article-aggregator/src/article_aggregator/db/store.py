@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from article_aggregator.db.connection import Connection
 from article_aggregator.ingestion.models import Match
 from article_aggregator.ingestion.normalize import dedup_keys
+from article_aggregator.summarizer import PlainSummarizer, Summarizer, summarize_safely
 
 log = logging.getLogger(__name__)
 
@@ -20,12 +21,20 @@ class _KeyTaken(Exception):
 
 
 def store_match(
-    conn: Connection, *, feed_url: str, match: Match, now: datetime, seed: bool = False
+    conn: Connection,
+    *,
+    feed_url: str,
+    match: Match,
+    now: datetime,
+    seed: bool = False,
+    summarizer: Summarizer | None = None,
 ) -> int | None:
     """Store `match` as a new article with its keys and return its id, or return None if any
     key is a hit (then the hit keys get `last_seen_at = now`).
 
-    With `seed`, the article is stored as `skipped` so it serves as dedup history only.
+    With `seed`, the article is stored as `skipped` so it serves as dedup history only. A new
+    article is summarized as it is stored (plain code by default); a summarizer that raises
+    leaves the article stored with `summary_status = none`.
     """
     entry = match.entry
     keys = dedup_keys(feed_url=feed_url, guid=entry.guid, url=entry.url, title=entry.title)
@@ -49,10 +58,11 @@ def store_match(
                 )
                 return None
 
+            summary = summarize_safely(summarizer or PlainSummarizer(), entry)
             row = conn.execute(
                 "INSERT INTO articles (feed_url, url, title, rss_summary, published_at,"
-                " first_seen_at, matched_keywords, delivery_status)"
-                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                " first_seen_at, matched_keywords, summary, summary_status, delivery_status)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
                 (
                     feed_url,
                     entry.url,
@@ -61,6 +71,8 @@ def store_match(
                     entry.published_at,
                     now,
                     list(match.keywords),
+                    summary.text,
+                    summary.status,
                     "skipped" if seed else "pending",
                 ),
             ).fetchone()
