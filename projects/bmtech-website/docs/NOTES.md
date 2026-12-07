@@ -16,5 +16,5 @@ Slice 4 or 5 (both only need earlier slices) or Slice 2 once Cloudflare is set u
 ## Open items
 - README.md was drafted by Claude at the user's request; the user may edit it.
 - Skill inspection and approval (`frontend-design`, `webapp-testing`) is pending.
-- Hosting is Cloudflare Pages by direct upload. Before Slice 2 the user needs a Cloudflare account, a Pages project, an API token and account id stored as GitHub secrets, and an Access policy for previews. Free-plan terms and Access limits are unverified.
+- Hosting is Cloudflare Pages by direct upload. Before Slice 2 the user needs a Cloudflare account, a Pages project, an API token and account id stored as GitHub secrets, Access was dropped (it needs a payment card): previews are public and unlisted. Domain is `bmtech-ce1.pages.dev`; the Pages project name is still to be confirmed.
 - Review findings applied (user-approved set): network-guard unit test, service workers blocked, boundary test now runs in a temp dir, CI concurrency/timeout, duplicate CI build dropped, README drafted. Still open: pin `@playwright/mcp`, vitest ESM warning, and re-verify the import-boundary rule once concept files exist (Slice 7).

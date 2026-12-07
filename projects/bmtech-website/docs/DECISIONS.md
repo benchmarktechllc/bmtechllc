@@ -34,10 +34,10 @@ Separate identities by construction: each concept has its own tokens (color, typ
 Typed content in the repo and `localStorage` for user input, with a visible "clear my data" action. No cookies, no analytics, no backend, no secrets.
 
 ## Hosting and deployment
-Static export deployed to Cloudflare Pages by direct upload. The existing CI workflow already builds the app; in Slice 2 a deploy job, added only after the user approves it, uploads the built `out/` folder with `wrangler pages deploy`. Each branch deploys to its own preview URL. Cloudflare never sees the repository, only the static output. No change is made to `.github/workflows/deploy-pages.yml`. CI keeps running lint, typecheck, unit, e2e, the network guard and Lighthouse CI.
+Static export deployed to Cloudflare Pages by direct upload. The existing CI workflow already builds the app; in Slice 2 a deploy job, added only after the user approves it, uploads the built `out/` folder with `wrangler pages deploy`. Each deployed branch gets its own preview URL. Cloudflare never sees the repository, only the static output. No change is made to `.github/workflows/deploy-pages.yml`. CI keeps running lint, typecheck, unit, e2e, the network guard and Lighthouse CI.
 
 - **Credentials:** a Cloudflare API token and account id are stored as GitHub secrets by the user. Claude never reads or handles their values, and they never appear in the repo, logs or docs.
-- **Preview privacy:** previews sit behind Cloudflare Access so they require a login.
+- **Preview privacy:** previews are public, unlisted `*.bmtech-ce1.pages.dev` URLs (decided 2026-12-07). Cloudflare Access was dropped because its free plan asks for a payment card. Accepted risk: anyone with a URL can load a preview, and URLs are guessable from branch names. Mitigations: content is fictional with no client or personal data, `noindex` is set on previews, and only branches we choose are deployed. Revisit Access if the content ever includes anything sensitive.
 - **Base path:** previews are served from the root of their own domain, so `BASE_PATH` stays empty there. The app is still built and tested under a sub-path from Slice 1, so it stays host-portable.
 - **Production:** production deploys need an explicit request.
 - **Fork PRs:** they cannot use secrets, so they get no preview. This is acceptable while work happens on branches in this repository.
@@ -63,6 +63,6 @@ Per slice: architect plan → user approval for architectural changes → qualit
 - Fully simulated AI is cheap and safe but does not prove real capability. This is stated in the UI.
 - Illustrative content carries a risk of reading as real, so labelling is mandatory and tested.
 - Two concepts in one app share a build and a deploy, which is simple. Next.js does not isolate route-group styles automatically, so token scoping is checked by tests and per-route bundle-size budgets rather than assumed.
-- Cloudflare Pages is chosen, but its free-plan terms for commercial use and the free Cloudflare Access user limit are unverified; the user should check them. The account, Pages project, API token and Access policy are the user's setup and gate only Slice 2.
+- Cloudflare Pages is chosen, but its free-plan terms for commercial use are unverified; the user should check them. The account, Pages project and API token are the user's setup and gate only Slice 2.
 - The ROI, assessment and scheduler values in SPEC §6a are proposals awaiting user approval.
 - Slice 1 pinned ESLint 9 and TypeScript ~6.0 because eslint-config-next and typescript-eslint do not yet support the newer majors. It also added `format`, `format:check` and `lhci` scripts and a repo-root CI workflow (`.github/workflows/bmtech-website-ci.yml`, path-filtered to this project).

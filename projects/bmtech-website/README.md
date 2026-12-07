@@ -49,3 +49,11 @@ Then open `http://localhost:3000/`.
 No secrets or personal data. User input in later slices stays in the browser's `localStorage`. The site is a static export; preview hosting is Cloudflare Pages by direct upload, set up in Slice 2. The existing GitHub Pages deployment of the public site is unrelated and untouched.
 
 CI: `.github/workflows/bmtech-website-ci.yml` runs on changes under this directory.
+
+### Preview hosting (Cloudflare Pages)
+
+- Host: Cloudflare Pages, project `bmtech` (direct upload), served at `bmtech-ce1.pages.dev`. Cloudflare receives only the built `out/` folder, never the repository.
+- Previews are public, unlisted and `noindex` (Cloudflare Access was dropped; see `docs/DECISIONS.md`). Do not put anything sensitive in the content.
+- One-time setup (done by the user): create the Pages project with drag-and-drop upload, create an API token with `Account > Cloudflare Pages > Edit` for that account only, and store `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` as GitHub Actions secrets. Never commit them.
+- `.github/workflows/bmtech-website-preview.yml` builds with an empty `BASE_PATH`, deploys `out/` with `wrangler pages deploy` for chosen branches only, and never deploys production.
+- Run the smoke tests against any deployed preview, no secrets needed: `PREVIEW_URL=https://<branch>.bmtech-ce1.pages.dev npx playwright test`. This runs the root-path project only.
