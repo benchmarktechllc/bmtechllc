@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+e2e-dist
+.lighthouseci
+playwright-report
+test-results
+package-lock.json
+docs

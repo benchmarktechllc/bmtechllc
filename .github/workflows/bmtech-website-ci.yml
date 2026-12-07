@@ -1,0 +1,44 @@
+name: bmtech-website CI
+
+on:
+  push:
+    paths:
+      - "projects/bmtech-website/**"
+      - ".github/workflows/bmtech-website-ci.yml"
+  pull_request:
+    paths:
+      - "projects/bmtech-website/**"
+      - ".github/workflows/bmtech-website-ci.yml"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: projects/bmtech-website
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: projects/bmtech-website/.nvmrc
+          cache: npm
+          cache-dependency-path: projects/bmtech-website/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      # e2e builds the root and sub-path exports and leaves the root build in out/,
+      # which lhci audits. The order of these two steps matters.
+      - run: npm run e2e
+      - run: npm run lhci

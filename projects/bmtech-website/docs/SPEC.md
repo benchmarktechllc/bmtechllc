@@ -1,0 +1,84 @@
+# BMTech Website Concepts — Specification
+
+Status: DRAFT, awaiting approval. Nothing is implemented.
+
+## 1. Overview and objectives
+Two distinct, interactive prototypes of the BMTech site (agentic AI consulting and engineering). Each is a sales engine, technical showcase, credibility builder and acquisition platform. Both must cover all ten objectives: (1) value proposition, (2) agent catalog, (3) interactive demos, (4) industry solutions, (5) case studies, (6) ROI calculator, (7) methodology, (8) technical authority, (9) insights center, (10) intake, scheduling and assessments.
+
+## 2. Audience
+Prospective business clients visiting for the first time: operations leaders, department sponsors and technical gatekeepers evaluating an AI consultancy.
+
+## 3. Core user journeys
+1. **Understand → Qualify:** land, grasp the value proposition, browse the catalog by function or industry.
+2. **Try → Believe:** run a simulated agent, read an illustrative case study, check technical credibility.
+3. **Quantify:** use the ROI calculator with their own numbers.
+4. **Engage:** complete the intake and assessment, get a result, pick a simulated consultation slot.
+5. **Learn:** read insights and the methodology before committing.
+
+## 4. The two concepts
+Both are distinct from the existing Proof Ledger (evidence-first), Live Lab (demo-first) and Guided Advisor (conversation-first).
+- **Blueprint** — editorial, light, paper-and-ink, serif-led typography. Left-rail table-of-contents navigation. Centerpiece: an interactive systems map where choosing a department reveals agents placed on it. Reads like an engineering document.
+- **Control Room** — dark, dense, app-like console with a monospace accent. Top status bar plus Cmd+K command palette. Centerpiece: a live-looking agent fleet dashboard and a per-agent "run" console. Reads like operating software.
+
+## 5. Routes
+`/` chooser linking to both.
+- Blueprint: `/blueprint` (value prop, systems map), `/catalog` (agents + industries), `/method`, `/work` (case studies, credibility), `/insights`, `/assess` (ROI, intake, assessment, scheduling), all under `/blueprint/`.
+- Control Room: `/control-room` (fleet dashboard), `/agents` (catalog, industry filter, run console), `/missions` (case studies), `/protocol` (methodology), `/intel` (insights, authority), `/deploy` (ROI, intake, assessment, scheduling), all under `/control-room/`.
+
+## 6. Functional requirements
+- Interactive systems map (Blueprint) and fleet dashboard with run console (Control Room).
+- Simulated agent runs, scripted and deterministic, for catalog entries.
+- ROI calculator with transparent, editable assumptions and a shown formula.
+- Multi-step intake and scripted assessment producing a readiness score and recommendations.
+- Simulated scheduler: choose a slot and receive an on-screen confirmation.
+- Insights listing with search and tag filtering.
+- Keyboard-operable navigation, including the command palette.
+- Responsive from 360px to desktop; respects `prefers-reduced-motion`.
+
+## 6a. Core behavior definitions
+All values below are proposals for approval; changing them changes the fixtures in tests.
+
+**Content volume (shared by both concepts):** 12 agents across 6 business functions, 6 industries, 4 case studies, 6 articles using at least 4 tags, 5 methodology steps.
+
+**ROI calculator.** Inputs, all editable, with labelled illustrative defaults: `people` (doing the task), `hoursPerWeek` (per person), `hourlyCost` (loaded), `automationShare` (0–100%), `implementationCost` (one-time), `monthlyRunCost`.
+- `annualHoursSaved = people × hoursPerWeek × 52 × automationShare`
+- `annualSavings = annualHoursSaved × hourlyCost`
+- `annualRunCost = monthlyRunCost × 12`
+- `netAnnualBenefit = annualSavings − annualRunCost`
+- `paybackMonths = implementationCost ÷ (netAnnualBenefit ÷ 12)`, or `null` ("no payback") when `netAnnualBenefit ≤ 0`
+- `firstYearROI% = (netAnnualBenefit − implementationCost) ÷ implementationCost × 100`, or `null` when `implementationCost = 0`
+- Validation: values must be finite and ≥ 0; `automationShare` is clamped to 0–100; each input has a documented maximum. Invalid input shows an inline message and never produces NaN or Infinity output. The formula and every intermediate value are shown on screen.
+
+**Assessment.** 10 questions, 4 answers each scored 0–3, grouped into 5 dimensions with 2 questions each: process clarity, data readiness, systems and integration, team and sponsor readiness, risk and governance. `score = round(sum ÷ 30 × 100)`. Bands: 0–39 Foundations, 40–69 Emerging, 70–100 Ready. The result shows the score, the band, per-dimension scores, and recommendations drawn from the two lowest dimensions (ties broken by dimension order) plus up to 3 suggested catalog agents for the band. Unanswered questions block submission.
+
+**Scheduler.** Slots are generated from an injectable clock: the next 10 weekdays starting tomorrow, with wall-clock times 10:00, 13:00 and 15:30 and no time-zone conversion (shown as "local time, simulated"). Every 4th slot, by index, is unavailable. Tests inject a fixed date; production uses the real date. Selecting a slot produces an on-screen confirmation with a generated reference code; nothing is sent anywhere.
+
+## 6b. Edge cases and failure behavior
+- **Storage:** the store is versioned. If `localStorage` is unavailable, full, corrupt or from an older version, it falls back to in-memory state and shows a dismissible notice; it never crashes. Keys are prefixed per concept. "Clear my data" clears both concepts' keys and says so.
+- **Empty states:** search or filters with no matches show an explanatory empty state with a reset action.
+- **Unknown routes:** a branded `404` page per concept, linking back to its home.
+- **Shortcuts:** the command palette opens with Cmd+K on macOS and Ctrl+K elsewhere, and from a visible button.
+- **Reload and deep links:** every route works when opened directly, under the host's base path, and after reload mid-flow.
+- **Interrupted flow:** leaving and returning to the assess flow resumes from persisted answers; "clear my data" resets it.
+
+## 7. Data requirements
+Typed content modules (agents, industries, case studies, articles, methodology steps) at the volumes in §6a. Shared pure TS logic for ROI, assessment scoring, scheduling and simulation. User input (calculator values, intake answers, chosen slot) held in `localStorage` through one typed, versioned store, with a "clear my data" control. No server storage.
+
+## 8. Simulated features and integrations
+Everything AI is simulated: agent runs, the assessment, the fleet "live" activity and scheduling. Every simulated surface carries a visible **Simulated** badge. Case studies, articles and credentials are labelled **Illustrative example**, with no invented client names, logos, testimonials or real-world result claims. There are no real integrations.
+
+## 9. Non-goals (assumed; the scope question was left unanswered)
+Real LLM calls or any backend; auth; server-side storage or PII handling; CMS or admin UI; analytics, cookies or consent banners; multi-language; advanced SEO (sitemaps, schema markup); real booking or CRM integration; production launch.
+
+## 10. Constraints
+Next.js (App Router, static export), strict TypeScript, Tailwind, Radix. English only; evergreen browsers. Free static host with per-branch previews, $0 budget. The existing GitHub Pages site and its workflow stay untouched. The app must work when served from a sub-path (`basePath` and `assetPrefix` configurable); dynamic routes (article and agent detail) are pre-rendered with `generateStaticParams`. Fonts are self-hosted.
+
+## 11. Acceptance criteria
+- Both concepts reach all ten objectives, and each objective is reachable in at most 3 interactions (clicks, taps or key activations, not counting scrolling) from its home page, verified by a Playwright test per objective.
+- The two concepts differ measurably: separate token sets, different navigation components (left rail vs top bar plus palette), a Playwright screenshot comparison of the home and one inner route per concept above an agreed difference threshold, and a lint rule that fails any import between the two concept folders.
+- Journeys 1–5 pass Playwright on desktop and mobile viewports.
+- ROI, assessment and scheduler behavior match the §6a fixtures, including the edge cases in §6a and §6b.
+- No critical or serious axe violations on any route; keyboard-only completion of journey 4.
+- Lighthouse performance ≥ 90 and accessibility ≥ 95 on every route of each concept (mobile profile, production build). Lighthouse CI runs from Slice 1 with loose thresholds that tighten as slices land.
+- Every simulated feature is labelled. A Playwright test fails on any network request to a non-same-origin host.
+- `lint`, `typecheck`, unit tests and e2e pass in CI, and a preview deploy exists for each branch.
