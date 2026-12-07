@@ -1,0 +1,53 @@
+import type { AtLeastTwo, CaseStudy } from "../../core/content/schema";
+
+export const caseStudies: AtLeastTwo<CaseStudy> = [
+  {
+    id: "cs-support-queue",
+    slug: "calmer-support-queue",
+    title: "A calmer support queue",
+    industryId: "retail",
+    agentIds: ["ticket-triager", "answer-assistant"],
+    summary: "A fictional retailer routes and drafts replies with human sign-off.",
+    challenge: "Requests arrived in one shared inbox and urgent items were easy to miss.",
+    approach:
+      "Requests are categorised on arrival and replies are drafted from approved articles for staff to confirm.",
+    outcome: "Staff spend their time on the harder conversations while routine ones move faster.",
+    illustrative: true,
+  },
+  {
+    id: "cs-plant-invoices",
+    slug: "plant-invoice-matching",
+    title: "Invoice matching at a plant",
+    industryId: "manufacturing",
+    agentIds: ["invoice-processor", "exception-monitor"],
+    summary: "A fictional manufacturer checks supplier invoices before approval.",
+    challenge: "Invoices were matched by hand and mismatches surfaced late.",
+    approach: "Invoices are read and compared with orders, and only mismatches reach a person.",
+    outcome: "Finance reviews a short exceptions list instead of every document.",
+    illustrative: true,
+  },
+  {
+    id: "cs-care-scheduling",
+    slug: "care-team-scheduling",
+    title: "Scheduling for a care team",
+    industryId: "healthcare",
+    agentIds: ["schedule-planner", "policy-answerer"],
+    summary: "A fictional care provider drafts rotas and answers policy questions.",
+    challenge: "Planners rebuilt rotas by hand and staff queried the same policies repeatedly.",
+    approach: "Draft rotas respect stated rules, and routine policy questions get sourced answers.",
+    outcome: "Planners focus on conflicts, and staff find answers without waiting.",
+    illustrative: true,
+  },
+  {
+    id: "cs-advisory-proposals",
+    slug: "advisory-proposal-drafting",
+    title: "Faster proposals for an advisory firm",
+    industryId: "professional-services",
+    agentIds: ["lead-qualifier", "proposal-drafter"],
+    summary: "A fictional advisory firm qualifies enquiries and drafts proposals.",
+    challenge: "Senior staff spent evenings on first drafts for uncertain leads.",
+    approach: "Enquiries are rated first, and approved sections are assembled into a draft.",
+    outcome: "Experts review and refine drafts for the leads most likely to proceed.",
+    illustrative: true,
+  },
+];

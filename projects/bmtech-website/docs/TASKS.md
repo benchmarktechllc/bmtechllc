@@ -22,6 +22,7 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–14 Blueprint · 15–22 
 - **Out of scope:** production launch.
 
 ## Slice 3 — Core content and schemas
+- **Status:** done (approved and committed 2026-12-07).
 - **Depends:** 1. **Agents:** A, F, Q.
 - **Goal:** typed illustrative content that both concepts consume.
 - **Context:** SPEC §6a content volume, §8; DECISIONS architecture.

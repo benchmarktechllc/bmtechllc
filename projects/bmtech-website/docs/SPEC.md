@@ -38,7 +38,7 @@ Both are distinct from the existing Proof Ledger (evidence-first), Live Lab (dem
 ## 6a. Core behavior definitions
 All values below are proposals for approval; changing them changes the fixtures in tests.
 
-**Content volume (shared by both concepts):** 12 agents across 6 business functions, 6 industries, 4 case studies, 6 articles using at least 4 tags, 5 methodology steps.
+**Content volume (shared by both concepts):** 12 agents across 6 business functions, 6 industries, 4 case studies, 6 articles using at least 4 tags, 5 methodology steps, 3 illustrative credentials (generic placeholders, no real certifications claimed).
 
 **ROI calculator.** Inputs, all editable, with labelled illustrative defaults: `people` (doing the task), `hoursPerWeek` (per person), `hourlyCost` (loaded), `automationShare` (0–100%), `implementationCost` (one-time), `monthlyRunCost`.
 - `annualHoursSaved = people × hoursPerWeek × 52 × automationShare`

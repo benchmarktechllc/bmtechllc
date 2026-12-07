@@ -3,16 +3,15 @@
 Update before stopping mid-slice. Keep it short and current; replace, don't append forever.
 
 ## Current state
-- Slice 1 is built, review fixes applied, and awaiting the user's approval to commit. Not committed, not ticked in TASKS.md.
-- Gates run by the main agent: format:check, lint, typecheck, test (13), e2e (22, root and `/preview/e2e`), build and lhci all pass. lhci needs `CHROME_PATH` pointing at Playwright's Chromium on this workstation.
-- Review: `docs/reviews/review-slice-1.md` (2 BLOCKING, 9 SHOULD FIX, 8 NIT), written before the fixes below.
-- After fixes, all gates re-run by the main agent pass: format:check, lint, typecheck, test (22), e2e (22), build, lhci.
-- Stack pins: ESLint 9 and TypeScript ~6.0 (eslint-config-next and typescript-eslint do not support newer majors yet). Revisit when they do.
-- `npm audit`: 4 moderate, all dev-only (`@lhci/cli` chain); 0 with `--omit=dev`. Accepted for now.
-- `next dev` appended two generated Next.js blocks to CLAUDE.md; the user chose to keep them.
+- Slice 1 and the Cloudflare hosting decision are committed. Slice 2 not started (needs the Cloudflare setup below).
+- Slice 3 (core content and schemas) is approved, committed and ticked in TASKS.md.
+- Slice 3 gates run by the main agent: typecheck, lint, format:check, test (55) and e2e (22) pass (re-run after the fixes: typecheck, lint, format, test). build and lhci not re-run (no route changes).
+- Review: `docs/reviews/review-slice-3.md` (0 BLOCKING, 3 SHOULD FIX, 4 NIT). All 3 SHOULD FIX applied at the user's request; NITs left open.
+- Design: types and hand-written validators in `src/core/content/` (no zod); content in `src/content/<type>/index.ts`; `Band` type lives in core/content/schema.ts for Slice 4 to import. SPEC §6a now lists 3 credentials (user-approved).
+- Stack pins: ESLint 9 and TypeScript ~6.0. `npm audit`: dev-only moderate issues (`@lhci/cli` chain).
 
 ## Next step
-Get the user's approval of Slice 1 (nothing committed yet), then Slice 2 (needs the Cloudflare setup below) or Slice 3.
+Slice 4 or 5 (both only need earlier slices) or Slice 2 once Cloudflare is set up.
 
 ## Open items
 - README.md was drafted by Claude at the user's request; the user may edit it.
