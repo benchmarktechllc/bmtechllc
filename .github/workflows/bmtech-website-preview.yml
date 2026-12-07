@@ -37,7 +37,8 @@ jobs:
         env:
           BASE_PATH: ""
       # Keep previews out of search engines.
-      - run: printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > out/_headers
+      - run: |
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > out/_headers
       - name: Deploy preview
         id: deploy
         env:
