@@ -15,7 +15,7 @@ Status: DRAFT, awaiting approval. Significant changes to these need user approva
 | Unit tests | Vitest + Testing Library | Fast, TS-native. |
 | E2E/a11y | Playwright + axe-core | Journeys, responsive checks and accessibility in one runner. |
 | Lint/format | ESLint, Prettier | Standard. |
-| Hosting | Cloudflare Pages (or Netlify), per-branch previews | $0 and leaves the existing GitHub Pages deployment alone. The user chooses the host and connects the account before Slice 2 (preview deploy); Slice 1 does not depend on it. |
+| Hosting | Cloudflare Pages, direct upload from GitHub Actions, per-branch previews | Free, leaves the existing GitHub Pages deployment alone, and receives only the built static files, never this monorepo (which also holds client work). The user creates the account and Pages project before Slice 2; Slice 1 does not depend on it. |
 | Quality in CI | Lighthouse CI, Playwright network guard, import-boundary lint rule | Performance, no-outbound-requests and concept isolation are checked from Slice 1, not only at the quality gates. |
 
 ## Architecture
@@ -34,7 +34,14 @@ Separate identities by construction: each concept has its own tokens (color, typ
 Typed content in the repo and `localStorage` for user input, with a visible "clear my data" action. No cookies, no analytics, no backend, no secrets.
 
 ## Hosting and deployment
-Static export to a free host with preview URLs. No change to `.github/workflows/deploy-pages.yml`. A separate CI workflow runs lint, typecheck, unit, e2e, the network guard and Lighthouse CI. The app builds and is tested under a sub-path (`basePath`) from Slice 1. Once the user approves the preview-deploy workflow (Slice 2), CI may deploy per-branch previews automatically; production deploys still need an explicit request. Any other workflow added later needs approval.
+Static export deployed to Cloudflare Pages by direct upload. The existing CI workflow already builds the app; in Slice 2 a deploy job, added only after the user approves it, uploads the built `out/` folder with `wrangler pages deploy`. Each branch deploys to its own preview URL. Cloudflare never sees the repository, only the static output. No change is made to `.github/workflows/deploy-pages.yml`. CI keeps running lint, typecheck, unit, e2e, the network guard and Lighthouse CI.
+
+- **Credentials:** a Cloudflare API token and account id are stored as GitHub secrets by the user. Claude never reads or handles their values, and they never appear in the repo, logs or docs.
+- **Preview privacy:** previews sit behind Cloudflare Access so they require a login.
+- **Base path:** previews are served from the root of their own domain, so `BASE_PATH` stays empty there. The app is still built and tested under a sub-path from Slice 1, so it stays host-portable.
+- **Production:** production deploys need an explicit request.
+- **Fork PRs:** they cannot use secrets, so they get no preview. This is acceptable while work happens on branches in this repository.
+- **Approval:** any new workflow needs approval.
 
 ## Agents and skills
 The main agent owns planning, delegation, integration, Git and approval gates. Agent definitions are created in Slice 1 under `projects/bmtech-website/.claude/agents/`.
@@ -56,6 +63,6 @@ Per slice: architect plan → user approval for architectural changes → qualit
 - Fully simulated AI is cheap and safe but does not prove real capability. This is stated in the UI.
 - Illustrative content carries a risk of reading as real, so labelling is mandatory and tested.
 - Two concepts in one app share a build and a deploy, which is simple. Next.js does not isolate route-group styles automatically, so token scoping is checked by tests and per-route bundle-size budgets rather than assumed.
-- Hosting provider is not yet chosen; it needs the user's account hookup, which gates only Slice 2.
+- Cloudflare Pages is chosen, but its free-plan terms for commercial use and the free Cloudflare Access user limit are unverified; the user should check them. The account, Pages project, API token and Access policy are the user's setup and gate only Slice 2.
 - The ROI, assessment and scheduler values in SPEC §6a are proposals awaiting user approval.
 - Slice 1 pinned ESLint 9 and TypeScript ~6.0 because eslint-config-next and typescript-eslint do not yet support the newer majors. It also added `format`, `format:check` and `lhci` scripts and a repo-root CI workflow (`.github/workflows/bmtech-website-ci.yml`, path-filtered to this project).

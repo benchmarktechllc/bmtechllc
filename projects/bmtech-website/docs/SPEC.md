@@ -71,7 +71,7 @@ Everything AI is simulated: agent runs, the assessment, the fleet "live" activit
 Real LLM calls or any backend; auth; server-side storage or PII handling; CMS or admin UI; analytics, cookies or consent banners; multi-language; advanced SEO (sitemaps, schema markup); real booking or CRM integration; production launch.
 
 ## 10. Constraints
-Next.js (App Router, static export), strict TypeScript, Tailwind, Radix. English only; evergreen browsers. Free static host with per-branch previews, $0 budget. The existing GitHub Pages site and its workflow stay untouched. The app must work when served from a sub-path (`basePath` and `assetPrefix` configurable); dynamic routes (article and agent detail) are pre-rendered with `generateStaticParams`. Fonts are self-hosted.
+Next.js (App Router, static export), strict TypeScript, Tailwind, Radix. English only; evergreen browsers. Cloudflare Pages (direct upload of the built static output) with per-branch previews, $0 budget; free-plan terms and Access limits are unverified. The existing GitHub Pages site and its workflow stay untouched. The app must work when served from a sub-path (`basePath` and `assetPrefix` configurable); dynamic routes (article and agent detail) are pre-rendered with `generateStaticParams`. Fonts are self-hosted.
 
 ## 11. Acceptance criteria
 - Both concepts reach all ten objectives, and each objective is reachable in at most 3 interactions (clicks, taps or key activations, not counting scrolling) from its home page, verified by a Playwright test per objective.

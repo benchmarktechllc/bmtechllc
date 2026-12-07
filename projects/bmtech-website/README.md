@@ -46,6 +46,6 @@ Then open `http://localhost:3000/`.
 
 ## Data and deployment
 
-No secrets or personal data. User input in later slices stays in the browser's `localStorage`. The site is a static export; preview hosting is chosen in Slice 2. The existing GitHub Pages deployment of the public site is unrelated and untouched.
+No secrets or personal data. User input in later slices stays in the browser's `localStorage`. The site is a static export; preview hosting is Cloudflare Pages by direct upload, set up in Slice 2. The existing GitHub Pages deployment of the public site is unrelated and untouched.
 
 CI: `.github/workflows/bmtech-website-ci.yml` runs on changes under this directory.

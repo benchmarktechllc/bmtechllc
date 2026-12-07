@@ -15,10 +15,10 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–14 Blueprint · 15–22 
 - **Out of scope:** real UI, tokens, content, any feature, any deploy.
 
 ## Slice 2 — Preview deploy
-- **Depends:** 1 and the user's host choice and account hookup. **Agents:** M, A.
+- **Depends:** 1, and the user's Cloudflare account, Pages project, API token stored as GitHub secrets, and Access policy (DECISIONS, Hosting and deployment). **Agents:** M, A.
 - **Goal:** every branch gets a reachable preview URL.
 - **Context:** DECISIONS hosting and deployment.
-- **Acceptance:** the user approves the deploy workflow; a preview URL serves the Slice 1 routes under its real base path; the Playwright smoke tests pass against the preview; the existing GitHub Pages workflow is untouched; README documents the host.
+- **Acceptance:** the user approves the deploy workflow; a deploy job uploads the built `out/` with `wrangler pages deploy`, using only GitHub secrets for credentials and with minimal permissions; each branch gets a preview URL behind Cloudflare Access; the Slice 1 routes load on it; the Playwright smoke tests run against the preview through a documented option (for example a `PREVIEW_URL` environment variable) without committing any secret; production is not deployed; the existing GitHub Pages workflow is untouched; README documents the host and the one-time account setup.
 - **Out of scope:** production launch.
 
 ## Slice 3 — Core content and schemas
