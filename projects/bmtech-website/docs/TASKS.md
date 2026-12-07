@@ -15,6 +15,7 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–14 Blueprint · 15–22 
 - **Out of scope:** real UI, tokens, content, any feature, any deploy.
 
 ## Slice 2 — Preview deploy
+- **Status:** done (approved 2026-12-07; review skipped at the user's request; preview at `https://feature-bmtech-website.bmtech-ce1.pages.dev`).
 - **Depends:** 1, and the user's Cloudflare account, Pages project and API token stored as GitHub secrets (DECISIONS, Hosting and deployment). **Agents:** M, A.
 - **Goal:** every branch gets a reachable preview URL.
 - **Context:** DECISIONS hosting and deployment.
