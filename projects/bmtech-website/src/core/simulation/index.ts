@@ -1,0 +1,46 @@
+import type { Agent } from "../content/schema";
+import { crockford, fnv1a32 } from "../hash";
+import { err, ok, type Result } from "../result";
+
+export interface SimulatedStep {
+  index: number;
+  label: string;
+  durationMs: number;
+}
+
+export interface SimulatedRun {
+  agentId: string;
+  runId: string;
+  steps: SimulatedStep[];
+  totalMs: number;
+}
+
+const MIN_MS = 400;
+const SPAN_MS = 1201; // 400..1600 inclusive
+
+/** Pure, deterministic simulated run: same agent and seed always give the same output. */
+export function simulateAgentRun(agent: Agent, seed = ""): SimulatedRun {
+  if (agent.scriptedSteps.length === 0)
+    throw new RangeError(`Agent "${agent.id}" has no scripted steps.`);
+  const base = `${agent.id}|${seed}`;
+  const steps = agent.scriptedSteps.map((label, index) => ({
+    index,
+    label,
+    durationMs: MIN_MS + (fnv1a32(`${base}|${index}`) % SPAN_MS),
+  }));
+  return {
+    agentId: agent.id,
+    runId: `RUN-${crockford(fnv1a32(base))}`,
+    steps,
+    totalMs: steps.reduce((n, s) => n + s.durationMs, 0),
+  };
+}
+
+export function simulateRun(
+  agents: readonly Agent[],
+  agentId: string,
+  seed = "",
+): Result<SimulatedRun, "unknown-agent"> {
+  const agent = agents.find((a) => a.id === agentId);
+  return agent ? ok(simulateAgentRun(agent, seed)) : err("unknown-agent");
+}

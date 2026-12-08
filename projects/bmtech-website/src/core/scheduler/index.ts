@@ -1,3 +1,4 @@
+import { crockford, fnv1a32 } from "../hash";
 import { err, ok, type Result } from "../result";
 
 export interface Slot {
@@ -14,9 +15,7 @@ export type Clock = () => Date;
 
 const TIMES = ["10:00", "13:00", "15:30"] as const;
 const WEEKDAYS = 10;
-const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-const encoder = new TextEncoder();
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** The next 10 weekdays starting tomorrow, 3 times a day; every 4th slot is unavailable. */
@@ -43,19 +42,7 @@ export function generateSlots(clock: Clock = () => new Date()): Slot[] {
 
 /** Deterministic simulated reference: "SIM-" + 6 Crockford base32 chars of an FNV-1a hash. */
 export function referenceCode(slotId: string, salt = ""): string {
-  let h = 0x811c9dc5;
-  for (const ch of slotId + salt) {
-    for (const byte of encoder.encode(ch)) {
-      h ^= byte;
-      h = Math.imul(h, 0x01000193) >>> 0;
-    }
-  }
-  let body = "";
-  for (let i = 0; i < 6; i++) {
-    body = CROCKFORD.charAt(h & 31) + body;
-    h >>>= 5;
-  }
-  return `SIM-${body}`;
+  return `SIM-${crockford(fnv1a32(slotId + salt))}`;
 }
 
 export function selectSlot(
