@@ -1,0 +1,34 @@
+/* Variant B: Live Lab structure in the Guided Advisor design language.
+   Every value below is copied from variant C's tokens (src/variants/c/tokens.css, c.css) into B's own
+   --b-* namespace. Components read only these names. Scoped under [data-variant="b"]. */
+[data-variant="b"] {
+  /* colour */
+  --b-bg: #FFFFFF; --b-warm: #F3F1EC; --b-text: #14213D; --b-muted: #56607A; --b-border: #E3E0D8;
+  --b-accent: #E4572E; --b-accent-hover: #C9461F; --b-accent-text: #C9461F; --b-on-accent: #FFFFFF; --b-success: #2E7D5B;
+  /* type */
+  --b-font-display: "Plus Jakarta Sans", system-ui, sans-serif; --b-font-body: "Inter", system-ui, sans-serif;
+  --b-font-code: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --b-fs-h1: 52px; --b-fs-h2: 40px; --b-fs-h3: 30px; --b-fs-h4: 22px; --b-fs-b1: 18px; --b-fs-b2: 16px; --b-fs-b3: 14px;
+  /* space, shape, depth, motion */
+  --b-s1: 4px; --b-s2: 8px; --b-s3: 12px; --b-s4: 16px; --b-s5: 24px; --b-s6: 32px; --b-s7: 48px; --b-s8: 72px; --b-s9: 104px;
+  --b-radius: 12px; --b-radius-chip: 999px;
+  --b-shadow-card: 0 1px 2px rgba(20, 33, 61, .06), 0 8px 24px rgba(20, 33, 61, .06);
+  --b-focus: 0 0 0 2px var(--b-bg), 0 0 0 4px var(--b-text);
+  --b-focus-inverse: 0 0 0 2px var(--b-text), 0 0 0 4px var(--b-bg);
+  --b-crossfade: 200ms ease;
+  background: var(--b-bg); color: var(--b-text); font-family: var(--b-font-body); font-size: var(--b-fs-b2);
+}
+@media (max-width: 640px) {
+  [data-variant="b"] { --b-fs-h1: 36px; --b-fs-h2: 30px; --b-fs-h3: 24px; --b-fs-h4: 20px; --b-fs-b1: 17px; }
+}
+
+/* Layout (C's wrap, header, tap size and section rhythm) plus B's own phone tab bar and overlay scrim. */
+[data-variant="b"] {
+  --b-wrap: 1200px; --b-header-h: 72px; --b-tap: 48px; --b-tap-min: 44px; --b-measure: 62ch;
+  --b-pad-x: var(--b-s6); --b-section-y: var(--b-s8);
+  --b-tabbar: 56px;
+  --b-scrim: rgba(20, 33, 61, .48);
+}
+@media (max-width: 640px) {
+  [data-variant="b"] { --b-pad-x: var(--b-s4); --b-section-y: var(--b-s7); --b-header-h: 64px; }
+}

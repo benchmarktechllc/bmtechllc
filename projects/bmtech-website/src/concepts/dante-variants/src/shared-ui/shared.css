@@ -1,0 +1,16 @@
+/* Neutral defaults for the shared conversion-path components. Variants restyle them from their own root (e.g. .a-root .bmt-faq). */
+.bmt-first { margin: 0.5rem 0 0; font-size: 0.95em; opacity: 0.85; }
+.bmt-reply, .bmt-data { margin: 0.5rem 0; font-size: 0.95em; }
+.bmt-faq, .bmt-security { display: grid; gap: 1rem; }
+.bmt-faq__h, .bmt-security__h { margin: 0; }
+.bmt-faq__item, .bmt-security__item { display: grid; gap: 0.35rem; }
+.bmt-faq__q, .bmt-security__t { margin: 0; font-size: 1.05em; }
+.bmt-faq__a, .bmt-security__b { margin: 0; }
+.bmt-cal { width: 100%; }
+.bmt-cal__frame { width: 100%; min-height: 560px; border: 0; border-radius: 8px; background: transparent; display: block; }
+.bmt-shot { margin: 0; display: grid; gap: 0.5rem; }
+.bmt-shot__box { display: grid; place-content: center; gap: 0.35rem; text-align: center; aspect-ratio: 16 / 9; padding: 1rem;
+  border: 1px dashed currentColor; border-radius: 8px; background: color-mix(in srgb, currentColor 5%, transparent); }
+.bmt-shot__name { font-weight: 600; }
+.bmt-shot__note { font-size: 0.9em; opacity: 0.85; }
+.bmt-shot__cap { font-size: 0.85em; opacity: 0.8; }
