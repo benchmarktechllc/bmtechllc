@@ -9,9 +9,9 @@ export interface ControlRoomNavItem {
 export const controlRoomNav: readonly ControlRoomNavItem[] = [
   { href: "/control-room", label: "Overview", available: true },
   { href: "/control-room/agents", label: "Agents", available: true },
-  { href: "/control-room/missions", label: "Missions", available: false },
-  { href: "/control-room/protocol", label: "Protocol", available: false },
-  { href: "/control-room/intel", label: "Intel", available: false },
+  { href: "/control-room/missions", label: "Missions", available: true },
+  { href: "/control-room/protocol", label: "Protocol", available: true },
+  { href: "/control-room/intel", label: "Intel", available: true },
   { href: "/control-room/deploy", label: "Deploy", available: false },
 ];
 

@@ -82,3 +82,9 @@ Per slice: architect plan → user approval for architectural changes → qualit
 - **Fleet and console helpers stay concept-local.** `fleet.ts` and `agents/console.ts` live under `src/concepts/control-room/` because only this concept uses them. Move them to `core/` if Blueprint ever needs them.
 - **Pause control.** The fleet clock has a Pause or Resume button (WCAG 2.2.2, moving content), and under `prefers-reduced-motion` it does not run and says "Paused (reduced motion)". There are no infinite CSS animations, so the dashboard has nothing to cancel.
 - **404 per concept.** `scripts/concept-404.mjs` now copies both concepts' `page-not-found` pages and fails (exit 1, naming each missing path) if either is absent.
+
+## Slice 13 decisions (Control Room missions, protocol and intel)
+- **Credibility on Intel.** Control Room has no Work page, so the credibility section sits at `#credibility` on `/control-room/intel/`. Mission pages link to it. The authority article titles there are plain text, not links, because the list above already links every article.
+- **Extra route.** `/control-room/missions/[slug]` was added beyond SPEC section 5, as Slice 9 did for Blueprint work.
+- **Helpers are concept-local and deliberately duplicated.** `IntelExplorer`, `ArticleList` and `ArticleDetail` are rewritten with `cr-` tokens rather than imported from Blueprint (ESLint boundary). Shared logic stays in `core/insights`, `core/work` and `core/hash`. `missionCode`, `missionLog` and `pipelineIndexForKey` live under `src/concepts/control-room/`.
+- **Query echo.** The no-results message shows the normalized query as literal text (React escapes it) instead of Blueprint's `displayQuery` stripping, because the Control Room XSS test expects the literal text.

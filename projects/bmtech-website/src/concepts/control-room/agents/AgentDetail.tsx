@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { businessFunctions } from "../../../content/functions";
+import { caseStudies } from "../../../content/case-studies";
 import { industries } from "../../../content/industries";
 import type { Agent } from "../../../core/content/schema";
+import { caseStudiesForAgent } from "../../../core/work";
 import { RunConsole } from "./RunConsole";
 
 export function AgentDetail({ agent }: { agent: Agent }) {
   const fn = businessFunctions.find((f) => f.id === agent.functionId);
   const its = industries.filter((i) => agent.industryIds.includes(i.id));
+  const related = caseStudiesForAgent(caseStudies, agent.id);
   return (
     <div className="px-4 py-8 lg:px-8 lg:py-12">
       <p className="font-cr-mono text-sm text-cr-ink-muted">
@@ -34,6 +37,26 @@ export function AgentDetail({ agent }: { agent: Agent }) {
         ))}
       </ul>
       <RunConsole agent={agent} />
+      {related.length > 0 ? (
+        <section aria-labelledby="related-missions-h" className="mt-10">
+          <h2 id="related-missions-h" className="text-xl font-semibold">
+            Related missions
+          </h2>
+          <ul className="mt-3 space-y-1">
+            {related.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/control-room/missions/${c.slug}`}
+                  prefetch={false}
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  {c.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

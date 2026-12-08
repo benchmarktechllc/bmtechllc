@@ -57,11 +57,15 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 - Fixed a wrong test line in `control-room-fleet.test.ts` (`Math.floor` on `totalMs / 100`).
 - Results: typecheck, lint, format:check clean; 377 unit tests pass; new e2e specs 56 of 56 pass (root project). Not run: full e2e, lhci (CR URLs added), `/review` (deferred), visual check over the tunnel.
 
+## Slice 13 (done, uncommitted, awaiting approval)
+- Control Room missions (+ `missions/[slug]`), protocol (WAI-ARIA tabs pipeline), intel (search/tag filter, `#credibility`, article pages) under `src/concepts/control-room/{missions,protocol,intel}` and `src/app/control-room/`. AgentDetail has "Related missions". Nav: only Deploy is unavailable. Docs: SPEC 6a, DECISIONS "Slice 13 decisions" (credibility on Intel; `displayQuery` not used, query echoed as escaped plain text; authority titles in `#credibility` are not links).
+- Results: typecheck, lint, format:check clean; 401 unit tests; new/changed e2e specs (missions, protocol, intel, shell) 140 passed (root + subpath). Not run: full e2e, lhci (5 CR URLs added), `/review` (deferred), visual check over the tunnel.
+
 ## Next step
-Slice 13 (Control Room missions, protocol and intel).
+Slice 14 (Control Room deploy flow).
 
 ## Open items
-- DEFERRED by the user (2026-12-08) to the very end, after the restyle: full `npm run e2e`, `npm run lhci` on all 30 Blueprint URLs (then add an Evidence section to review-slice-11.md, SHOULD FIX 2), a fresh `/review` of Slice 11 fixes, and per-slice reviews from Slice 12 on (including Slice 12).
+- DEFERRED by the user (2026-12-08) to the very end, after the restyle: full `npm run e2e`, `npm run lhci` on all 30 Blueprint URLs (then add an Evidence section to review-slice-11.md, SHOULD FIX 2), a fresh `/review` of Slice 11 fixes, and per-slice reviews from Slice 12 on (including Slices 12 and 13).
 - Planned after Slice 15: restyle both concepts from a reference website (user finds the UI generic). Reference not chosen yet; ask then.
 - README.md was drafted by Claude at the user's request; the user may edit it.
 - Skill inspection and approval (`frontend-design`, `webapp-testing`) is pending.

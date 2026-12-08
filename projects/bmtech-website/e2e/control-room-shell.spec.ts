@@ -66,10 +66,8 @@ test.describe("shell", () => {
     page.on("request", (r) => urls.push(r.url()));
     await page.goto(HOME);
     await page.waitForLoadState("networkidle");
-    expect(urls.filter((u) => /\/(missions|protocol|intel|deploy)(\/|\.|\?|$)/.test(u))).toEqual(
-      [],
-    );
-    const link = page.locator(`a[href="${prefix}/control-room/missions/"]`).first();
+    expect(urls.filter((u) => /\/(deploy)(\/|\.|\?|$)/.test(u))).toEqual([]);
+    const link = page.locator(`a[href="${prefix}/control-room/deploy/"]`).first();
     await link.click();
     await expect(page.locator("h1:visible")).toHaveCount(1);
     await expect(page.locator("h1:visible")).toContainText(/not found|404|signal|lost/i);

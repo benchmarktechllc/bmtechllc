@@ -108,7 +108,7 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–11 Blueprint · 12–15 
 - **Out of scope:** other Control Room pages.
 
 ## Slice 13 — Control Room missions, protocol and intel
-- **Status:** not started. (Merges old Slices 17 and 18.)
+- **Status:** done, uncommitted, awaiting approval. (Merges old Slices 17 and 18.)
 - **Depends:** 12. **Agents:** F, Q.
 - **Goal:** case studies as mission logs, methodology as a pipeline, and insights with technical-authority content.
 - **Acceptance:** illustrative labels asserted by tests; pipeline is keyboard navigable; Playwright completes journey 2 end to end; insights search and filter work from the keyboard, with a no-results state; article views pre-rendered from typed content; Playwright covers journey 5.
