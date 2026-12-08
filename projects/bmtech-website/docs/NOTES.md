@@ -3,7 +3,7 @@
 Update before stopping mid-slice. Keep it short and current; replace, don't append forever.
 
 ## Current state
-- Slices 1 to 8 are done and committed (Slice 8: 56dd76e). Slice 2 review was skipped at the user's request.
+- Slices 1 to 8 are done and committed (Slice 8: 56dd76e). Slice 9 is done and committed. Slice 2 review was skipped at the user's request.
 - Slice 5 (simulation, store, badge) is approved and committed (2026-12-08). Files: `src/core/hash.ts`, `src/core/simulation/`, `src/core/store/`, `src/ui/SimulatedBadge.tsx`; `src/core/scheduler` imports `hash.ts`. Results: typecheck, lint, format, 210 unit tests and 22 e2e pass. SPEC §6a defines Simulated run, Store and Simulated badge.
 - Slice 5 review: `docs/reviews/review-slice-5.md`. No blocking items; all 6 should-fix items were fixed (server snapshot/status, per-key `clearAll`, `dispose`, stability tests, golden values; S2 kept the approved memory-mode behavior). The 8 NITs are open (error classification, frozen defaults, name validation, cross-tab `storage` events, badge label override, `|` separator ambiguity).
 - Store usage for Slice 6: use `useSyncExternalStore(subscribe, get, getServerSnapshot)`, and have "clear my data" call `clearAll`.
@@ -31,8 +31,13 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 - Results: typecheck, lint and format clean; 274 unit tests; e2e 118 passed, 14 skipped by design. Not run: `npm run lhci` (catalog, agent and industry URLs added to `lighthouserc.json`) and 768px screenshots.
 - Review: `docs/reviews/review-slice-8.md`. No BLOCKING. SHOULD FIX 1-3 fixed (fallback now renders the disabled filter bar and count; distinct no-results button label; no-op Reset pushes nothing). NIT 1 (Overview `available`) fixed; the other 7 NITs are open.
 
+## Slice 9 (committed 2026-12-08)
+- Method, work (with `#credibility`), case study detail, insights and article detail under `src/app/blueprint/` and `src/concepts/blueprint/`; `src/core/insights`, `src/core/work`, `src/ui/IllustrativeLabel.tsx`. Nav `available: true` for Method, Work, Insights; only Assess keeps `prefetch={false}`. Docs: SPEC section 6a, DECISIONS.
+- Results: typecheck, lint, format clean; 304 unit tests; 304 unit tests at first run, 308 after review fixes; e2e 186 passed, 14 skipped by design. Not run: `npm run lhci` (5 URLs added), visual check over the tunnel. One e2e assertion (invalid `?q=` XSS check) was corrected: it now forbids unescaped `<img src=x`, since the search box legitimately echoes the escaped query.
+- Review: `docs/reviews/review-slice-9.md`. No BLOCKING. All SHOULD FIX items and NITs fixed except NIT 4 (focus on `#credibility`, declined as new scope).
+
 ## Next step
-Slice 9 (Blueprint method, work and insights). The slice plan was cut from 23 to 15 on 2026-12-08: remaining slices are 9 to 15 (see TASKS.md).
+Slice 10 (Blueprint assess), after Slice 9 approval. The slice plan was cut from 23 to 15 on 2026-12-08: remaining slices are 10 to 15 (see TASKS.md).
 
 ## Open items
 - README.md was drafted by Claude at the user's request; the user may edit it.

@@ -9,6 +9,11 @@
         "/blueprint/catalog/index.html",
         "/blueprint/catalog/agents/lead-qualifier/index.html",
         "/blueprint/catalog/industries/healthcare/index.html",
+        "/blueprint/method/index.html",
+        "/blueprint/work/index.html",
+        "/blueprint/work/calmer-support-queue/index.html",
+        "/blueprint/insights/index.html",
+        "/blueprint/insights/guardrails-that-help/index.html",
         "/control-room/index.html"
       ],
       "numberOfRuns": 1,

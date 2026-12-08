@@ -70,7 +70,7 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–11 Blueprint · 12–15 
 - **Out of scope:** case studies, assessment.
 
 ## Slice 9 — Blueprint method, work and insights
-- **Status:** not started. (Merges old Slices 9 and 10.)
+- **Status:** done (approved and committed 2026-12-08; review in `docs/reviews/review-slice-9.md`). (Merges old Slices 9 and 10.)
 - **Depends:** 8. **Agents:** F, Q.
 - **Goal:** methodology document, case studies with credibility and technical-authority content, and a searchable, tag-filterable insights center with article pages.
 - **Context:** SPEC §3 (journeys 2 and 5), §5, §6, §6b empty states, §8.

@@ -11,9 +11,9 @@ export interface BlueprintNavItem {
 export const blueprintNav: readonly BlueprintNavItem[] = [
   { href: "/blueprint", label: "Overview", section: "01", available: true },
   { href: "/blueprint/catalog", label: "Catalog", section: "02", available: true },
-  { href: "/blueprint/method", label: "Method", section: "03", available: false },
-  { href: "/blueprint/work", label: "Work", section: "04", available: false },
-  { href: "/blueprint/insights", label: "Insights", section: "05", available: false },
+  { href: "/blueprint/method", label: "Method", section: "03", available: true },
+  { href: "/blueprint/work", label: "Work", section: "04", available: true },
+  { href: "/blueprint/insights", label: "Insights", section: "05", available: true },
   { href: "/blueprint/assess", label: "Assess", section: "06", available: false },
 ];
 

@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { caseStudies } from "../../../content/case-studies";
 import { businessFunctions } from "../../../content/functions";
 import { industries } from "../../../content/industries";
 import type { Agent } from "../../../core/content/schema";
+import { caseStudiesForAgent } from "../../../core/work";
 import { AgentRunDemo } from "./AgentRunDemo";
 
 export function AgentDetail({ agent }: { agent: Agent }) {
   const fn = businessFunctions.find((f) => f.id === agent.functionId);
+  const related = caseStudiesForAgent(caseStudies, agent.id);
   const its = industries.filter((i) => agent.industryIds.includes(i.id));
   return (
     <div className="px-5 py-10 lg:px-12 lg:py-16">
@@ -36,6 +39,23 @@ export function AgentDetail({ agent }: { agent: Agent }) {
         ))}
       </ul>
       <AgentRunDemo agent={agent} />
+      {related.length > 0 ? (
+        <section>
+          <h2 className="mt-10 font-bp-serif text-2xl font-semibold">Related case studies</h2>
+          <ul className="mt-4 space-y-2">
+            {related.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/blueprint/work/${c.slug}`}
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  {c.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
