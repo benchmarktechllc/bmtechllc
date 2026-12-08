@@ -61,7 +61,7 @@
         "/control-room/agents/access-request-router/index.html",
         "/control-room/agents/incident-summarizer/index.html"
       ],
-      "numberOfRuns": 3,
+      "numberOfRuns": 1,
       "settings": {
         "formFactor": "mobile",
         "throttlingMethod": "simulate",

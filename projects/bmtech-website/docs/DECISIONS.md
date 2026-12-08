@@ -105,3 +105,7 @@ Per slice: architect plan → user approval for architectural changes → qualit
 - Fonts: Bitter Bold (700 only, so serif is used for h1 to h3 only), Inter 400 and 600, IBM Plex Mono kept; all OFL licences committed beside the files. Source Serif 4 and IBM Plex Sans removed. Replaces the Slice 7 fonts line.
 - Home: proof cards use only content counts and the core ROI function on the default inputs, each with the Illustrative example label; no logos or client results. The closing call to action is named "Start the assessment" to avoid duplicating other link names.
 - Rail and mobile drawer structure and accessible names unchanged; no desktop top bar.
+
+## Lighthouse CI sharding and runs (2026-12-08)
+- **Sharding.** CI runs Lighthouse as a 4-shard matrix (`scripts/lhci-shard.mjs`); every URL in `lighthouserc.json` is in exactly one shard (unit test). The combined job exceeded its 30-minute limit.
+- **1 run per URL (user decision, replaces 3).** Cuts the work to a third. Performance scores from a single run on a shared runner are noisier, and the performance assertion stays an error, so a failure may be noise: re-run before treating it as a regression. Accessibility is stable. Revisit if flakes appear (options: 2 runs, or performance as a warning in CI).

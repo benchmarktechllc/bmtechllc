@@ -40,11 +40,18 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
 
-  # Lighthouse runs in its own job so it does not share the 20-minute limit with
-  # the e2e suite. It builds the root export itself and audits out/.
+  # Lighthouse runs in its own jobs so it does not share the 20-minute limit with
+  # the e2e suite. The URLs in lighthouserc.json are split across parallel shards
+  # (scripts/lhci-shard.mjs: every URL in exactly one shard, same runs and thresholds, 1 run per URL).
+  # Each shard builds the root export itself and audits out/.
   lighthouse:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: lighthouse (shard ${{ matrix.shard }}/4)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,4 +62,4 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build
-      - run: npm run lhci
+      - run: node scripts/lhci-shard.mjs ${{ matrix.shard }} 4
