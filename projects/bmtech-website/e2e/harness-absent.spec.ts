@@ -25,6 +25,8 @@ test("GET dev/harness/ is a 404 on root, while the sub-path build serves it (pos
 }) => {
   const res = await request.get("dev/harness/");
   expect(res.status()).toBe(404);
+  // The sub-path server only exists in local runs; against a preview URL the 404 above is all we can check.
+  test.skip(!!process.env.PREVIEW_URL, "positive control needs the local sub-path server");
   // The same route must exist on the sub-path server, so the 404 above is about the build, not the path.
   const control = await request.get("http://127.0.0.1:4174/preview/e2e/dev/harness/");
   expect(control.status(), `positive control failed: ${BUILD_HINT}`).toBe(200);

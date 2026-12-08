@@ -18,8 +18,9 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 ## Slice 7 (built 2026-12-08, not committed, awaiting approval)
 - Blueprint shell, systems map, tokens, self-hosted fonts and 404 under `src/concepts/blueprint/` and `src/app/blueprint/`. Docs: SPEC §6a (shell, map, tokens) and §6b (404), DECISIONS Architecture.
 - New dependency (approved): `@radix-ui/react-dialog`. Fonts: OFL woff2 files with licenses in `src/concepts/blueprint/fonts/`. Testing Library and Motion still deferred.
-- 404 mechanism: `/blueprint/page-not-found/` is copied to `out/blueprint/404.html` by `scripts/concept-404.mjs`. Control Room needs the same step in Slice 15. **Unverified:** that Cloudflare Pages serves the nearest `404.html`; check it on the branch preview.
+- 404 mechanism: `/blueprint/page-not-found/` is copied to `out/blueprint/404.html` by `scripts/concept-404.mjs`. Control Room needs the same step in Slice 15. Cloudflare Pages serving the nearest `404.html` is verified on the preview (2026-12-08).
 - Every rail item and home call to action except Overview leads to the Blueprint 404 until Slices 8 to 12 land, so a demo of this slice is not broken. Remove `prefetch={false}` (commented in `RailNav.tsx` and `BlueprintHome.tsx`) as each page lands.
+- Preview run 47999351443 failed only on `harness-absent.spec.ts` (a Slice 6 test hitting the local sub-path server); fixed by skipping that positive control when `PREVIEW_URL` is set.
 - Results: typecheck, lint and format clean; 251 unit tests; e2e 66 passed, 14 skipped by design. Not run: `npm run lhci` (a 404 URL was added to `lighthouserc.json`) and a visual check over the SSH tunnel.
 - Review: `docs/reviews/review-slice-7.md`. BLOCKING (docs) and SHOULD FIX 1-5 fixed. Open NITs: `--bp-rule` border contrast 1.52:1 on unselected tabs, triple "Contents" naming, page-not-found source route reachable with 200 (documented). Plex files are Latin-1 splits and Source Serif is full-glyph (about 80 KB each); no subsetting tool installed.
 
