@@ -12,7 +12,12 @@ import {
   type IntakeAnswers,
 } from "../../../core/flow";
 import { ROI_LIMITS, type RoiField } from "../../../core/roi";
-import { generateSlots, selectSlot } from "../../../core/scheduler";
+import {
+  generateSlots,
+  localDateKey,
+  msUntilNextLocalMidnight,
+  selectSlot,
+} from "../../../core/scheduler";
 import { clearAll, type Store } from "../../../core/store";
 import { flowStores as stores } from "./flowStores";
 
@@ -31,6 +36,41 @@ const useStore = <T>(s: Store<T>): T =>
 const useStatus = (s: Store<unknown>) =>
   useSyncExternalStore(s.subscribe, s.status, s.getServerStatus);
 const noop = () => () => {};
+
+function subscribeLocalDate(onChange: () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const arm = () => {
+    clearTimeout(timer);
+    timer = setTimeout(
+      () => {
+        onChange();
+        arm();
+      },
+      msUntilNextLocalMidnight(new Date()) + 50,
+    );
+  };
+  const wake = () => {
+    onChange();
+    arm();
+  };
+  arm();
+  document.addEventListener("visibilitychange", wake);
+  window.addEventListener("focus", wake);
+  return () => {
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", wake);
+    window.removeEventListener("focus", wake);
+  };
+}
+
+/** Local date key (YYYY-MM-DD); changes at local midnight and on tab focus/visibility. "" on the server. */
+function useLocalDateKey(): string {
+  return useSyncExternalStore(
+    subscribeLocalDate,
+    () => localDateKey(new Date()),
+    () => "",
+  );
+}
 
 /** Returns a callback ref for the step heading; focuses it on a step change, not on first load. */
 function useFocusOnStepChange(hydrated: boolean, step: FlowStep) {
@@ -68,7 +108,8 @@ export function useAssessFlow() {
   const [live, setLive] = useState("");
   const [resetKey, setResetKey] = useState(0);
 
-  const slots = useMemo(() => (hydrated ? generateSlots() : []), [hydrated]);
+  const dateKey = useLocalDateKey();
+  const slots = useMemo(() => (dateKey ? generateSlots() : []), [dateKey]);
   const restored = restoreSlot(slots, chosen);
   const scored = scoreAssessment(assessmentQuestions, answers, agents);
   const step = resolveStep(storedStep, {

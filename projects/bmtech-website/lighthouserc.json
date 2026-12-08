@@ -8,26 +8,102 @@
         "/blueprint/404.html",
         "/blueprint/catalog/index.html",
         "/blueprint/catalog/agents/lead-qualifier/index.html",
+        "/blueprint/catalog/agents/proposal-drafter/index.html",
+        "/blueprint/catalog/agents/ticket-triager/index.html",
+        "/blueprint/catalog/agents/answer-assistant/index.html",
+        "/blueprint/catalog/agents/invoice-processor/index.html",
+        "/blueprint/catalog/agents/reconciliation-helper/index.html",
+        "/blueprint/catalog/agents/schedule-planner/index.html",
+        "/blueprint/catalog/agents/exception-monitor/index.html",
+        "/blueprint/catalog/agents/candidate-screener/index.html",
+        "/blueprint/catalog/agents/policy-answerer/index.html",
+        "/blueprint/catalog/agents/access-request-router/index.html",
+        "/blueprint/catalog/agents/incident-summarizer/index.html",
         "/blueprint/catalog/industries/healthcare/index.html",
+        "/blueprint/catalog/industries/manufacturing/index.html",
+        "/blueprint/catalog/industries/professional-services/index.html",
+        "/blueprint/catalog/industries/retail/index.html",
+        "/blueprint/catalog/industries/logistics/index.html",
+        "/blueprint/catalog/industries/financial-services/index.html",
         "/blueprint/method/index.html",
         "/blueprint/work/index.html",
         "/blueprint/work/calmer-support-queue/index.html",
+        "/blueprint/work/plant-invoice-matching/index.html",
+        "/blueprint/work/care-team-scheduling/index.html",
+        "/blueprint/work/advisory-proposal-drafting/index.html",
         "/blueprint/insights/index.html",
+        "/blueprint/insights/start-small-with-agents/index.html",
+        "/blueprint/insights/keeping-people-in-the-loop/index.html",
+        "/blueprint/insights/is-your-data-ready/index.html",
+        "/blueprint/insights/integrating-with-existing-systems/index.html",
         "/blueprint/insights/guardrails-that-help/index.html",
+        "/blueprint/insights/measuring-a-pilot/index.html",
         "/blueprint/assess/index.html",
         "/control-room/index.html"
       ],
-      "numberOfRuns": 1,
+      "numberOfRuns": 3,
       "settings": {
+        "formFactor": "mobile",
+        "throttlingMethod": "simulate",
+        "screenEmulation": {
+          "mobile": true,
+          "width": 412,
+          "height": 823,
+          "deviceScaleFactor": 1.75,
+          "disabled": false
+        },
         "chromeFlags": "--no-sandbox --disable-dev-shm-usage --headless=new"
       }
     },
     "assert": {
-      "assertions": {
-        "categories:performance": ["error", { "minScore": 0.6 }],
-        "categories:accessibility": ["error", { "minScore": 0.8 }],
-        "categories:best-practices": ["warn", { "minScore": 0.8 }]
-      }
+      "assertMatrix": [
+        {
+          "matchingUrlPattern": "/blueprint/",
+          "assertions": {
+            "categories:performance": [
+              "error",
+              {
+                "minScore": 0.9
+              }
+            ],
+            "categories:accessibility": [
+              "error",
+              {
+                "minScore": 0.95
+              }
+            ],
+            "categories:best-practices": [
+              "warn",
+              {
+                "minScore": 0.8
+              }
+            ]
+          }
+        },
+        {
+          "matchingUrlPattern": "^https?://[^/]+/(control-room/)?index\\.html$",
+          "assertions": {
+            "categories:performance": [
+              "error",
+              {
+                "minScore": 0.6
+              }
+            ],
+            "categories:accessibility": [
+              "error",
+              {
+                "minScore": 0.8
+              }
+            ],
+            "categories:best-practices": [
+              "warn",
+              {
+                "minScore": 0.8
+              }
+            ]
+          }
+        }
+      ]
     },
     "upload": {
       "target": "filesystem",

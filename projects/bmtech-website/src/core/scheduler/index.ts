@@ -18,6 +18,17 @@ const WEEKDAYS = 10;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** Local calendar date of `date` as YYYY-MM-DD. */
+export function localDateKey(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Milliseconds from `date` to the next local 00:00 (a full day at exactly midnight). */
+export function msUntilNextLocalMidnight(date: Date): number {
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  return next.getTime() - date.getTime();
+}
+
 /** The next 10 weekdays starting tomorrow, 3 times a day; every 4th slot is unavailable. */
 export function generateSlots(clock: Clock = () => new Date()): Slot[] {
   const now = clock();

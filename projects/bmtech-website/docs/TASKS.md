@@ -91,7 +91,7 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–11 Blueprint · 12–15 
 - **Note:** build it in the order ROI, then intake and assessment, then scheduler, with a review checkpoint after each part inside the session.
 
 ## Slice 11 — Blueprint quality gate
-- **Status:** not started. (Old Slice 14.)
+- **Status:** done, uncommitted (full e2e, lhci rerun and final review deferred to the end by the user; see NOTES). (Old Slice 14.)
 - **Depends:** 8–10. **Agents:** Q, M.
 - **Goal:** independent verification of the whole concept.
 - **Acceptance:** one Playwright test per objective proves all ten reachable within 3 interactions; Lighthouse mobile ≥ 90 performance and ≥ 95 accessibility on every Blueprint route, with thresholds raised to final values; responsive screenshots at 360, 768 and 1280; security review (no outbound requests, no unsafe HTML); defects fixed or logged.

@@ -18,3 +18,6 @@ next-env.d.ts
 # OS
 .DS_Store
 e2e-dist/
+
+# Quality-gate screenshots (generated)
+e2e-screenshots/

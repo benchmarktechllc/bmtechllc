@@ -43,10 +43,18 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 - Review: `docs/reviews/review-slice-10.md` (parts 1, 2, final). No BLOCKING. Final SHOULD FIX: the prefetch deviation (now documented), slots memoised on `hydrated` only (stale after midnight, defer to Slice 11).
 - Test fix: `e2e/blueprint-assess.spec.ts` expected 436 hours for 7 people; the SPEC formula gives 874, so the test was corrected. `blueprint-assess-schedule.spec.ts` had a `Set` serialization bug, now fixed.
 
+## Slice 11 (done, uncommitted, awaiting approval)
+- Added `e2e/blueprint-objectives.spec.ts` (10 objectives at 1280 and 360, at most 3 interactions), `e2e/blueprint-quality.spec.ts` (11 routes at 360/768/1280: one h1, no overflow, axe, screenshots to gitignored `e2e-screenshots/`), `e2e/blueprint-assess-midnight.spec.ts`, `tests/unit/security.test.ts`, `tests/unit/scheduler-midnight.test.ts`.
+- Slot refresh: `localDateKey` and `msUntilNextLocalMidnight` in `src/core/scheduler`; Blueprint-local `useLocalDateKey()` in `useAssessFlow.ts` (midnight timer, `visibilitychange`, `focus`). A confirmed booking drops to schedule if its slot vanishes (SPEC 6a). For Slice 14: copy the hook or move it to `src/ui`.
+- `lighthouserc.json`: mobile emulation explicit, 3 runs, assertMatrix (Blueprint >= 0.9 perf, >= 0.95 a11y as errors; `/` and Control Room stay loose until Slice 15), now 30 Blueprint URLs.
+- Review: `docs/reviews/review-slice-11.md`. BLOCKING and SHOULD FIX 1, 3-6 fixed. Open NITs.
+- Results: typecheck, lint, format:check clean; 328 unit tests; changed e2e specs 56 passed. Full e2e before the review fixes: 423 passed, 47 skipped. Lighthouse before the URL list grew to 30: Blueprint routes 0.96-1.00 performance, 1.00 accessibility (13 URLs).
+
 ## Next step
-Slice 11 (Blueprint quality gate; include 768px checks and the slot refresh).
+Slice 12 (Control Room shell, fleet dashboard and agents).
 
 ## Open items
+- DEFERRED by the user (2026-12-08) to the very end, after the restyle: full `npm run e2e`, `npm run lhci` on all 30 Blueprint URLs (then add an Evidence section to review-slice-11.md, SHOULD FIX 2), a fresh `/review` of Slice 11 fixes, and per-slice reviews from Slice 12 on.
 - Planned after Slice 15: restyle both concepts from a reference website (user finds the UI generic). Reference not chosen yet; ask then.
 - README.md was drafted by Claude at the user's request; the user may edit it.
 - Skill inspection and approval (`frontend-design`, `webapp-testing`) is pending.
