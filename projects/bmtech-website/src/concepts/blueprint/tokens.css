@@ -1,17 +1,21 @@
 /* Blueprint design tokens. Scoped to the concept wrapper so they never leak to other routes. */
 [data-concept="blueprint"] {
-  --bp-paper: #f7f4ec;
-  --bp-paper-raised: #fffdf8;
-  --bp-ink: #1b1a17;
-  --bp-ink-muted: #5a564c; /* 6.5:1 on paper */
-  --bp-rule: #cfc8b8; /* decorative lines only */
-  --bp-accent: #9a3412; /* 6.4:1 on paper */
+  --bp-paper: #ffffff;
+  --bp-paper-raised: #ecf0f3; /* tint */
+  --bp-ink: #000000;
+  --bp-ink-muted: #5f656b; /* 5.9:1 on white, 5.15:1 on tint */
+  --bp-rule: #d5dadf; /* decorative lines only */
+  --bp-rule-strong: #7a8187; /* 3.95:1 on white, 3.45:1 on tint; tab and input borders */
+  --bp-accent: #bd4257; /* fills only; 5.15:1 with white text */
   --bp-accent-ink: #ffffff;
+  --bp-accent-text: #a8364a; /* accent as text; 6.38:1 on white, 5.57:1 on tint */
+  --bp-secondary: #163b4e; /* navy; 11.9:1 with white text */
+  --bp-secondary-ink: #ffffff;
   --bp-focus: #1d4ed8;
   --bp-font-serif: var(--bpf-serif), Georgia, "Times New Roman", serif;
   --bp-font-sans: var(--bpf-sans), system-ui, sans-serif;
   --bp-font-mono: var(--bpf-mono), ui-monospace, monospace;
-  --bp-radius: 2px;
+  --bp-radius: 0;
   --bp-space-rail: 15rem;
   --bp-duration: 200ms;
   --bp-ease: cubic-bezier(0.2, 0, 0, 1);
@@ -23,7 +27,11 @@
   --color-bp-ink: var(--bp-ink);
   --color-bp-ink-muted: var(--bp-ink-muted);
   --color-bp-rule: var(--bp-rule);
+  --color-bp-rule-strong: var(--bp-rule-strong);
   --color-bp-accent: var(--bp-accent);
+  --color-bp-accent-text: var(--bp-accent-text);
+  --color-bp-secondary: var(--bp-secondary);
+  --color-bp-secondary-ink: var(--bp-secondary-ink);
   --color-bp-accent-ink: var(--bp-accent-ink);
   --color-bp-focus: var(--bp-focus);
   --font-bp-serif: var(--bp-font-serif);
@@ -36,4 +44,15 @@
 [data-concept="blueprint"] :focus-visible {
   outline: 2px solid var(--bp-focus);
   outline-offset: 2px;
+}
+
+[data-concept="blueprint"] {
+  font-family: var(--bp-font-sans);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+[data-concept="blueprint"] :is(h1, h2, h3) {
+  font-family: var(--bp-font-serif);
+  font-weight: 700;
 }

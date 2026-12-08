@@ -24,7 +24,7 @@ interface Props {
 const DEBOUNCE_MS = 300;
 const NO_FILTER: InsightsFilter = { query: "", tagId: null };
 const controlClass =
-  "mt-1 block min-h-11 w-full rounded-bp border border-bp-ink bg-bp-paper-raised px-3 text-bp-ink";
+  "mt-1 block min-h-11 w-full rounded-bp border border-bp-rule-strong bg-bp-paper px-3 text-bp-ink";
 
 interface ViewProps extends Props {
   text: string;
@@ -120,7 +120,7 @@ function View({
       </p>
       {shown.length === 0 ? (
         <div className="mt-6 rounded-bp border border-bp-rule bg-bp-paper-raised p-5">
-          <p className="font-bp-serif text-xl font-semibold">{message}</p>
+          <p className="font-bp-sans text-xl font-semibold">{message}</p>
           <p className="mt-2 text-bp-ink-muted">Try different words, or clear the search.</p>
           <button
             type="button"

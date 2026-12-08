@@ -14,19 +14,19 @@ export function WorkPage() {
   return (
     <div className="px-5 py-10 lg:px-12 lg:py-16">
       <p className="font-bp-mono text-sm text-bp-ink-muted">Blueprint / Work</p>
-      <h1 className="mt-3 max-w-3xl font-bp-serif text-4xl leading-tight font-semibold lg:text-5xl">
+      <h1 className="mt-3 max-w-3xl font-bp-serif text-4xl leading-tight font-bold lg:text-5xl">
         Case studies and credibility
       </h1>
       <p className="mt-5 max-w-prose text-lg text-bp-ink-muted">
         Short stories of the kind of work we do. Every story and credential here is a sample written
         for this prototype; none describes a real client.
       </p>
-      <h2 className="mt-10 font-bp-serif text-2xl font-semibold">Case studies</h2>
+      <h2 className="mt-10 font-bp-serif text-2xl font-bold">Case studies</h2>
       <ul className="mt-6 grid gap-4 sm:grid-cols-2">
         {caseStudies.map((c) => (
           <li key={c.id} className="rounded-bp border border-bp-rule bg-bp-paper-raised p-5">
             <IllustrativeLabel className={labelClass} />
-            <h3 className="mt-2 font-bp-serif text-xl font-semibold">
+            <h3 className="mt-2 font-bp-serif text-xl font-bold">
               <Link
                 href={`/blueprint/work/${c.slug}`}
                 className="inline-flex min-h-11 items-center underline decoration-bp-rule underline-offset-4 hover:decoration-bp-ink"
@@ -39,21 +39,19 @@ export function WorkPage() {
         ))}
       </ul>
       <section id="credibility" aria-labelledby="credibility-h" className="mt-14 scroll-mt-6">
-        <h2 id="credibility-h" className="font-bp-serif text-2xl font-semibold">
+        <h2 id="credibility-h" className="font-bp-serif text-2xl font-bold">
           Credibility
         </h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-3">
           {credentials.map((c) => (
             <li key={c.id} className="rounded-bp border border-bp-rule bg-bp-paper-raised p-5">
               <IllustrativeLabel className={labelClass} />
-              <h3 className="mt-2 font-bp-serif text-xl font-semibold">{c.title}</h3>
+              <h3 className="mt-2 font-bp-serif text-xl font-bold">{c.title}</h3>
               <p className="mt-1 text-bp-ink-muted">{c.summary}</p>
             </li>
           ))}
         </ul>
-        <h3 className="mt-10 font-bp-serif text-xl font-semibold">
-          Technical authority: how we build
-        </h3>
+        <h3 className="mt-10 font-bp-serif text-xl font-bold">Technical authority: how we build</h3>
         <p className="mt-2 max-w-prose text-bp-ink-muted">
           Each stage of our method produces named deliverables you can inspect.
         </p>
@@ -64,7 +62,7 @@ export function WorkPage() {
             </li>
           ))}
         </ul>
-        <h3 className="mt-6 font-bp-serif text-xl font-semibold">
+        <h3 className="mt-6 font-bp-serif text-xl font-bold">
           Further reading on engineering and governance
         </h3>
         <ul className="mt-2 space-y-1">

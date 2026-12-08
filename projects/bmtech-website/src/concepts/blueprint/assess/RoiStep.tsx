@@ -72,7 +72,7 @@ export function RoiStep({ roi, setRoiField, registerHeading, onContinue }: Props
   };
 
   const inputClass =
-    "mt-1 block min-h-11 w-full rounded-bp border border-bp-ink bg-bp-paper-raised px-3 text-bp-ink";
+    "mt-1 block min-h-11 w-full rounded-bp border border-bp-rule-strong bg-bp-paper px-3 text-bp-ink";
 
   return (
     <section data-testid="step-roi" aria-labelledby="h-roi" className="mt-8">
@@ -80,7 +80,7 @@ export function RoiStep({ roi, setRoiField, registerHeading, onContinue }: Props
         id="h-roi"
         ref={registerHeading}
         tabIndex={-1}
-        className="font-bp-serif text-2xl font-semibold"
+        className="font-bp-serif text-2xl font-bold"
       >
         ROI calculator
       </h2>
@@ -141,7 +141,7 @@ export function RoiStep({ roi, setRoiField, registerHeading, onContinue }: Props
           className="mt-8 max-w-3xl rounded-bp border border-bp-rule bg-bp-paper-raised p-5"
         >
           <div className="flex items-center gap-3">
-            <h3 className="font-bp-serif text-xl font-semibold">Your estimate</h3>
+            <h3 className="font-bp-serif text-xl font-bold">Your estimate</h3>
             <SimulatedBadge className="rounded-bp border border-bp-ink px-2 font-bp-mono text-xs" />
           </div>
           <p data-testid="roi-formula" className="mt-3 font-bp-mono text-sm text-bp-ink-muted">

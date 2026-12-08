@@ -16,7 +16,7 @@ export function ArticleDetail({ article }: { article: Article }) {
         </Link>{" "}
         / Article
       </p>
-      <h1 className="mt-3 max-w-3xl font-bp-serif text-4xl leading-tight font-semibold">
+      <h1 className="mt-3 max-w-3xl font-bp-serif text-4xl leading-tight font-bold">
         {article.title}
       </h1>
       <p className="mt-3 flex flex-wrap items-center gap-3 font-bp-mono text-sm text-bp-ink-muted">

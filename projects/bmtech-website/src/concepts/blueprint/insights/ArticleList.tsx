@@ -17,7 +17,7 @@ export function ArticleList({
       {articles.map((a) => (
         <li key={a.id} className="rounded-bp border border-bp-rule bg-bp-paper-raised p-5">
           <IllustrativeLabel className={labelClass} />
-          <h2 className="mt-2 font-bp-serif text-xl font-semibold">
+          <h2 className="mt-2 font-bp-serif text-xl font-bold">
             <Link
               href={`/blueprint/insights/${a.slug}`}
               className="inline-flex min-h-11 items-center underline decoration-bp-rule underline-offset-4 hover:decoration-bp-ink"

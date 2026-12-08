@@ -46,10 +46,10 @@ export function AgentRunDemo({ agent }: { agent: Agent }) {
   return (
     <section aria-labelledby="demo-title" className="mt-10">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id="demo-title" className="font-bp-serif text-2xl font-semibold">
+        <h2 id="demo-title" className="font-bp-serif text-2xl font-bold">
           Simulated demo
         </h2>
-        <SimulatedBadge className="rounded-bp border border-bp-accent px-2 py-0.5 font-bp-mono text-xs text-bp-accent" />
+        <SimulatedBadge className="rounded-bp border border-bp-accent px-2 py-0.5 font-bp-mono text-xs text-bp-accent-text" />
       </div>
       <p className="mt-2 max-w-prose text-bp-ink-muted">
         A scripted walk-through. Nothing is sent anywhere and no AI is called.

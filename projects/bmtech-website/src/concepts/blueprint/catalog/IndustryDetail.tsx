@@ -12,20 +12,20 @@ export function IndustryDetail({ industry }: { industry: Industry }) {
         </Link>{" "}
         / Industries
       </p>
-      <h1 className="mt-3 max-w-3xl font-bp-serif text-4xl leading-tight font-semibold">
+      <h1 className="mt-3 max-w-3xl font-bp-serif text-4xl leading-tight font-bold">
         {industry.name}
       </h1>
       <p className="mt-5 max-w-prose text-lg text-bp-ink-muted">{industry.summary}</p>
       <p className="mt-2 font-bp-mono text-sm text-bp-ink-muted">
         Illustrative example: sample content, not a real client.
       </p>
-      <h2 className="mt-10 font-bp-serif text-2xl font-semibold">Common pain points</h2>
+      <h2 className="mt-10 font-bp-serif text-2xl font-bold">Common pain points</h2>
       <ul className="mt-4 list-disc space-y-1 pl-5">
         {industry.painPoints.map((p) => (
           <li key={p}>{p}</li>
         ))}
       </ul>
-      <h2 className="mt-10 font-bp-serif text-2xl font-semibold">Agents for {industry.name}</h2>
+      <h2 className="mt-10 font-bp-serif text-2xl font-bold">Agents for {industry.name}</h2>
       <ul className="mt-4 space-y-2">
         {its.map((a) => (
           <li key={a.id}>

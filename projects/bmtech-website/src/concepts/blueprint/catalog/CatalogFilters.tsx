@@ -19,7 +19,7 @@ interface Props {
 }
 
 const selectClass =
-  "mt-1 block min-h-11 w-full rounded-bp border border-bp-ink bg-bp-paper-raised px-3 text-bp-ink";
+  "mt-1 block min-h-11 w-full rounded-bp border border-bp-rule-strong bg-bp-paper px-3 text-bp-ink";
 
 interface ViewProps extends Props {
   filter: CatalogFilter;

@@ -4,8 +4,8 @@ import { MobileDrawer } from "./MobileDrawer";
 import { RailNav } from "./RailNav";
 
 const Brand = () => (
-  <Link href="/blueprint" prefetch={false} className="font-bp-serif text-xl font-semibold">
-    BMTech <span className="font-normal text-bp-ink-muted">Blueprint</span>
+  <Link href="/blueprint" prefetch={false} className="font-bp-serif text-xl font-bold">
+    BMTech <span className="font-bp-sans text-base font-semibold text-bp-ink-muted">Blueprint</span>
   </Link>
 );
 
@@ -19,7 +19,7 @@ export function BlueprintShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <div className="mx-auto max-w-7xl lg:grid lg:grid-cols-[var(--bp-space-rail)_minmax(0,1fr)]">
-        <header className="flex items-center justify-between border-b border-bp-rule px-5 py-3 lg:hidden">
+        <header className="flex items-center justify-between border-b border-bp-rule bg-bp-paper px-5 py-5 lg:hidden">
           <Brand />
           <MobileDrawer />
         </header>

@@ -18,14 +18,14 @@ export function AgentDetail({ agent }: { agent: Agent }) {
         </Link>{" "}
         / {fn?.name}
       </p>
-      <h1 className="mt-3 max-w-3xl font-bp-serif text-4xl leading-tight font-semibold">
+      <h1 className="mt-3 max-w-3xl font-bp-serif text-4xl leading-tight font-bold">
         {agent.name}
       </h1>
       <p className="mt-5 max-w-prose text-lg text-bp-ink-muted">{agent.summary}</p>
       <p className="mt-2 font-bp-mono text-sm text-bp-ink-muted">
         Illustrative example: sample content, not a live product.
       </p>
-      <h2 className="mt-10 font-bp-serif text-2xl font-semibold">Industries</h2>
+      <h2 className="mt-10 font-bp-serif text-2xl font-bold">Industries</h2>
       <ul className="mt-4 flex flex-wrap gap-3">
         {its.map((i) => (
           <li key={i.id}>
@@ -41,7 +41,7 @@ export function AgentDetail({ agent }: { agent: Agent }) {
       <AgentRunDemo agent={agent} />
       {related.length > 0 ? (
         <section>
-          <h2 className="mt-10 font-bp-serif text-2xl font-semibold">Related case studies</h2>
+          <h2 className="mt-10 font-bp-serif text-2xl font-bold">Related case studies</h2>
           <ul className="mt-4 space-y-2">
             {related.map((c) => (
               <li key={c.id}>

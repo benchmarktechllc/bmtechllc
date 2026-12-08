@@ -25,14 +25,14 @@ export function RailNav({
                 prefetch={false}
                 aria-current={current ? "page" : undefined}
                 onClick={onNavigate}
-                className={`flex min-h-11 items-baseline gap-3 border-l-2 px-3 py-2 ${
+                className={`flex min-h-11 items-baseline gap-3 border-l-4 px-3 py-2 ${
                   current
-                    ? "border-bp-accent font-semibold text-bp-accent"
-                    : "border-bp-rule text-bp-ink hover:border-bp-ink"
+                    ? "border-bp-accent text-bp-ink"
+                    : "border-transparent text-bp-ink hover:border-bp-rule"
                 }`}
               >
                 <span className="font-bp-mono text-xs text-bp-ink-muted">{item.section}</span>
-                <span className="font-bp-serif text-lg">{item.label}</span>
+                <span className="font-bp-sans text-base font-semibold">{item.label}</span>
               </Link>
             </li>
           );

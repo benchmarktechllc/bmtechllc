@@ -34,10 +34,10 @@ export function SystemsMap({ departments }: { departments: MapDepartment[] }) {
   return (
     <section aria-labelledby={`${base}-title`} className="mt-12">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 id={`${base}-title`} className="font-bp-serif text-2xl font-semibold">
+        <h2 id={`${base}-title`} className="font-bp-serif text-2xl font-bold">
           Systems map
         </h2>
-        <SimulatedBadge className="rounded-bp border border-bp-accent px-2 py-0.5 font-bp-mono text-xs text-bp-accent" />
+        <SimulatedBadge className="rounded-bp border border-bp-accent px-2 py-0.5 font-bp-mono text-xs text-bp-accent-text" />
       </div>
       <p className="mt-2 max-w-prose text-bp-ink-muted">
         Illustrative map. Choose a department to see the example agents placed on it.
@@ -67,7 +67,7 @@ export function SystemsMap({ departments }: { departments: MapDepartment[] }) {
               className={`min-h-11 rounded-bp border px-4 font-bp-sans text-sm motion-safe:transition-colors motion-safe:duration-(--bp-duration) ${
                 on
                   ? "border-bp-accent bg-bp-accent text-bp-accent-ink"
-                  : "border-bp-rule bg-bp-paper-raised text-bp-ink hover:border-bp-ink"
+                  : "border-bp-rule-strong bg-bp-paper text-bp-ink hover:border-bp-ink"
               }`}
             >
               {d.name}
@@ -84,7 +84,7 @@ export function SystemsMap({ departments }: { departments: MapDepartment[] }) {
         tabIndex={0}
         className="mt-4 rounded-bp border border-bp-rule bg-bp-paper-raised p-5 motion-safe:transition-opacity motion-safe:duration-(--bp-duration) motion-safe:ease-bp motion-safe:starting:opacity-0"
       >
-        <h3 className="font-bp-serif text-xl font-semibold">{dept.name}</h3>
+        <h3 className="font-bp-serif text-xl font-bold">{dept.name}</h3>
         <p className="mt-1 max-w-prose text-bp-ink-muted">{dept.summary}</p>
         <ul className="mt-5 space-y-4">
           {dept.agents.map((a) => (
@@ -95,7 +95,7 @@ export function SystemsMap({ departments }: { departments: MapDepartment[] }) {
                 width="32"
                 height="24"
                 viewBox="0 0 32 24"
-                className="mt-1 shrink-0 text-bp-accent"
+                className="mt-1 shrink-0 text-bp-accent-text"
               >
                 <path d="M0 12H24" stroke="currentColor" strokeWidth="1.5" />
                 <circle cx="27" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="1.5" />

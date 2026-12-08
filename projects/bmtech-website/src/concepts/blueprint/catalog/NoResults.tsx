@@ -10,7 +10,7 @@ export function NoResults({
   const parts = [functionName, industryName].filter((p): p is string => p !== null);
   return (
     <div className="mt-6 rounded-bp border border-bp-rule bg-bp-paper-raised p-5">
-      <p className="font-bp-serif text-xl font-semibold">No agents match {parts.join(" and ")}</p>
+      <p className="font-bp-sans text-xl font-semibold">No agents match {parts.join(" and ")}</p>
       <p className="mt-2 text-bp-ink-muted">Try a different combination, or clear the filters.</p>
       <button
         type="button"

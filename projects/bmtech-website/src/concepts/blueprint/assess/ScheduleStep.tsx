@@ -61,7 +61,7 @@ export function ScheduleStep({ slots, initialSlotId, registerHeading, onBack, on
           <legend className="sr-only">Available times, local time, simulated</legend>
           {days.map((d) => (
             <div key={d} className="mb-6">
-              <h3 className="border-b border-bp-rule pb-1 font-bp-serif text-xl font-semibold">
+              <h3 className="border-b border-bp-rule pb-1 font-bp-serif text-xl font-bold">
                 {formatSlotDate(d)}
               </h3>
               <div className="mt-3 grid gap-2 sm:grid-cols-3">
@@ -70,7 +70,7 @@ export function ScheduleStep({ slots, initialSlotId, registerHeading, onBack, on
                   .map((s) => (
                     <label
                       key={s.id}
-                      className={`flex min-h-11 items-center gap-3 rounded-bp border border-bp-rule px-3 py-2 ${
+                      className={`flex min-h-11 items-center gap-3 rounded-bp border border-bp-rule-strong px-3 py-2 ${
                         s.available
                           ? "cursor-pointer bg-bp-paper-raised"
                           : "text-bp-ink-muted opacity-80"

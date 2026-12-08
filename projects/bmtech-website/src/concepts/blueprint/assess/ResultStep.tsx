@@ -46,7 +46,7 @@ export function ResultStep({ result, intake, registerHeading, onEdit, onBook }: 
         </p>
       </div>
 
-      <h3 className="mt-8 font-bp-serif text-xl font-semibold">By area</h3>
+      <h3 className="mt-8 font-bp-serif text-xl font-bold">By area</h3>
       <ul className="mt-3 grid max-w-3xl gap-3 sm:grid-cols-2">
         {result.dimensions.map((d) => (
           <li
@@ -62,7 +62,7 @@ export function ResultStep({ result, intake, registerHeading, onEdit, onBook }: 
         ))}
       </ul>
 
-      <h3 className="mt-8 font-bp-serif text-xl font-semibold">Where to focus first</h3>
+      <h3 className="mt-8 font-bp-serif text-xl font-bold">Where to focus first</h3>
       <ul className="mt-3 max-w-prose space-y-3">
         {result.lowest.map((d) => (
           <li key={d} data-testid={`recommendation-${d}`}>
@@ -71,7 +71,7 @@ export function ResultStep({ result, intake, registerHeading, onEdit, onBook }: 
         ))}
       </ul>
 
-      <h3 className="mt-8 font-bp-serif text-xl font-semibold">Suggested agents</h3>
+      <h3 className="mt-8 font-bp-serif text-xl font-bold">Suggested agents</h3>
       <ul className="mt-3 grid max-w-3xl gap-3 sm:grid-cols-3">
         {suggested.map((a) => (
           <li
@@ -90,7 +90,7 @@ export function ResultStep({ result, intake, registerHeading, onEdit, onBook }: 
         ))}
       </ul>
 
-      <h3 className="mt-8 font-bp-serif text-xl font-semibold">Your answers</h3>
+      <h3 className="mt-8 font-bp-serif text-xl font-bold">Your answers</h3>
       <dl
         data-testid="intake-echo"
         className="mt-3 grid max-w-3xl gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]"

@@ -55,7 +55,7 @@ export function AssessmentStep({ answers, setAnswer, registerHeading, onBack, on
         )}
         {DIMENSIONS.map((d) => (
           <div key={d} data-testid={`dimension-group-${d}`} className="mb-8">
-            <h3 className="border-b border-bp-rule pb-1 font-bp-serif text-xl font-semibold">
+            <h3 className="border-b border-bp-rule pb-1 font-bp-serif text-xl font-bold">
               {dimensionLabels[d]}
             </h3>
             {assessmentQuestions
@@ -79,7 +79,7 @@ export function AssessmentStep({ answers, setAnswer, registerHeading, onBack, on
                     {q.options.map((o, i) => (
                       <label
                         key={i}
-                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-bp border border-bp-rule bg-bp-paper-raised px-3 py-2"
+                        className="flex min-h-11 cursor-pointer items-center gap-3 rounded-bp border border-bp-rule-strong bg-bp-paper-raised px-3 py-2"
                       >
                         <input
                           type="radio"

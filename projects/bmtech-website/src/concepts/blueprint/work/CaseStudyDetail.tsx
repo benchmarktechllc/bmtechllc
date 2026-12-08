@@ -23,7 +23,7 @@ export function CaseStudyDetail({ study }: { study: CaseStudy }) {
         </Link>{" "}
         / Case study
       </p>
-      <h1 className="mt-3 max-w-3xl font-bp-serif text-4xl leading-tight font-semibold">
+      <h1 className="mt-3 max-w-3xl font-bp-serif text-4xl leading-tight font-bold">
         {study.title}
       </h1>
       <p className="mt-3">
@@ -32,11 +32,11 @@ export function CaseStudyDetail({ study }: { study: CaseStudy }) {
       <p className="mt-5 max-w-prose text-lg text-bp-ink-muted">{study.summary}</p>
       {sections.map(([h, text]) => (
         <section key={h}>
-          <h2 className="mt-10 font-bp-serif text-2xl font-semibold">{h}</h2>
+          <h2 className="mt-10 font-bp-serif text-2xl font-bold">{h}</h2>
           <p className="mt-3 max-w-prose">{text}</p>
         </section>
       ))}
-      <h2 className="mt-10 font-bp-serif text-2xl font-semibold">Agents involved</h2>
+      <h2 className="mt-10 font-bp-serif text-2xl font-bold">Agents involved</h2>
       <ul className="mt-4 flex flex-wrap gap-3">
         {used.map((a) => (
           <li key={a.id}>

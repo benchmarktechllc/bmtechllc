@@ -71,12 +71,15 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 - The chooser token test checks markup, not stylesheets (shared Tailwind sheet; see DECISIONS).
 - Results: typecheck, lint, format:check clean; 409 unit tests; 5 new/changed e2e specs 70 passed (root). Not run: full e2e, lhci, `/review`, side-by-side look over the tunnel (needs the user).
 
+## Blueprint restyle (done, uncommitted, awaiting approval)
+- Blueprint restyled per DECISIONS "Blueprint restyle": tokens, fonts (Bitter, Inter, Plex Mono), shell, home, inner-page sweep. Control Room restyle is still to do.
+- Lean checks passed: typecheck, lint, format:check, 409 unit tests, 83 e2e on the root project (objectives, quality, shell, concepts-distinct, smoke). Not run: full e2e, lhci, visual check over the tunnel.
+
 ## Next step
-Restyle both concepts from a reference site (ask the user for the reference), then the deferred final pass.
+Restyle Control Room (reference to confirm with the user), then the deferred final pass.
 
 ## Open items
 - DEFERRED by the user (2026-12-08) to the very end, after the restyle: full `npm run e2e`, `npm run lhci` on all 30 Blueprint URLs (then add an Evidence section to review-slice-11.md, SHOULD FIX 2), a fresh `/review` of Slice 11 fixes, and per-slice reviews from Slice 12 on (including Slices 12 and 13).
-- Planned after Slice 15: restyle both concepts from a reference website (user finds the UI generic). Reference not chosen yet; ask then.
 - README.md was drafted by Claude at the user's request; the user may edit it.
 - Skill inspection and approval (`frontend-design`, `webapp-testing`) is pending.
 - Hosting: see Current state. Cloudflare Access was dropped (needs a payment card). Secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set by the user; production is not deployed.

@@ -81,7 +81,7 @@ export function IntakeStep({ intake, setIntake, registerHeading, onBack, onConti
                 aria-invalid={missing.includes(f) ? "true" : undefined}
                 aria-describedby={missing.includes(f) ? "intake-error" : undefined}
                 onChange={(e) => setIntake({ ...intake, [f]: e.target.value || null })}
-                className="mt-1 block min-h-11 w-full rounded-bp border border-bp-ink bg-bp-paper-raised px-3 text-bp-ink"
+                className="mt-1 block min-h-11 w-full rounded-bp border border-bp-rule-strong bg-bp-paper px-3 text-bp-ink"
               >
                 <option value="">Choose...</option>
                 {options[f].map((o) => (
