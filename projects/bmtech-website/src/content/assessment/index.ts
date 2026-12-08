@@ -117,3 +117,11 @@ export const dimensionRecommendations: Record<Dimension, string> = {
   team: "Name a sponsor and an owner, and involve the people doing the work early so the change fits them.",
   risk: "Define what automated tools may do, and put a human review step in front of anything important.",
 };
+
+export const dimensionLabels: Record<Dimension, string> = {
+  process: "Process clarity",
+  data: "Data readiness",
+  systems: "Systems and integration",
+  team: "Team and sponsor readiness",
+  risk: "Risk and governance",
+};

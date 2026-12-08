@@ -36,10 +36,18 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 - Results: typecheck, lint, format clean; 304 unit tests; 304 unit tests at first run, 308 after review fixes; e2e 186 passed, 14 skipped by design. Not run: `npm run lhci` (5 URLs added), visual check over the tunnel. One e2e assertion (invalid `?q=` XSS check) was corrected: it now forbids unescaped `<img src=x`, since the search box legitimately echoes the escaped query.
 - Review: `docs/reviews/review-slice-9.md`. No BLOCKING. All SHOULD FIX items and NITs fixed except NIT 4 (focus on `#credibility`, declined as new scope).
 
+## Slice 10 (committed 2026-12-08)
+- Blueprint assess at `/blueprint/assess/`: ROI, intake, assessment, result, schedule, confirmed in `src/concepts/blueprint/assess/` (Blueprint-local `useAssessFlow`; step lives in the store, not the URL). `dimensionLabels` added to `src/content/assessment`. Docs: SPEC section 6a "Blueprint assess", DECISIONS Architecture. Back/Edit navigation was added (approved).
+- Results: typecheck, lint, format clean; 321 unit tests; e2e 344 passed, 14 skipped by design. Not run: `npm run lhci` (`/blueprint/assess/index.html` added), visual check over the tunnel, 768px screenshots.
+- Deviation (user approved, HEAD requests verified by restoring the per-item flag and rerunning journey 4): `prefetch={false}` is unconditional on all rail links and the brand link (`shell/RailNav.tsx`, `shell/BlueprintShell.tsx`); recorded in DECISIONS.
+- Review: `docs/reviews/review-slice-10.md` (parts 1, 2, final). No BLOCKING. Final SHOULD FIX: the prefetch deviation (now documented), slots memoised on `hydrated` only (stale after midnight, defer to Slice 11).
+- Test fix: `e2e/blueprint-assess.spec.ts` expected 436 hours for 7 people; the SPEC formula gives 874, so the test was corrected. `blueprint-assess-schedule.spec.ts` had a `Set` serialization bug, now fixed.
+
 ## Next step
-Slice 10 (Blueprint assess), after Slice 9 approval. The slice plan was cut from 23 to 15 on 2026-12-08: remaining slices are 10 to 15 (see TASKS.md).
+Slice 11 (Blueprint quality gate; include 768px checks and the slot refresh).
 
 ## Open items
+- Planned after Slice 15: restyle both concepts from a reference website (user finds the UI generic). Reference not chosen yet; ask then.
 - README.md was drafted by Claude at the user's request; the user may edit it.
 - Skill inspection and approval (`frontend-design`, `webapp-testing`) is pending.
 - Hosting: see Current state. Cloudflare Access was dropped (needs a payment card). Secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set by the user; production is not deployed.

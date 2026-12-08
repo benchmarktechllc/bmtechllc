@@ -26,8 +26,6 @@ export function BlueprintHome() {
         </Link>
         <Link
           href="/blueprint/assess"
-          // remove prefetch={false} when the target page lands: Slice 10
-          prefetch={false}
           className="inline-flex min-h-11 items-center rounded-bp border border-bp-ink px-5"
         >
           Estimate your return

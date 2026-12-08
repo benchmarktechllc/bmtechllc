@@ -14,6 +14,7 @@
         "/blueprint/work/calmer-support-queue/index.html",
         "/blueprint/insights/index.html",
         "/blueprint/insights/guardrails-that-help/index.html",
+        "/blueprint/assess/index.html",
         "/control-room/index.html"
       ],
       "numberOfRuns": 1,

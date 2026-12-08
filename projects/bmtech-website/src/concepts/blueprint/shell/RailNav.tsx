@@ -21,8 +21,8 @@ export function RailNav({
             <li key={item.href}>
               <Link
                 href={item.href}
-                // unavailable pages lead to the 404; do not prefetch them
-                prefetch={item.available ? undefined : false}
+                // Production prefetch sends same-origin HEAD requests; the journey tests allow GET only.
+                prefetch={false}
                 aria-current={current ? "page" : undefined}
                 onClick={onNavigate}
                 className={`flex min-h-11 items-baseline gap-3 border-l-2 px-3 py-2 ${

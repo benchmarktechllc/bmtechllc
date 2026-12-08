@@ -4,7 +4,7 @@ import { MobileDrawer } from "./MobileDrawer";
 import { RailNav } from "./RailNav";
 
 const Brand = () => (
-  <Link href="/blueprint" className="font-bp-serif text-xl font-semibold">
+  <Link href="/blueprint" prefetch={false} className="font-bp-serif text-xl font-semibold">
     BMTech <span className="font-normal text-bp-ink-muted">Blueprint</span>
   </Link>
 );

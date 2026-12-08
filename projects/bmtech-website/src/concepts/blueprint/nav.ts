@@ -4,7 +4,7 @@ export interface BlueprintNavItem {
   label: string;
   /** Document-style section number shown beside the label. */
   section: string;
-  /** False until the page is built; unavailable links lead to the Blueprint 404 and are not prefetched. */
+  /** False until the page is built; unavailable links lead to the Blueprint 404. All pages are built, and no shell link is prefetched (see DECISIONS). */
   available: boolean;
 }
 
@@ -14,7 +14,7 @@ export const blueprintNav: readonly BlueprintNavItem[] = [
   { href: "/blueprint/method", label: "Method", section: "03", available: true },
   { href: "/blueprint/work", label: "Work", section: "04", available: true },
   { href: "/blueprint/insights", label: "Insights", section: "05", available: true },
-  { href: "/blueprint/assess", label: "Assess", section: "06", available: false },
+  { href: "/blueprint/assess", label: "Assess", section: "06", available: true },
 ];
 
 const trim = (p: string) => p.replace(/\/+$/, "") || "/";

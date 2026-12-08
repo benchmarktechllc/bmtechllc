@@ -1,0 +1,164 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { agents, assessmentQuestions } from "../../../content";
+import { scoreAssessment } from "../../../core/assessment";
+import {
+  FLOW_STEPS,
+  resolveStep,
+  restoreSlot,
+  validateIntake,
+  type FlowStep,
+  type IntakeAnswers,
+} from "../../../core/flow";
+import { ROI_LIMITS, type RoiField } from "../../../core/roi";
+import { generateSlots, selectSlot } from "../../../core/scheduler";
+import { clearAll, type Store } from "../../../core/store";
+import { flowStores as stores } from "./flowStores";
+
+/** Single source for step names: progress list and live-region announcements. */
+export const STEP_TITLES: Record<FlowStep, string> = {
+  roi: "ROI",
+  intake: "Intake",
+  assessment: "Assessment",
+  result: "Result",
+  schedule: "Schedule",
+  confirmed: "Confirmed",
+};
+
+const useStore = <T>(s: Store<T>): T =>
+  useSyncExternalStore(s.subscribe, s.get, s.getServerSnapshot);
+const useStatus = (s: Store<unknown>) =>
+  useSyncExternalStore(s.subscribe, s.status, s.getServerStatus);
+const noop = () => () => {};
+
+/** Returns a callback ref for the step heading; focuses it on a step change, not on first load. */
+function useFocusOnStepChange(hydrated: boolean, step: FlowStep) {
+  const node = useRef<HTMLHeadingElement | null>(null);
+  const prev = useRef<FlowStep | null>(null);
+  useEffect(() => {
+    if (!hydrated) return;
+    if (prev.current !== null && prev.current !== step) node.current?.focus();
+    prev.current = step;
+  }, [hydrated, step]);
+  return useCallback((n: HTMLHeadingElement | null) => {
+    node.current = n;
+  }, []);
+}
+
+export function useAssessFlow() {
+  const storedStep = useStore(stores.step);
+  const roi = useStore(stores.roi);
+  const intake = useStore(stores.intake);
+  const answers = useStore(stores.answers);
+  const chosen = useStore(stores.slot);
+  const statuses = [
+    useStatus(stores.step),
+    useStatus(stores.roi),
+    useStatus(stores.intake),
+    useStatus(stores.answers),
+    useStatus(stores.slot),
+  ];
+  const showNotice = statuses.some((s) => s.showNotice);
+  const hydrated = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
+  const [live, setLive] = useState("");
+  const [resetKey, setResetKey] = useState(0);
+
+  const slots = useMemo(() => (hydrated ? generateSlots() : []), [hydrated]);
+  const restored = restoreSlot(slots, chosen);
+  const scored = scoreAssessment(assessmentQuestions, answers, agents);
+  const step = resolveStep(storedStep, {
+    intakeComplete: validateIntake(intake).ok,
+    assessmentComplete: scored.ok,
+    slotValid: restored !== null,
+  });
+
+  // Persist a downgrade (for example result -> assessment) so that completing the missing data
+  // later does not jump straight past the step the user is working on.
+  useEffect(() => {
+    if (hydrated && step !== storedStep) stores.step.set(step);
+  }, [hydrated, step, storedStep]);
+
+  const registerHeading = useFocusOnStepChange(hydrated, step);
+
+  /** Announce in the polite region. Resetting first makes a repeated message announce again. */
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const announce = useCallback((msg: string) => {
+    clearTimeout(timer.current);
+    setLive("");
+    timer.current = setTimeout(() => setLive(msg), 80);
+  }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const go = useCallback(
+    (next: FlowStep) => {
+      stores.step.set(next);
+      announce(
+        `Step ${FLOW_STEPS.indexOf(next) + 1} of ${FLOW_STEPS.length}: ${STEP_TITLES[next]}`,
+      );
+    },
+    [announce],
+  );
+
+  const dismissNotice = useCallback(() => {
+    Object.values(stores).forEach((s) => s.dismissNotice());
+  }, []);
+
+  const clear = useCallback(() => {
+    clearAll();
+    setResetKey((k) => k + 1);
+    announce("Your data has been cleared.");
+  }, [announce]);
+
+  /** Stores only values the ROI engine accepts; the share is capped at its maximum. */
+  const setRoiField = useCallback((field: RoiField, value: number) => {
+    if (!Number.isFinite(value) || value < 0) return;
+    const max = ROI_LIMITS[field];
+    if (field !== "automationShare" && value > max) return;
+    const v = Math.min(value, max);
+    stores.roi.set({ ...stores.roi.get(), [field]: v });
+  }, []);
+
+  const setIntake = useCallback((next: IntakeAnswers) => stores.intake.set(next), []);
+  const setAnswer = useCallback(
+    (questionId: string, option: number) =>
+      stores.answers.set({ ...stores.answers.get(), [questionId]: option }),
+    [],
+  );
+  const confirmSlot = useCallback(
+    (slotId: string) => {
+      const r = selectSlot(slots, slotId);
+      if (!r.ok) return false;
+      stores.slot.set({ slotId: r.value.slot.id, referenceCode: r.value.referenceCode });
+      go("confirmed");
+      return true;
+    },
+    [slots, go],
+  );
+
+  return {
+    hydrated,
+    step,
+    roi,
+    intake,
+    answers,
+    scored,
+    slots,
+    restored,
+    showNotice,
+    live,
+    resetKey,
+    registerHeading,
+    go,
+    dismissNotice,
+    clear,
+    setRoiField,
+    setIntake,
+    setAnswer,
+    confirmSlot,
+  };
+}

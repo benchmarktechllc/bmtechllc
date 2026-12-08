@@ -26,7 +26,7 @@ describe("blueprintNav", () => {
   it("uses root-relative hrefs without a base path", () => {
     for (const n of blueprintNav) expect(n.href.startsWith("/blueprint")).toBe(true);
   });
-  it("marks only built pages as available (Slice 9: Overview, Catalog, Method, Work, Insights)", () => {
+  it("marks only built pages as available (Slice 10: all six, including Assess)", () => {
     for (const n of blueprintNav) expect(typeof n.available).toBe("boolean");
     expect(blueprintNav.filter((n) => n.available).map((n) => norm(n.href))).toEqual([
       "/blueprint",
@@ -34,6 +34,7 @@ describe("blueprintNav", () => {
       "/blueprint/method",
       "/blueprint/work",
       "/blueprint/insights",
+      "/blueprint/assess",
     ]);
   });
 });

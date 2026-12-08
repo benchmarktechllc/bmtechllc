@@ -78,7 +78,7 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–11 Blueprint · 12–15 
 - **Out of scope:** the assess flow, authoring tools.
 
 ## Slice 10 — Blueprint assess: ROI, intake, assessment, scheduler
-- **Status:** not started. (Merges old Slices 11, 12 and 13.)
+- **Status:** done (approved and committed 2026-12-08; review in `docs/reviews/review-slice-10.md`). (Merges old Slices 11, 12 and 13.)
 - **Depends:** 7, 4, 5, 6. **Agents:** A, F, Q.
 - **Goal:** the complete guided revenue path under `/blueprint/assess`: ROI calculator, multi-step intake, assessment result and simulated scheduling.
 - **Context:** SPEC §3 (journeys 3 and 4), §6a (ROI, assessment, scheduler, intake, flow state), §6b.
