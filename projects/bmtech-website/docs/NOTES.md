@@ -18,8 +18,8 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 ## Slice 7 (committed 2026-12-08)
 - Blueprint shell, systems map, tokens, self-hosted fonts and 404 under `src/concepts/blueprint/` and `src/app/blueprint/`. Docs: SPEC §6a (shell, map, tokens) and §6b (404), DECISIONS Architecture.
 - New dependency (approved): `@radix-ui/react-dialog`. Fonts: OFL woff2 files with licenses in `src/concepts/blueprint/fonts/`. Testing Library and Motion still deferred.
-- 404 mechanism: `/blueprint/page-not-found/` is copied to `out/blueprint/404.html` by `scripts/concept-404.mjs`. Control Room needs the same step in Slice 15. Cloudflare Pages serving the nearest `404.html` is verified on the preview (2026-12-08).
-- Every rail item and home call to action except Overview leads to the Blueprint 404 until Slices 8 to 12 land, so a demo of this slice is not broken. Remove `prefetch={false}` (commented in `RailNav.tsx` and `BlueprintHome.tsx`) as each page lands.
+- 404 mechanism: `/blueprint/page-not-found/` is copied to `out/blueprint/404.html` by `scripts/concept-404.mjs`. Control Room needs the same step in Slice 12. Cloudflare Pages serving the nearest `404.html` is verified on the preview (2026-12-08).
+- Every rail item and home call to action except Overview leads to the Blueprint 404 until Slices 9 and 10 land, so a demo of this slice is not broken. Remove `prefetch={false}` (commented in `RailNav.tsx` and `BlueprintHome.tsx`) as each page lands.
 - Preview run 47999351443 failed only on `harness-absent.spec.ts` (a Slice 6 test hitting the local sub-path server); fixed by skipping that positive control when `PREVIEW_URL` is set.
 - Results: typecheck, lint and format clean; 251 unit tests; e2e 66 passed, 14 skipped by design. Not run: `npm run lhci` (a 404 URL was added to `lighthouserc.json`) and a visual check over the SSH tunnel.
 - Review: `docs/reviews/review-slice-7.md`. BLOCKING (docs) and SHOULD FIX 1-5 fixed. Open NITs: `--bp-rule` border contrast 1.52:1 on unselected tabs, triple "Contents" naming, page-not-found source route reachable with 200 (documented). Plex files are Latin-1 splits and Source Serif is full-glyph (about 80 KB each); no subsetting tool installed.
@@ -27,12 +27,12 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 ## Slice 8 (committed 2026-12-08)
 - Catalog, agent detail, industry detail and run demo: `src/core/catalog/`, `stepStatusAt` in `src/core/simulation/`, `src/concepts/blueprint/catalog/`, `src/app/blueprint/catalog/`. Docs: SPEC §6a (catalog, run demo), §6b, DECISIONS Architecture (approved: URL filters, shared core module, route shape).
 - Deviation from the approved plan: filter changes and Reset use `router.push`, not `replace`, because the Back test needs one history entry per change. Documented in DECISIONS.
-- `BlueprintNavItem.available` is true only for Catalog; unbuilt rail items stay links to the Blueprint 404 (by design). Set `available: true` and remove `prefetch={false}` (home CTAs) as Slices 9 to 12 land. Overview is still `available: false` (NIT: it exists).
+- `BlueprintNavItem.available` is true only for Catalog; unbuilt rail items stay links to the Blueprint 404 (by design). Set `available: true` and remove `prefetch={false}` (home CTAs) as Slices 9 and 10 land. Overview is `available: true`.
 - Results: typecheck, lint and format clean; 274 unit tests; e2e 118 passed, 14 skipped by design. Not run: `npm run lhci` (catalog, agent and industry URLs added to `lighthouserc.json`) and 768px screenshots.
 - Review: `docs/reviews/review-slice-8.md`. No BLOCKING. SHOULD FIX 1-3 fixed (fallback now renders the disabled filter bar and count; distinct no-results button label; no-op Reset pushes nothing). NIT 1 (Overview `available`) fixed; the other 7 NITs are open.
 
 ## Next step
-Slice 9 (method and work), Slice 10 or 11.
+Slice 9 (Blueprint method, work and insights). The slice plan was cut from 23 to 15 on 2026-12-08: remaining slices are 9 to 15 (see TASKS.md).
 
 ## Open items
 - README.md was drafted by Claude at the user's request; the user may edit it.

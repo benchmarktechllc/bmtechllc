@@ -3,7 +3,7 @@
 Status: DRAFT, awaiting approval. Specs: `SPEC.md` (§), decisions: `DECISIONS.md`.
 Every slice: architect plans, quality-engineer tests, frontend-dev builds, quality-engineer reviews, the user approves before commit. Roles: **A** architect, **F** frontend-dev, **Q** quality-engineer, **M** main agent. Common done criteria for every slice: lint, typecheck, unit and e2e pass, network guard and import-boundary lint pass, Lighthouse CI passes at the current thresholds, no serious axe violations on touched routes, review findings shown and approved, docs updated if behavior changed.
 
-Slice map: 1–2 foundation · 3–6 shared core · 7–14 Blueprint · 15–22 Control Room · 23 handoff.
+Slice map: 1–2 foundation · 3–6 shared core · 7–11 Blueprint · 12–15 Control Room and handoff. Slices 9–15 were merged from the original 23-slice plan on 2026-12-08 (user-approved, "option 2"); the old numbers are noted per slice.
 
 ## Slice 1 — Skeleton that runs locally
 - **Status:** done (approved and committed 2026-12-07).
@@ -69,85 +69,60 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–14 Blueprint · 15–22 
 - **Acceptance:** list, filter and detail views, with a no-results state; detail routes pre-rendered; simulated run is deterministic and badged; Playwright covers journey 1 and the run step of journey 2.
 - **Out of scope:** case studies, assessment.
 
-## Slice 9 — Blueprint method and work
+## Slice 9 — Blueprint method, work and insights
+- **Status:** not started. (Merges old Slices 9 and 10.)
 - **Depends:** 8. **Agents:** F, Q.
-- **Goal:** methodology document and case studies with credibility and technical-authority content.
-- **Acceptance:** every case study and credential labelled illustrative; no invented client names or logos; a test asserts the labels; Playwright completes journey 2 end to end (run an agent, read a case study, check credibility).
-- **Out of scope:** insights.
+- **Goal:** methodology document, case studies with credibility and technical-authority content, and a searchable, tag-filterable insights center with article pages.
+- **Context:** SPEC §3 (journeys 2 and 5), §5, §6, §6b empty states, §8.
+- **Acceptance:** every case study and credential labelled illustrative; no invented client names or logos; a test asserts the labels; Playwright completes journey 2 end to end (run an agent, read a case study, check credibility); insights search and tag filter work from the keyboard, with a no-results state; article pages pre-rendered from typed content; Playwright covers journey 5; `available: true` and `prefetch` removed for Method, Work and Insights.
+- **Out of scope:** the assess flow, authoring tools.
 
-## Slice 10 — Blueprint insights
-- **Depends:** 7. **Agents:** F, Q.
-- **Goal:** searchable, tag-filterable insights center with article pages.
-- **Acceptance:** search and filter work from the keyboard, with a no-results state; article pages pre-rendered from typed content; Playwright covers journey 5.
-- **Out of scope:** authoring tools.
-
-## Slice 11 — Blueprint assess: ROI calculator
-- **Depends:** 7, 4, 5. **Agents:** F, Q.
-- **Goal:** the ROI calculator with editable assumptions and the formula shown.
-- **Acceptance:** results match the SPEC §6a fixtures; every intermediate value is shown; invalid input shows inline messages; values persist across reload; keyboard operable; journey 3 passes on desktop and mobile.
-- **Out of scope:** intake, scheduling.
-
-## Slice 12 — Blueprint assess: intake and assessment
-- **Depends:** 11. **Agents:** F, Q.
-- **Goal:** multi-step intake and the assessment result.
-- **Acceptance:** answers persist and resume after reload; unanswered questions block submission; result matches the SPEC §6a fixtures for each band; storage-unavailable notice appears and the flow still completes in memory.
-- **Out of scope:** scheduling.
-
-## Slice 13 — Blueprint assess: scheduler and full flow
-- **Depends:** 12. **Agents:** A, F, Q.
-- **Goal:** simulated scheduling and the complete guided flow.
-- **Acceptance:** slots follow the SPEC §6a rules with an injected clock in tests; scheduler confirms on screen and nothing leaves the device; clear-my-data resets the whole flow and both concepts' keys; journeys 3–4 pass on desktop and mobile; keyboard-only completion of journey 4.
+## Slice 10 — Blueprint assess: ROI, intake, assessment, scheduler
+- **Status:** not started. (Merges old Slices 11, 12 and 13.)
+- **Depends:** 7, 4, 5, 6. **Agents:** A, F, Q.
+- **Goal:** the complete guided revenue path under `/blueprint/assess`: ROI calculator, multi-step intake, assessment result and simulated scheduling.
+- **Context:** SPEC §3 (journeys 3 and 4), §6a (ROI, assessment, scheduler, intake, flow state), §6b.
+- **Acceptance:**
+  - ROI: results match the SPEC §6a fixtures; every intermediate value and the formula are shown; invalid input shows inline messages; values persist across reload; keyboard operable.
+  - Intake and assessment: answers persist and resume after reload; unanswered questions block submission; the result matches the SPEC §6a fixtures for each band; the storage-unavailable notice appears and the flow still completes in memory.
+  - Scheduler and flow: slots follow the SPEC §6a rules with an injected clock in tests; the scheduler confirms on screen and nothing leaves the device; clear-my-data resets the whole flow and both concepts' keys.
+  - Journeys 3 and 4 pass on desktop and mobile; journey 4 is completable by keyboard alone; `available: true` and `prefetch` removed for Assess.
 - **Out of scope:** any submission off the device.
+- **Note:** build it in the order ROI, then intake and assessment, then scheduler, with a review checkpoint after each part inside the session.
 
-## Slice 14 — Blueprint quality gate
-- **Depends:** 8–13. **Agents:** Q, M.
+## Slice 11 — Blueprint quality gate
+- **Status:** not started. (Old Slice 14.)
+- **Depends:** 8–10. **Agents:** Q, M.
 - **Goal:** independent verification of the whole concept.
 - **Acceptance:** one Playwright test per objective proves all ten reachable within 3 interactions; Lighthouse mobile ≥ 90 performance and ≥ 95 accessibility on every Blueprint route, with thresholds raised to final values; responsive screenshots at 360, 768 and 1280; security review (no outbound requests, no unsafe HTML); defects fixed or logged.
 - **Out of scope:** new features.
 
-## Slice 15 — Control Room shell and fleet dashboard
-- **Depends:** 5. **Agents:** A, F, Q.
-- **Goal:** Control Room identity, status bar, Cmd/Ctrl+K palette, 404 page and the home fleet dashboard with value proposition.
-- **Context:** SPEC §4–§6, §6b.
-- **Acceptance:** palette opens by Cmd+K on macOS, Ctrl+K elsewhere, and by button, navigates all routes, and traps and restores focus; simulated fleet activity is badged and pauses under reduced motion; Control Room 404 page; the import-boundary rule passes, so no visual or token imports from Blueprint.
+## Slice 12 — Control Room shell, fleet dashboard and agents
+- **Status:** not started. (Merges old Slices 15 and 16.)
+- **Depends:** 5, 8 (reuses `core/catalog` and `stepStatusAt`). **Agents:** A, F, Q.
+- **Goal:** Control Room identity, status bar, Cmd/Ctrl+K palette, 404 page, the home fleet dashboard with value proposition, and the agent catalog with industry filter and per-agent run console.
+- **Context:** SPEC §4–§6, §6b; DECISIONS per-concept 404 (the Control Room needs the same `concept-404.mjs` step) and catalog logic.
+- **Acceptance:**
+  - Shell: palette opens by Cmd+K on macOS, Ctrl+K elsewhere, and by button, navigates all routes, and traps and restores focus; simulated fleet activity is badged and pauses under reduced motion; Control Room 404 page; the import-boundary rule passes, so no visual or token imports from Blueprint.
+  - Agents: console streams scripted output deterministically, badged; no-results state; detail routes pre-rendered; Playwright covers journey 1 and the run step of journey 2.
 - **Out of scope:** other Control Room pages.
 
-## Slice 16 — Control Room agents
-- **Depends:** 15. **Agents:** F, Q.
-- **Goal:** agent catalog with industry filter and a per-agent run console.
-- **Acceptance:** console streams scripted output deterministically, badged; no-results state; detail routes pre-rendered; Playwright covers journey 1 and the run step of journey 2.
+## Slice 13 — Control Room missions, protocol and intel
+- **Status:** not started. (Merges old Slices 17 and 18.)
+- **Depends:** 12. **Agents:** F, Q.
+- **Goal:** case studies as mission logs, methodology as a pipeline, and insights with technical-authority content.
+- **Acceptance:** illustrative labels asserted by tests; pipeline is keyboard navigable; Playwright completes journey 2 end to end; insights search and filter work from the keyboard, with a no-results state; article views pre-rendered from typed content; Playwright covers journey 5.
 
-## Slice 17 — Control Room missions and protocol
-- **Depends:** 16. **Agents:** F, Q.
-- **Goal:** case studies as mission logs and methodology as a pipeline.
-- **Acceptance:** illustrative labels asserted by tests; pipeline is keyboard navigable; Playwright completes journey 2 end to end.
+## Slice 14 — Control Room deploy flow
+- **Status:** not started. (Merges old Slices 19, 20 and 21.)
+- **Depends:** 12, 4, 5, 6, and 10 (as the reference implementation). **Agents:** A, F, Q.
+- **Goal:** the ROI calculator, intake, assessment and simulated scheduling framed as a deployment request, ending in the complete flow.
+- **Acceptance:** same behavioral criteria as Slice 10, using `core/` logic only, with no duplicated business logic and no imports from Blueprint.
+- **Note:** same part-by-part checkpoints as Slice 10.
 
-## Slice 18 — Control Room intel
-- **Depends:** 15. **Agents:** F, Q.
-- **Goal:** insights and technical-authority content.
-- **Acceptance:** search and filter work from the keyboard, with a no-results state; article views pre-rendered from typed content; Playwright covers journey 5.
-
-## Slice 19 — Control Room deploy: ROI
-- **Depends:** 15, 4, 5. **Agents:** F, Q.
-- **Goal:** the ROI calculator framed as a deployment sizing step.
-- **Acceptance:** same behavioral criteria as Slice 11, using core logic only, with no duplicated business logic.
-
-## Slice 20 — Control Room deploy: intake and assessment
-- **Depends:** 19. **Agents:** F, Q.
-- **Goal:** intake and assessment framed as a deployment request.
-- **Acceptance:** same behavioral criteria as Slice 12, using core logic only.
-
-## Slice 21 — Control Room deploy: scheduler and full flow
-- **Depends:** 20. **Agents:** A, F, Q.
-- **Goal:** simulated scheduling and the complete deployment-request flow.
-- **Acceptance:** same behavioral criteria as Slice 13, using core logic only.
-
-## Slice 22 — Control Room quality gate
-- **Depends:** 16–21. **Agents:** Q, M.
-- **Acceptance:** same as Slice 14, for Control Room.
-
-## Slice 23 — Chooser, cross-concept review and handoff
-- **Depends:** 14, 22. **Agents:** F, Q, M.
-- **Goal:** polished `/` chooser, final comparison of the two concepts and synchronized docs.
-- **Acceptance:** all SPEC §11 criteria verified and reported, including the screenshot-difference check; the identities confirmed distinct by side-by-side review; SPEC, DECISIONS and TASKS match the built result; open issues listed.
+## Slice 15 — Control Room quality gate, chooser and handoff
+- **Status:** not started. (Merges old Slices 22 and 23.)
+- **Depends:** 11, 13, 14. **Agents:** Q, F, M.
+- **Goal:** independent verification of Control Room, a polished `/` chooser, the final comparison of the two concepts and synchronized docs.
+- **Acceptance:** Control Room meets the Slice 11 criteria; all SPEC §11 criteria verified and reported, including the screenshot-difference check; the identities confirmed distinct by side-by-side review; SPEC, DECISIONS and TASKS match the built result; open issues listed.
 - **Out of scope:** production launch, real integrations.
