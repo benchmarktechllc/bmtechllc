@@ -158,19 +158,23 @@ describe("concept import boundary", () => {
   });
 });
 
-describe("real Blueprint files respect the boundary", () => {
-  function walk(dir: string): string[] {
-    return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-      e.isDirectory()
-        ? walk(path.join(dir, e.name))
-        : /\.(ts|tsx)$/.test(e.name)
-          ? [path.join(dir, e.name)]
-          : [],
-    );
-  }
-  const dir = path.join(realRoot, "src/concepts/blueprint");
+function walk(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory()
+      ? walk(path.join(dir, e.name))
+      : /\.(ts|tsx)$/.test(e.name)
+        ? [path.join(dir, e.name)]
+        : [],
+  );
+}
 
-  it("has Blueprint source files and none import control-room", async () => {
+describe.each([
+  { concept: "blueprint", other: "control-room" },
+  { concept: "control-room", other: "blueprint" },
+])("real $concept files respect the boundary", ({ concept, other }) => {
+  const dir = path.join(realRoot, "src/concepts", concept);
+
+  it(`has ${concept} source files and none import ${other}`, async () => {
     const files = existsSync(dir) ? walk(dir) : [];
     expect(files.length).toBeGreaterThan(0);
     const eslint = new ESLint({ cwd: realRoot });
@@ -181,7 +185,7 @@ describe("real Blueprint files respect the boundary", () => {
     expect(bad).toEqual([]);
     for (const f of files) {
       const src = readFileSync(f, "utf8");
-      expect(src).not.toMatch(/control-room/);
+      expect(src).not.toMatch(new RegExp(`concepts/${other}|\\.\\./${other}`));
     }
   });
 });

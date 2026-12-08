@@ -29,22 +29,38 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
+const CONCEPTS = ["blueprint", "control-room"] as const;
+
+function seed(out: string, concept: string, html: string) {
+  mkdirSync(path.join(out, concept, "page-not-found"), { recursive: true });
+  writeFileSync(path.join(out, concept, "page-not-found", "index.html"), html);
+}
+
 describe("scripts/concept-404.mjs", () => {
-  it("exits 1 with a message when the source page is missing", () => {
+  it("exits 1 with a message when both source pages are missing", () => {
     const out = tmp();
     const r = run(out);
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/missing/);
-    expect(existsSync(path.join(out, "blueprint", "404.html"))).toBe(false);
+    for (const c of CONCEPTS) expect(existsSync(path.join(out, c, "404.html"))).toBe(false);
   });
 
-  it("copies page-not-found/index.html to blueprint/404.html and exits 0", () => {
+  it.each(CONCEPTS)("exits 1 and names the path when only %s is missing", (missing) => {
     const out = tmp();
-    const html = "<!doctype html><h1>Not found</h1>\n";
-    mkdirSync(path.join(out, "blueprint", "page-not-found"), { recursive: true });
-    writeFileSync(path.join(out, "blueprint", "page-not-found", "index.html"), html);
+    for (const c of CONCEPTS) if (c !== missing) seed(out, c, `<h1>${c}</h1>\n`);
+    const r = run(out);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(missing);
+  });
+
+  it("copies each concept's page-not-found/index.html to its own 404.html and exits 0", () => {
+    const out = tmp();
+    for (const c of CONCEPTS) seed(out, c, `<!doctype html><h1>Not found ${c}</h1>\n`);
     const r = run(out);
     expect(r.status).toBe(0);
-    expect(readFileSync(path.join(out, "blueprint", "404.html"), "utf8")).toBe(html);
+    for (const c of CONCEPTS)
+      expect(readFileSync(path.join(out, c, "404.html"), "utf8")).toBe(
+        `<!doctype html><h1>Not found ${c}</h1>\n`,
+      );
   });
 });

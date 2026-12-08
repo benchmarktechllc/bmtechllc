@@ -50,11 +50,18 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 - Review: `docs/reviews/review-slice-11.md`. BLOCKING and SHOULD FIX 1, 3-6 fixed. Open NITs.
 - Results: typecheck, lint, format:check clean; 328 unit tests; changed e2e specs 56 passed. Full e2e before the review fixes: 423 passed, 47 skipped. Lighthouse before the URL list grew to 30: Blueprint routes 0.96-1.00 performance, 1.00 accessibility (13 URLs).
 
+## Slice 12 (done, uncommitted, awaiting approval)
+- Control Room shell, dark `--cr-*` tokens, Geist fonts, Cmd/Ctrl+K palette (Radix Dialog, no cmdk), fleet dashboard (Pause/Resume, paused under reduced motion), agents catalog (Function and Industry filters), 12 detail pages with run console, Control Room 404 (`concept-404.mjs` now handles both concepts). Docs: SPEC 6a/6b, DECISIONS "Slice 12 decisions".
+- Palette Navigate commands are labelled "Go to <label>" (avoids a text clash with the "Agents" group heading). Missions, protocol, intel and deploy lead to the CR 404 until Slices 13 and 14; keep `prefetch={false}`.
+- Geist licence: files carry "Copyright 2024 The Geist Project Authors" only; OFL text was committed but not verified upstream. Confirm before launch.
+- Fixed a wrong test line in `control-room-fleet.test.ts` (`Math.floor` on `totalMs / 100`).
+- Results: typecheck, lint, format:check clean; 377 unit tests pass; new e2e specs 56 of 56 pass (root project). Not run: full e2e, lhci (CR URLs added), `/review` (deferred), visual check over the tunnel.
+
 ## Next step
-Slice 12 (Control Room shell, fleet dashboard and agents).
+Slice 13 (Control Room missions, protocol and intel).
 
 ## Open items
-- DEFERRED by the user (2026-12-08) to the very end, after the restyle: full `npm run e2e`, `npm run lhci` on all 30 Blueprint URLs (then add an Evidence section to review-slice-11.md, SHOULD FIX 2), a fresh `/review` of Slice 11 fixes, and per-slice reviews from Slice 12 on.
+- DEFERRED by the user (2026-12-08) to the very end, after the restyle: full `npm run e2e`, `npm run lhci` on all 30 Blueprint URLs (then add an Evidence section to review-slice-11.md, SHOULD FIX 2), a fresh `/review` of Slice 11 fixes, and per-slice reviews from Slice 12 on (including Slice 12).
 - Planned after Slice 15: restyle both concepts from a reference website (user finds the UI generic). Reference not chosen yet; ask then.
 - README.md was drafted by Claude at the user's request; the user may edit it.
 - Skill inspection and approval (`frontend-design`, `webapp-testing`) is pending.

@@ -39,7 +39,21 @@
         "/blueprint/insights/guardrails-that-help/index.html",
         "/blueprint/insights/measuring-a-pilot/index.html",
         "/blueprint/assess/index.html",
-        "/control-room/index.html"
+        "/control-room/index.html",
+        "/control-room/404.html",
+        "/control-room/agents/index.html",
+        "/control-room/agents/lead-qualifier/index.html",
+        "/control-room/agents/proposal-drafter/index.html",
+        "/control-room/agents/ticket-triager/index.html",
+        "/control-room/agents/answer-assistant/index.html",
+        "/control-room/agents/invoice-processor/index.html",
+        "/control-room/agents/reconciliation-helper/index.html",
+        "/control-room/agents/schedule-planner/index.html",
+        "/control-room/agents/exception-monitor/index.html",
+        "/control-room/agents/candidate-screener/index.html",
+        "/control-room/agents/policy-answerer/index.html",
+        "/control-room/agents/access-request-router/index.html",
+        "/control-room/agents/incident-summarizer/index.html"
       ],
       "numberOfRuns": 3,
       "settings": {
@@ -81,7 +95,30 @@
           }
         },
         {
-          "matchingUrlPattern": "^https?://[^/]+/(control-room/)?index\\.html$",
+          "matchingUrlPattern": "^https?://[^/]+/index\\.html$",
+          "assertions": {
+            "categories:performance": [
+              "error",
+              {
+                "minScore": 0.6
+              }
+            ],
+            "categories:accessibility": [
+              "error",
+              {
+                "minScore": 0.8
+              }
+            ],
+            "categories:best-practices": [
+              "warn",
+              {
+                "minScore": 0.8
+              }
+            ]
+          }
+        },
+        {
+          "matchingUrlPattern": "/control-room/",
           "assertions": {
             "categories:performance": [
               "error",

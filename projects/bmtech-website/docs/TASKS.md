@@ -98,7 +98,7 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–11 Blueprint · 12–15 
 - **Out of scope:** new features.
 
 ## Slice 12 — Control Room shell, fleet dashboard and agents
-- **Status:** not started. (Merges old Slices 15 and 16.)
+- **Status:** done, uncommitted, awaiting approval (review deferred to the end by the user). (Merges old Slices 15 and 16.)
 - **Depends:** 5, 8 (reuses `core/catalog` and `stepStatusAt`). **Agents:** A, F, Q.
 - **Goal:** Control Room identity, status bar, Cmd/Ctrl+K palette, 404 page, the home fleet dashboard with value proposition, and the agent catalog with industry filter and per-agent run console.
 - **Context:** SPEC §4–§6, §6b; DECISIONS per-concept 404 (the Control Room needs the same `concept-404.mjs` step) and catalog logic.

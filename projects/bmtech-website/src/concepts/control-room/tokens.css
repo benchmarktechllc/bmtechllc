@@ -1,0 +1,43 @@
+/* Control Room design tokens. Scoped to the concept wrapper so they never leak to other routes. */
+[data-concept="control-room"] {
+  color-scheme: dark;
+  --cr-bg: #0b0f14;
+  --cr-surface: #111821;
+  --cr-surface-raised: #1a2431;
+  --cr-ink: #e8eef4; /* 15.3:1 on surface */
+  --cr-ink-muted: #a9b8c8; /* 7.7:1 on raised surface, 9.5:1 on bg */
+  --cr-line: #2c3a4a; /* decorative lines only */
+  --cr-line-strong: #5b7189; /* control borders */
+  --cr-accent: #4ade80; /* 10.2:1 on surface */
+  --cr-accent-ink: #04130a; /* 10.9:1 on accent */
+  --cr-warn: #fbbf24; /* 10.7:1 on surface */
+  --cr-focus: #7dd3fc; /* 10.7:1 on surface */
+  --cr-font-sans: var(--crf-sans), system-ui, sans-serif;
+  --cr-font-mono: var(--crf-mono), ui-monospace, monospace;
+  --cr-radius: 6px;
+  --cr-duration: 150ms;
+  --cr-ease: cubic-bezier(0.3, 0, 0, 1);
+}
+
+@theme inline {
+  --color-cr-bg: var(--cr-bg);
+  --color-cr-surface: var(--cr-surface);
+  --color-cr-surface-raised: var(--cr-surface-raised);
+  --color-cr-ink: var(--cr-ink);
+  --color-cr-ink-muted: var(--cr-ink-muted);
+  --color-cr-line: var(--cr-line);
+  --color-cr-line-strong: var(--cr-line-strong);
+  --color-cr-accent: var(--cr-accent);
+  --color-cr-accent-ink: var(--cr-accent-ink);
+  --color-cr-warn: var(--cr-warn);
+  --color-cr-focus: var(--cr-focus);
+  --font-cr-sans: var(--cr-font-sans);
+  --font-cr-mono: var(--cr-font-mono);
+  --radius-cr: var(--cr-radius);
+  --ease-cr: var(--cr-ease);
+}
+
+[data-concept="control-room"] :focus-visible {
+  outline: 2px solid var(--cr-focus);
+  outline-offset: 2px;
+}
