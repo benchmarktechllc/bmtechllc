@@ -69,6 +69,8 @@ test.describe("mobile 360x740", () => {
     await expectNoSeriousAxe(page);
     await page.getByRole("button", { name: "Contents" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    // The panel fades in; axe must not sample blended colors mid-transition (flaked once on slower CI).
+    await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
     await expectNoSeriousAxe(page);
   });
 });
