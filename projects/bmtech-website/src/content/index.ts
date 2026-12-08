@@ -5,3 +5,4 @@ export { articles, tags } from "./articles";
 export { methodSteps } from "./method";
 export { credentials } from "./credentials";
 export { businessFunctions } from "./functions";
+export { assessmentQuestions, dimensionRecommendations } from "./assessment";

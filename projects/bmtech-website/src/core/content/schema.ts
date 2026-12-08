@@ -85,3 +85,13 @@ export interface ContentGraph {
 
 /** An array known to hold at least two items, so fixed indexes 0 and 1 are safe under noUncheckedIndexedAccess. */
 export type AtLeastTwo<T> = [T, T, ...T[]];
+
+export type Dimension = "process" | "data" | "systems" | "team" | "risk";
+
+export interface AssessmentQuestion {
+  id: string;
+  dimension: Dimension;
+  prompt: string;
+  /** Four answers, ordered from least (scores 0) to most mature (scores 3). */
+  options: [string, string, string, string];
+}

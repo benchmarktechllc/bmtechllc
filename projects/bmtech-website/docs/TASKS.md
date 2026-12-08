@@ -31,6 +31,7 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–14 Blueprint · 15–22 
 - **Out of scope:** logic, styling or pages.
 
 ## Slice 4 — Core engines: ROI, scoring, scheduler
+- **Status:** done (approved and committed 2026-12-08; review in `docs/reviews/review-slice-4.md`).
 - **Depends:** 1. **Agents:** A, F, Q.
 - **Goal:** tested pure logic for the three calculators.
 - **Context:** SPEC §6a, §6b.

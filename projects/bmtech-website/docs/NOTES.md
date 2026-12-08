@@ -4,12 +4,13 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 
 ## Current state
 - Slices 1, 2 and 3 are done and committed. Slice 2 review was skipped at the user's request.
+- Slice 4 (core engines: `src/core/roi`, `assessment`, `scheduler`, `result.ts`; assessment content in `src/content/assessment`) is approved and committed (2026-12-08). Review: `docs/reviews/review-slice-4.md` (no blocking items; the should-fix and nits were fixed, except one should-fix judged a false finding). SPEC §6a holds the approved clarifications.
 - Previews: `.github/workflows/bmtech-website-preview.yml` deploys pushes to `feature/bmtech-website` and `preview/**` to Cloudflare Pages project `bmtech` (domain `bmtech-ce1.pages.dev`), then runs the smoke tests against it. Public, unlisted, `noindex`. Never deploys production.
 - Slice 3 review: `docs/reviews/review-slice-3.md` (NITs left open).
 - Stack pins: ESLint 9 and TypeScript ~6.0. `npm audit`: dev-only moderate issues (`@lhci/cli` chain).
 
 ## Next step
-Slice 4 (core engines) or Slice 5 (simulation, store, badge); both depend only on done slices.
+After Slice 4 approval: Slice 5 (simulation, store, badge), then Slice 6 (flow harness).
 
 ## Open items
 - README.md was drafted by Claude at the user's request; the user may edit it.
