@@ -66,8 +66,13 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 - Results: typecheck, lint, format:check clean; 404 unit tests; e2e for control-room-deploy*, control-room-shell, blueprint-assess*: 390 passed, 0 failed. Not run: full e2e, lhci (deploy URL added), `/review` (deferred), visual check over the tunnel.
 - Cleanup: stale comment on line 35 of `e2e/control-room-deploy-schedule.spec.ts` names the old format path.
 
+## Slice 15 (committed 2026-12-08)
+- New: `e2e/control-room-objectives.spec.ts` (10 objectives, 1280 and 360), `e2e/control-room-quality.spec.ts` (10 routes plus `/`, 3 widths), `e2e/concepts-distinct.spec.ts` (ratios 95.9-98.9%), `e2e/chooser.spec.ts`, `tests/unit/chooser-boundary.test.ts`. Chooser: `src/app/page.tsx` and `src/app/chooser.css`; ESLint zone for `page.tsx`; `lighthouserc.json` raised for `/` and Control Room. Docs: SPEC 5 and 11, DECISIONS "Slice 15 decisions", TASKS open issues.
+- The chooser token test checks markup, not stylesheets (shared Tailwind sheet; see DECISIONS).
+- Results: typecheck, lint, format:check clean; 409 unit tests; 5 new/changed e2e specs 70 passed (root). Not run: full e2e, lhci, `/review`, side-by-side look over the tunnel (needs the user).
+
 ## Next step
-Slice 15 (Control Room quality gate, chooser, handoff).
+Restyle both concepts from a reference site (ask the user for the reference), then the deferred final pass.
 
 ## Open items
 - DEFERRED by the user (2026-12-08) to the very end, after the restyle: full `npm run e2e`, `npm run lhci` on all 30 Blueprint URLs (then add an Evidence section to review-slice-11.md, SHOULD FIX 2), a fresh `/review` of Slice 11 fixes, and per-slice reviews from Slice 12 on (including Slices 12 and 13).
