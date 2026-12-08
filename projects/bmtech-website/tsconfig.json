@@ -33,5 +33,5 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", "out", "e2e-dist"]
+  "exclude": ["node_modules", "out", "e2e-dist", "src/concepts/dante-variants"]
 }

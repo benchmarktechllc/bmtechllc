@@ -15,6 +15,7 @@ export default defineConfig([
     ".lighthouseci/**",
     "playwright-report/**",
     "test-results/**",
+    "src/concepts/dante-variants/**",
   ]),
   {
     settings: {
