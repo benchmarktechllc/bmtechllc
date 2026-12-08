@@ -1,6 +1,6 @@
 # BMTech Website Concepts — Specification
 
-Status: DRAFT, awaiting approval. Nothing is implemented.
+Status: Slices 1-15 built as prototypes; the restyle and final verification pass remain (see NOTES).
 
 ## 1. Overview and objectives
 Two distinct, interactive prototypes of the BMTech site (agentic AI consulting and engineering). Each is a sales engine, technical showcase, credibility builder and acquisition platform. Both must cover all ten objectives: (1) value proposition, (2) agent catalog, (3) interactive demos, (4) industry solutions, (5) case studies, (6) ROI calculator, (7) methodology, (8) technical authority, (9) insights center, (10) intake, scheduling and assessments.
@@ -21,7 +21,7 @@ Both are distinct from the existing Proof Ledger (evidence-first), Live Lab (dem
 - **Control Room** — dark, dense, app-like console with a monospace accent. Top status bar plus Cmd+K command palette. Centerpiece: a live-looking agent fleet dashboard and a per-agent "run" console. Reads like operating software.
 
 ## 5. Routes
-`/` chooser linking to both.
+`/` chooser linking to both: a neutral page (own `--ch-*` tokens, system font stack, no concept imports) with two equal cards, each with identity, three traits, a CSS-only schematic and one link, plus a footer line stating the prototype is simulated and illustrative.
 - Blueprint: `/blueprint` (value prop, systems map), `/catalog` (agents + industries), `/method`, `/work` (case studies, credibility), `/insights`, `/assess` (ROI, intake, assessment, scheduling), all under `/blueprint/`.
 - Control Room: `/control-room` (fleet dashboard), `/agents` (catalog, industry filter, run console), `/missions` (case studies), `/protocol` (methodology), `/intel` (insights, authority), `/deploy` (ROI, intake, assessment, scheduling), all under `/control-room/`.
 
@@ -112,6 +112,6 @@ Next.js (App Router, static export), strict TypeScript, Tailwind, Radix. English
 - Journeys 1–5 pass Playwright on desktop and mobile viewports.
 - ROI, assessment and scheduler behavior match the §6a fixtures, including the edge cases in §6a and §6b.
 - No critical or serious axe violations on any route; keyboard-only completion of journey 4.
-- Lighthouse performance ≥ 90 and accessibility ≥ 95 on every route of each concept (mobile profile, production build). Lighthouse CI runs from Slice 1 with loose thresholds that tighten as slices land. From Slice 11 Lighthouse CI uses explicit mobile emulation with simulated throttling, 3 runs, and enforces performance ≥ 0.9 and accessibility ≥ 0.95 as errors on all Blueprint URLs; the chooser and Control Room keep loose thresholds until Slice 15.
+- Lighthouse performance ≥ 90 and accessibility ≥ 95 on every route of each concept (mobile profile, production build). Lighthouse CI runs from Slice 1 with loose thresholds that tighten as slices land. From Slice 11 Lighthouse CI uses explicit mobile emulation with simulated throttling, 3 runs, and enforces performance ≥ 0.9 and accessibility ≥ 0.95 as errors on all Blueprint URLs; from Slice 15 the chooser and Control Room use the same final thresholds (configured; the full Lighthouse run is deferred to the end). The screenshot-difference check compares the home pages and `blueprint/catalog/` vs `control-room/agents/` at 1280x800 and 360x740 in the browser (canvas, per-channel difference > 32) and requires at least 50% differing pixels for every pair (measured 96-99%).
 - Every simulated feature is labelled. A Playwright test fails on any network request to a non-same-origin host.
 - `lint`, `typecheck`, unit tests and e2e pass in CI, and a preview deploy exists for each branch.

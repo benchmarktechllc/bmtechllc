@@ -32,7 +32,7 @@ import {
  * Slice 14 part 3: deployment window and queued confirmation. Contract: control-room-deploy-helpers.ts plus the
  * Blueprint schedule contract (30 radios in one group, value = slot id, 3,7,11... disabled, h3 per day,
  * "(unavailable)", "local time, simulated", schedule-error, confirmation-slot, confirmation-reference).
- * formatSlotDate is imported from the Blueprint assess/format.ts (pure date formatter; tests may import it). The
+ * formatSlotDate is imported from src/core/format (pure date formatter; tests may import it). The
  * Control Room page must render dates identically (same strings).
  */
 

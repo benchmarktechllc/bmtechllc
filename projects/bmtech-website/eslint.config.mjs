@@ -42,6 +42,11 @@ export default defineConfig([
               from: "./src/concepts",
               message: "The harness uses only core/, content/ and ui/.",
             },
+            {
+              target: "./src/app/page.tsx",
+              from: "./src/concepts",
+              message: "The chooser is neutral and must not import from a concept.",
+            },
             ...concepts.flatMap((from) =>
               concepts
                 .filter((target) => target !== from)

@@ -89,3 +89,10 @@ Per slice: architect plan → user approval for architectural changes → qualit
 - **Extra route.** `/control-room/missions/[slug]` was added beyond SPEC section 5, as Slice 9 did for Blueprint work.
 - **Helpers are concept-local and deliberately duplicated.** `IntelExplorer`, `ArticleList` and `ArticleDetail` are rewritten with `cr-` tokens rather than imported from Blueprint (ESLint boundary). Shared logic stays in `core/insights`, `core/work` and `core/hash`. `missionCode`, `missionLog` and `pipelineIndexForKey` live under `src/concepts/control-room/`.
 - **Query echo.** The no-results message shows the normalized query as literal text (React escapes it) instead of Blueprint's `displayQuery` stripping, because the Control Room XSS test expects the literal text.
+
+## Slice 15 decisions (Control Room quality gate, chooser, handoff)
+- **Neutral chooser.** `src/app/chooser.css` defines `--ch-*` tokens under `.ch-root` with a system font stack; `page.tsx` is a server component. An ESLint zone (approved) forbids `src/app/page.tsx` importing `src/concepts`; `tests/unit/chooser-boundary.test.ts` also checks the page and CSS for `--bp-`/`--cr-`.
+- **Shared Tailwind sheet.** `globals.css` imports both token files, and Tailwind compiles one shared stylesheet that `/` also loads, so a stylesheet scan for concept tokens cannot pass. `e2e/chooser.spec.ts` instead checks the chooser markup for concept classes and tokens. Scoping tokens per concept would need separate Tailwind entries; deferred, possibly as part of the restyle.
+- **Screenshot-difference method.** No new dependency: both viewport screenshots are drawn on a canvas in the page via `data:` URLs and pixels differing by more than 32 in any RGB channel are counted. Threshold: at least 50% for each pair at both widths. Measured 95.9-98.9%.
+- **Lighthouse.** `/` and Control Room thresholds raised to the Blueprint values (performance >= 0.9, accessibility >= 0.95, errors). Not yet run.
+- **Control Room 404 wording** is "Signal lost: page not found"; tests match `/page not found/i`.

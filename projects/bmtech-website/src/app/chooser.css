@@ -1,0 +1,141 @@
+/* Chooser tokens. Neutral, independent of both concepts. Contrast: ink #1f2328 on #fafafa 15:1; muted #57606a on #fafafa 6.2:1; accent #3d5a73 on #fff 7.1:1. */
+.ch-root {
+  --ch-bg: #fafafa;
+  --ch-surface: #ffffff;
+  --ch-ink: #1f2328;
+  --ch-ink-muted: #57606a;
+  --ch-line: #d0d7de;
+  --ch-accent: #3d5a73;
+  --ch-accent-ink: #ffffff;
+  --ch-radius: 4px;
+  --ch-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--ch-bg);
+  color: var(--ch-ink);
+  font-family: var(--ch-font);
+  line-height: 1.5;
+}
+.ch-main {
+  flex: 1;
+  width: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 2rem;
+}
+.ch-title {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.2;
+  font-weight: 650;
+}
+.ch-intro {
+  margin: 1rem 0 0;
+  max-width: 40rem;
+  color: var(--ch-ink-muted);
+  font-size: 1.0625rem;
+}
+.ch-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 640px) {
+  .ch-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.ch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: var(--ch-surface);
+  border: 1px solid var(--ch-line);
+  border-radius: var(--ch-radius);
+}
+.ch-card h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+.ch-identity {
+  margin: 0;
+  color: var(--ch-ink-muted);
+}
+.ch-traits {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+.ch-traits dt {
+  font-size: 0.8125rem;
+  color: var(--ch-ink-muted);
+}
+.ch-traits dd {
+  margin: 0;
+}
+.ch-schematic {
+  display: flex;
+  height: 5rem;
+  overflow: hidden;
+  border: 1px solid var(--ch-line);
+  border-radius: var(--ch-radius);
+  background: var(--ch-bg);
+}
+.ch-schematic--rail {
+  flex-direction: row;
+}
+.ch-schematic--bar {
+  flex-direction: column;
+}
+.ch-schematic .ch-part-nav {
+  background: var(--ch-line);
+}
+.ch-schematic--rail .ch-part-nav {
+  width: 22%;
+}
+.ch-schematic--bar .ch-part-nav {
+  height: 18%;
+}
+.ch-schematic .ch-part-body {
+  flex: 1;
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  grid-template-columns: 1fr 1fr;
+}
+.ch-schematic .ch-part-body span {
+  background: var(--ch-surface);
+  border: 1px solid var(--ch-line);
+  border-radius: var(--ch-radius);
+}
+.ch-link {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 0.625rem 1rem;
+  background: var(--ch-accent);
+  color: var(--ch-accent-ink);
+  border-radius: var(--ch-radius);
+  font-weight: 600;
+  text-decoration: none;
+}
+.ch-link:hover {
+  text-decoration: underline;
+}
+.ch-link:focus-visible {
+  outline: 2px solid var(--ch-ink);
+  outline-offset: 2px;
+}
+.ch-footer {
+  padding: 1.5rem 1.25rem;
+  border-top: 1px solid var(--ch-line);
+  color: var(--ch-ink-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}

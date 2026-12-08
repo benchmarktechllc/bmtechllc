@@ -121,8 +121,9 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–11 Blueprint · 12–15 
 - **Note:** same part-by-part checkpoints as Slice 10.
 
 ## Slice 15 — Control Room quality gate, chooser and handoff
-- **Status:** not started. (Merges old Slices 22 and 23.)
+- **Status:** done, uncommitted, awaiting approval (full e2e, lhci, review and the side-by-side look deferred to the end). (Merges old Slices 22 and 23.)
 - **Depends:** 11, 13, 14. **Agents:** Q, F, M.
 - **Goal:** independent verification of Control Room, a polished `/` chooser, the final comparison of the two concepts and synchronized docs.
 - **Acceptance:** Control Room meets the Slice 11 criteria; all SPEC §11 criteria verified and reported, including the screenshot-difference check; the identities confirmed distinct by side-by-side review; SPEC, DECISIONS and TASKS match the built result; open issues listed.
 - **Out of scope:** production launch, real integrations.
+- **Open issues:** Control Room Lighthouse performance unverified (fleet animation, Geist, palette); diff ratios and quality specs to re-run after the restyle; side-by-side identity review needs the user over the SSH tunnel; chooser contrast checked by hand and axe only; tokens of both concepts share one stylesheet; Slice 12 to 15 reviews and the Slice 11 fix review are deferred; Geist licence text unverified.
