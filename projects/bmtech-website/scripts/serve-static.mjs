@@ -95,8 +95,14 @@ const server = createServer(async (req, res) => {
       res.writeHead(308, { location: `${url.pathname}/${url.search}` }).end();
       return;
     }
-    const notFound = path.join(root, "404.html");
-    if (await isFile(notFound)) return await send(res, 404, notFound, method);
+    // Nearest 404.html up the directory tree (like Cloudflare Pages), so /blueprint/* gets Blueprint's.
+    let dir = path.dirname(file);
+    while (dir === root || dir.startsWith(root + path.sep)) {
+      const notFound = path.join(dir, "404.html");
+      if (await isFile(notFound)) return await send(res, 404, notFound, method);
+      if (dir === root) break;
+      dir = path.dirname(dir);
+    }
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Not found");
   } catch (err) {
     console.error(err);

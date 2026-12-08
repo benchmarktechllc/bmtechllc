@@ -1,0 +1,39 @@
+/* Blueprint design tokens. Scoped to the concept wrapper so they never leak to other routes. */
+[data-concept="blueprint"] {
+  --bp-paper: #f7f4ec;
+  --bp-paper-raised: #fffdf8;
+  --bp-ink: #1b1a17;
+  --bp-ink-muted: #5a564c; /* 6.5:1 on paper */
+  --bp-rule: #cfc8b8; /* decorative lines only */
+  --bp-accent: #9a3412; /* 6.4:1 on paper */
+  --bp-accent-ink: #ffffff;
+  --bp-focus: #1d4ed8;
+  --bp-font-serif: var(--bpf-serif), Georgia, "Times New Roman", serif;
+  --bp-font-sans: var(--bpf-sans), system-ui, sans-serif;
+  --bp-font-mono: var(--bpf-mono), ui-monospace, monospace;
+  --bp-radius: 2px;
+  --bp-space-rail: 15rem;
+  --bp-duration: 200ms;
+  --bp-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@theme inline {
+  --color-bp-paper: var(--bp-paper);
+  --color-bp-paper-raised: var(--bp-paper-raised);
+  --color-bp-ink: var(--bp-ink);
+  --color-bp-ink-muted: var(--bp-ink-muted);
+  --color-bp-rule: var(--bp-rule);
+  --color-bp-accent: var(--bp-accent);
+  --color-bp-accent-ink: var(--bp-accent-ink);
+  --color-bp-focus: var(--bp-focus);
+  --font-bp-serif: var(--bp-font-serif);
+  --font-bp-sans: var(--bp-font-sans);
+  --font-bp-mono: var(--bp-font-mono);
+  --radius-bp: var(--bp-radius);
+  --ease-bp: var(--bp-ease);
+}
+
+[data-concept="blueprint"] :focus-visible {
+  outline: 2px solid var(--bp-focus);
+  outline-offset: 2px;
+}

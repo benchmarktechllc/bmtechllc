@@ -9,7 +9,16 @@
  * read the real rule options from the real config and re-apply them unchanged
  * with only `basePath` pointed at the temp project (no process.chdir).
  */
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { ESLint, type Linter } from "eslint";
@@ -146,5 +155,33 @@ describe("concept import boundary", () => {
     expect(msgs.filter((m) => (m as { fatal?: boolean }).fatal)).toEqual([]);
     // Guard against an unresolved import being mistaken for a pass.
     expect(msgs.filter((m) => m.ruleId === "import/no-unresolved")).toEqual([]);
+  });
+});
+
+describe("real Blueprint files respect the boundary", () => {
+  function walk(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory()
+        ? walk(path.join(dir, e.name))
+        : /\.(ts|tsx)$/.test(e.name)
+          ? [path.join(dir, e.name)]
+          : [],
+    );
+  }
+  const dir = path.join(realRoot, "src/concepts/blueprint");
+
+  it("has Blueprint source files and none import control-room", async () => {
+    const files = existsSync(dir) ? walk(dir) : [];
+    expect(files.length).toBeGreaterThan(0);
+    const eslint = new ESLint({ cwd: realRoot });
+    const results = await eslint.lintFiles(files);
+    const bad = results.flatMap((r) =>
+      r.messages.filter((m) => m.ruleId === RULE).map((m) => `${r.filePath}: ${m.message}`),
+    );
+    expect(bad).toEqual([]);
+    for (const f of files) {
+      const src = readFileSync(f, "utf8");
+      expect(src).not.toMatch(/control-room/);
+    }
   });
 });

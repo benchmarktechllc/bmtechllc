@@ -55,6 +55,7 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–14 Blueprint · 15–22 
 - **Out of scope:** styling, concept UI.
 
 ## Slice 7 — Blueprint shell and systems map
+- **Status:** done, awaiting approval (2026-12-08, not committed; review in `docs/reviews/review-slice-7.md`).
 - **Depends:** 5. **Agents:** A, F, Q.
 - **Goal:** Blueprint identity, left-rail nav, 404 page, and the home page with the value proposition and interactive systems map.
 - **Context:** SPEC §4–§6, §6b.

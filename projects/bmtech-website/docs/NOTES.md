@@ -3,7 +3,7 @@
 Update before stopping mid-slice. Keep it short and current; replace, don't append forever.
 
 ## Current state
-- Slices 1 to 5 are done and committed. Slice 2 review was skipped at the user's request.
+- Slices 1 to 6 are done and committed; Slice 7 is built and awaiting approval (uncommitted). Slice 2 review was skipped at the user's request.
 - Slice 5 (simulation, store, badge) is approved and committed (2026-12-08). Files: `src/core/hash.ts`, `src/core/simulation/`, `src/core/store/`, `src/ui/SimulatedBadge.tsx`; `src/core/scheduler` imports `hash.ts`. Results: typecheck, lint, format, 210 unit tests and 22 e2e pass. SPEC §6a defines Simulated run, Store and Simulated badge.
 - Slice 5 review: `docs/reviews/review-slice-5.md`. No blocking items; all 6 should-fix items were fixed (server snapshot/status, per-key `clearAll`, `dispose`, stability tests, golden values; S2 kept the approved memory-mode behavior). The 8 NITs are open (error classification, frozen defaults, name validation, cross-tab `storage` events, badge label override, `|` separator ambiguity).
 - Store usage for Slice 6: use `useSyncExternalStore(subscribe, get, getServerSnapshot)`, and have "clear my data" call `clearAll`.
@@ -12,20 +12,23 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 - Slice 3 review: `docs/reviews/review-slice-3.md` (NITs left open). Slice 4 review: `docs/reviews/review-slice-4.md`.
 - Stack pins: ESLint 9 and TypeScript ~6.0. `npm audit`: dev-only moderate issues (`@lhci/cli` chain).
 
-## Slice 6 (approved 2026-12-08, not committed)
-- Dev-only harness at `/dev/harness/`: `src/app/dev/harness/page.harness.tsx` plus `_harness/FlowHarness.tsx`. It is included only when `next dev` runs or `BMTECH_HARNESS=1` (conditional `pageExtensions` in `next.config.ts`). The e2e sub-path build sets it; the root build and `npm run build` never do.
-- Flow logic: `src/core/flow/index.ts` (types, validators, `validateIntake`, `restoreSlot`) and `stores.ts` (`createFlowStores`, keys `bmtech:blueprint:harness-*`, so `clearAll` covers them). SPEC §6a has new Intake, Flow state and harness entries; DECISIONS Architecture records the mechanism.
-- Results: typecheck, lint (0 warnings) and format clean; 240 unit tests; e2e 36 passed, 14 skipped by design.
-- Review: `docs/reviews/review-slice-6.md`. 0 BLOCKING; SHOULD FIX 1-5 and the lint NIT fixed with tests; NIT 2 documented in DECISIONS. NITs 3-7 open (post-build `out/dev` assertion, ROI `aria-live`, slot grouping, spec comment wording).
-- Also fixed a Slice 5 bug: `defaultStorage()` in `src/core/store/index.ts` now reports `unavailable` (with notice) when reading `window.localStorage` throws.
-- Harness focus handling (heading focus plus live-region step announcement) is the pattern concept pages should follow.
+## Slice 6 (committed)
+- Dev-only harness at `/dev/harness/` (conditional `pageExtensions`, see DECISIONS Architecture). Flow logic in `src/core/flow/`. Review: `docs/reviews/review-slice-6.md` (NITs 3-7 open). Harness focus handling (heading focus plus live-region announcement) is the pattern concept pages follow.
+
+## Slice 7 (built 2026-12-08, not committed, awaiting approval)
+- Blueprint shell, systems map, tokens, self-hosted fonts and 404 under `src/concepts/blueprint/` and `src/app/blueprint/`. Docs: SPEC §6a (shell, map, tokens) and §6b (404), DECISIONS Architecture.
+- New dependency (approved): `@radix-ui/react-dialog`. Fonts: OFL woff2 files with licenses in `src/concepts/blueprint/fonts/`. Testing Library and Motion still deferred.
+- 404 mechanism: `/blueprint/page-not-found/` is copied to `out/blueprint/404.html` by `scripts/concept-404.mjs`. Control Room needs the same step in Slice 15. **Unverified:** that Cloudflare Pages serves the nearest `404.html`; check it on the branch preview.
+- Every rail item and home call to action except Overview leads to the Blueprint 404 until Slices 8 to 12 land, so a demo of this slice is not broken. Remove `prefetch={false}` (commented in `RailNav.tsx` and `BlueprintHome.tsx`) as each page lands.
+- Results: typecheck, lint and format clean; 251 unit tests; e2e 66 passed, 14 skipped by design. Not run: `npm run lhci` (a 404 URL was added to `lighthouserc.json`) and a visual check over the SSH tunnel.
+- Review: `docs/reviews/review-slice-7.md`. BLOCKING (docs) and SHOULD FIX 1-5 fixed. Open NITs: `--bp-rule` border contrast 1.52:1 on unselected tabs, triple "Contents" naming, page-not-found source route reachable with 200 (documented). Plex files are Latin-1 splits and Source Serif is full-glyph (about 80 KB each); no subsetting tool installed.
 
 ## Next step
-Commit Slice 6 when the user asks. Then Slice 7 (Blueprint shell); ask again about Testing Library and jsdom in Slice 7.
+Commit Slice 6 and 7 work as the user directs. Then Slice 8 (catalog and industries), or Slice 10 or 11, which depend only on Slice 7.
 
 ## Open items
 - README.md was drafted by Claude at the user's request; the user may edit it.
 - Skill inspection and approval (`frontend-design`, `webapp-testing`) is pending.
 - Hosting: see Current state. Cloudflare Access was dropped (needs a payment card). Secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are set by the user; production is not deployed.
 - GitHub warns that `actions/checkout@v4` and `setup-node@v4` target deprecated Node 20; bumping them in both workflows needs approval.
-- Still open from earlier reviews: pin `@playwright/mcp`, vitest ESM warning, and re-verify the import-boundary rule once concept files exist (Slice 7).
+- Still open from earlier reviews: pin `@playwright/mcp`, vitest ESM warning, (the import-boundary rule is now checked against real Blueprint files).

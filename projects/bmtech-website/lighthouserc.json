@@ -2,7 +2,12 @@
   "ci": {
     "collect": {
       "staticDistDir": "./out",
-      "url": ["/index.html", "/blueprint/index.html", "/control-room/index.html"],
+      "url": [
+        "/index.html",
+        "/blueprint/index.html",
+        "/blueprint/404.html",
+        "/control-room/index.html"
+      ],
       "numberOfRuns": 1,
       "settings": {
         "chromeFlags": "--no-sandbox --disable-dev-shm-usage --headless=new"
