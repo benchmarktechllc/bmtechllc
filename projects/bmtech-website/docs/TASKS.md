@@ -47,6 +47,7 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–14 Blueprint · 15–22 
 - **Out of scope:** concept styling or pages.
 
 ## Slice 6 — Core flow harness
+- **Status:** done (approved 2026-12-08, not yet committed; review in `docs/reviews/review-slice-6.md`).
 - **Depends:** 4, 5. **Agents:** F, Q.
 - **Goal:** the revenue path (journeys 3–4) works end to end on an unstyled, dev-only route before either concept exists.
 - **Context:** SPEC §3, §6b; DECISIONS architecture.

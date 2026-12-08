@@ -21,11 +21,12 @@ Status: DRAFT, awaiting approval. Significant changes to these need user approva
 ## Architecture
 - One Next.js app, two route groups, `/blueprint` and `/control-room`, plus a `/` chooser.
 - `src/core/` holds shared pure logic only: ROI engine, assessment scoring, scheduler (injectable clock), simulated-agent engine, typed store, content schemas. It has no UI and no styling. Behavior is defined in SPEC §6a–§6b.
-- A dev-only, unstyled harness route exercises the core flows end to end before either concept has UI. It is excluded from production builds.
+- A dev-only, unstyled harness route exercises the core flows end to end before either concept has UI. It is excluded from production builds: its page file is `page.harness.tsx` under `src/app/dev/harness/`, and `next.config.ts` adds `harness.tsx` to `pageExtensions` only in the dev server phase or when `BMTECH_HARNESS=1`. `scripts/build-e2e.mjs` sets that variable for the sub-path build only (it clears `.next` between builds), so the root build and `out/` never contain it. ESLint forbids `core/`, `content/`, `ui/` and the concepts from importing `src/app/dev`, and the harness from importing `src/concepts`.
 - An ESLint boundary rule forbids imports between the two concept folders.
 - `src/content/` holds typed illustrative content, shared by both concepts.
 - `src/concepts/blueprint/` and `src/concepts/control-room/` hold all UI, tokens and layouts for each concept. A concept never imports from the other.
 - `src/ui/` holds only unstyled, concept-neutral primitives wrapped from Radix, plus the `SimulatedBadge`.
+- **Core imports content ids (Slice 6):** `src/core/flow/stores.ts` imports runtime id lists (industries, business functions, assessment questions) from `src/content` so stored values are validated against the real data. It is the only core module doing so; the other core modules import types only. The guards in `core/flow/index.ts` still take the id lists as parameters.
 
 ## Design system and component strategy
 Separate identities by construction: each concept has its own tokens (color, type, spacing, radius, motion), layout shell, navigation and component skin. Sharing is limited to `core/` logic and neutral primitives. A shared visual component is allowed only if both concepts can skin it without it looking alike.

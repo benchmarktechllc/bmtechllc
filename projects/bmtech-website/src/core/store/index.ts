@@ -45,11 +45,24 @@ export interface Store<T> {
 const PREFIX = "bmtech";
 const live = new Set<{ concept: Concept; invalidate: () => void }>();
 
+const denied = (): never => {
+  throw new DOMException("Storage access denied", "SecurityError");
+};
+/** Stand-in used when reading window.localStorage itself throws: every call fails, so the store reports `unavailable`. */
+const deniedStorage: StorageLike = {
+  getItem: denied,
+  setItem: denied,
+  removeItem: denied,
+  key: denied,
+  length: 0,
+};
+
 function defaultStorage(): StorageLike | undefined {
+  if (typeof window === "undefined") return undefined;
   try {
-    return typeof window === "undefined" ? undefined : window.localStorage;
+    return window.localStorage;
   } catch {
-    return undefined;
+    return deniedStorage;
   }
 }
 

@@ -24,19 +24,35 @@ export default defineConfig([
       },
     },
     rules: {
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true },
+      ],
       "import/no-restricted-paths": [
         "error",
         {
-          zones: concepts.flatMap((from) =>
-            concepts
-              .filter((target) => target !== from)
-              .map((target) => ({
-                target: `./src/concepts/${target}`,
-                from: `./src/concepts/${from}`,
-                message:
-                  "Concepts must not import from each other. Share code via core/, content/ or ui/.",
-              })),
-          ),
+          zones: [
+            ...["core", "content", "ui", "concepts"].map((dir) => ({
+              target: `./src/${dir}`,
+              from: "./src/app/dev",
+              message: "Shared code and concepts must not import from the dev harness.",
+            })),
+            {
+              target: "./src/app/dev",
+              from: "./src/concepts",
+              message: "The harness uses only core/, content/ and ui/.",
+            },
+            ...concepts.flatMap((from) =>
+              concepts
+                .filter((target) => target !== from)
+                .map((target) => ({
+                  target: `./src/concepts/${target}`,
+                  from: `./src/concepts/${from}`,
+                  message:
+                    "Concepts must not import from each other. Share code via core/, content/ or ui/.",
+                })),
+            ),
+          ],
         },
       ],
     },

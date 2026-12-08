@@ -4,11 +4,12 @@
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, rmSync, renameSync } from "node:fs";
 
-function build(basePath) {
+function build(basePath, extraEnv = {}) {
   rmSync("out", { recursive: true, force: true });
+  rmSync(".next", { recursive: true, force: true }); // pageExtensions differ between builds
   const r = spawnSync("npx", ["next", "build"], {
     stdio: "inherit",
-    env: { ...process.env, BASE_PATH: basePath },
+    env: { ...process.env, BASE_PATH: basePath, ...extraEnv },
   });
   if (r.status !== 0) {
     console.error(`next build failed (BASE_PATH=${JSON.stringify(basePath)})`);
@@ -19,9 +20,9 @@ function build(basePath) {
 rmSync("e2e-dist", { recursive: true, force: true });
 mkdirSync("e2e-dist", { recursive: true });
 
-build("/preview/e2e");
+build("/preview/e2e", { BMTECH_HARNESS: "1" }); // only the sub-path build includes the dev harness
 renameSync("out", "e2e-dist/sub");
 
-build("");
+build("", { BMTECH_HARNESS: "" });
 cpSync("out", "e2e-dist/root", { recursive: true }); // out/ stays as the root build for lhci
 console.log("e2e-dist/root, e2e-dist/sub and out/ (root build) ready");

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CONCEPTS,
   STORE_VERSION,
@@ -114,6 +114,33 @@ describe("fallback to memory", () => {
     expect(s.status()).toMatchObject({ mode: "memory", showNotice: false });
     s.set({ n: 2 });
     expect(s.get()).toEqual({ n: 2 });
+  });
+  describe("default storage via window", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+    it("window.localStorage getter throws: unavailable with notice", () => {
+      const win = {};
+      Object.defineProperty(win, "localStorage", {
+        get() {
+          throw new DOMException("denied", "SecurityError");
+        },
+      });
+      vi.stubGlobal("window", win);
+      const s = createStore<Data>({ concept: "blueprint", name: "t", defaults, validate });
+      expect(s.get()).toEqual(defaults);
+      expect(s.status()).toMatchObject({ mode: "memory", reason: "unavailable", showNotice: true });
+      s.set({ n: 3 });
+      expect(s.get()).toEqual({ n: 3 });
+    });
+    it("no window: memory with no reason and no notice", () => {
+      vi.stubGlobal("window", undefined);
+      const s = createStore<Data>({ concept: "blueprint", name: "t", defaults, validate });
+      const st = s.status();
+      expect(st.mode).toBe("memory");
+      expect(st.reason).toBeUndefined();
+      expect(st.showNotice).toBe(false);
+    });
   });
   it("full: QuotaExceededError keeps data in memory", () => {
     const s = mk(storage);
