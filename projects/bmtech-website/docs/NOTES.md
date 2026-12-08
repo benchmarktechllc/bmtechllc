@@ -61,8 +61,13 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 - Control Room missions (+ `missions/[slug]`), protocol (WAI-ARIA tabs pipeline), intel (search/tag filter, `#credibility`, article pages) under `src/concepts/control-room/{missions,protocol,intel}` and `src/app/control-room/`. AgentDetail has "Related missions". Nav: only Deploy is unavailable. Docs: SPEC 6a, DECISIONS "Slice 13 decisions" (credibility on Intel; `displayQuery` not used, query echoed as escaped plain text; authority titles in `#credibility` are not links).
 - Results: typecheck, lint, format:check clean; 401 unit tests; new/changed e2e specs (missions, protocol, intel, shell) 140 passed (root + subpath). Not run: full e2e, lhci (5 CR URLs added), `/review` (deferred), visual check over the tunnel.
 
+## Slice 14 (done, uncommitted, awaiting approval)
+- Control Room deploy at `/control-room/deploy/` (`src/concepts/control-room/deploy/`, `src/app/control-room/deploy/`). Approved: flow hook moved to `src/ui/flow/useRevenueFlow.ts` (Blueprint `useAssessFlow` is a thin wrapper exporting `STEP_TITLES`), formatters moved to `src/core/format/` (Blueprint `assess/format.ts` is a one-line re-export kept for old test imports). Control Room titles: Impact, Brief, Readiness scan, Readiness report, Deployment window, Deployment queued. Deploy is in nav and palette; "Request deployment" link on the home. Docs: SPEC 6a, DECISIONS (supersedes the Slice 10 hook note).
+- Results: typecheck, lint, format:check clean; 404 unit tests; e2e for control-room-deploy*, control-room-shell, blueprint-assess*: 390 passed, 0 failed. Not run: full e2e, lhci (deploy URL added), `/review` (deferred), visual check over the tunnel.
+- Cleanup: stale comment on line 35 of `e2e/control-room-deploy-schedule.spec.ts` names the old format path.
+
 ## Next step
-Slice 14 (Control Room deploy flow).
+Slice 15 (Control Room quality gate, chooser, handoff).
 
 ## Open items
 - DEFERRED by the user (2026-12-08) to the very end, after the restyle: full `npm run e2e`, `npm run lhci` on all 30 Blueprint URLs (then add an Evidence section to review-slice-11.md, SHOULD FIX 2), a fresh `/review` of Slice 11 fixes, and per-slice reviews from Slice 12 on (including Slices 12 and 13).

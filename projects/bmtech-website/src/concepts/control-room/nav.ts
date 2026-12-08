@@ -12,7 +12,7 @@ export const controlRoomNav: readonly ControlRoomNavItem[] = [
   { href: "/control-room/missions", label: "Missions", available: true },
   { href: "/control-room/protocol", label: "Protocol", available: true },
   { href: "/control-room/intel", label: "Intel", available: true },
-  { href: "/control-room/deploy", label: "Deploy", available: false },
+  { href: "/control-room/deploy", label: "Deploy", available: true },
 ];
 
 const trim = (p: string) => p.replace(/\/+$/, "") || "/";

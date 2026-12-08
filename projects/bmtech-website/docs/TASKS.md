@@ -114,7 +114,7 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–11 Blueprint · 12–15 
 - **Acceptance:** illustrative labels asserted by tests; pipeline is keyboard navigable; Playwright completes journey 2 end to end; insights search and filter work from the keyboard, with a no-results state; article views pre-rendered from typed content; Playwright covers journey 5.
 
 ## Slice 14 — Control Room deploy flow
-- **Status:** not started. (Merges old Slices 19, 20 and 21.)
+- **Status:** done, uncommitted (full e2e, lhci and final review deferred to the end by the user). (Merges old Slices 19, 20 and 21.)
 - **Depends:** 12, 4, 5, 6, and 10 (as the reference implementation). **Agents:** A, F, Q.
 - **Goal:** the ROI calculator, intake, assessment and simulated scheduling framed as a deployment request, ending in the complete flow.
 - **Acceptance:** same behavioral criteria as Slice 10, using `core/` logic only, with no duplicated business logic and no imports from Blueprint.

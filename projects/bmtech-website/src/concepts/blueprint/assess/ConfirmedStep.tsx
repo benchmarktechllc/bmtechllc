@@ -2,7 +2,7 @@
 
 import { referenceCode, type Slot } from "../../../core/scheduler";
 import { SimulatedBadge } from "../../../ui/SimulatedBadge";
-import { formatSlotDate } from "./format";
+import { formatSlotDate } from "../../../core/format";
 import { h2Class } from "./ui";
 
 interface Props {

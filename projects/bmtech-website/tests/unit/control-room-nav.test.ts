@@ -22,18 +22,9 @@ describe("controlRoomNav", () => {
   it("uses root-relative hrefs without a base path", () => {
     for (const n of controlRoomNav) expect(n.href.startsWith("/control-room")).toBe(true);
   });
-  it("marks only deploy as unavailable (Slice 13)", () => {
-    for (const n of controlRoomNav) expect(typeof n.available).toBe("boolean");
-    expect(controlRoomNav.filter((n) => n.available).map((n) => norm(n.href))).toEqual([
-      "/control-room",
-      "/control-room/agents",
-      "/control-room/missions",
-      "/control-room/protocol",
-      "/control-room/intel",
-    ]);
-    expect(controlRoomNav.filter((n) => !n.available).map((n) => norm(n.href))).toEqual([
-      "/control-room/deploy",
-    ]);
+  it("marks every route as available (Slice 14 built Deploy)", () => {
+    for (const n of controlRoomNav) expect(n.available).toBe(true);
+    expect(controlRoomNav.filter((n) => n.available).map((n) => norm(n.href))).toEqual(expected);
   });
 });
 

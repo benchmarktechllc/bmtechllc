@@ -58,7 +58,7 @@ test.describe("shell", () => {
     ).toHaveCount(0);
   });
 
-  test("no Control Room link is prefetched and unbuilt pages end on the CR 404", async ({
+  test("no Control Room link is prefetched and an unknown URL shows the CR 404", async ({
     page,
   }, testInfo) => {
     const prefix = prefixOf(testInfo.project.name);
@@ -67,8 +67,7 @@ test.describe("shell", () => {
     await page.goto(HOME);
     await page.waitForLoadState("networkidle");
     expect(urls.filter((u) => /\/(deploy)(\/|\.|\?|$)/.test(u))).toEqual([]);
-    const link = page.locator(`a[href="${prefix}/control-room/deploy/"]`).first();
-    await link.click();
+    await page.goto("control-room/nope/");
     await expect(page.locator("h1:visible")).toHaveCount(1);
     await expect(page.locator("h1:visible")).toContainText(/not found|404|signal|lost/i);
     await expect(

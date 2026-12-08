@@ -22,6 +22,13 @@ export function ControlRoomHome() {
         >
           Browse the agent catalog
         </Link>
+        <Link
+          href="/control-room/deploy"
+          prefetch={false}
+          className="inline-flex min-h-11 items-center rounded-cr border border-cr-line-strong px-5"
+        >
+          Request deployment
+        </Link>
       </p>
       <div className="mt-10">
         <FleetDashboard agents={agents} />

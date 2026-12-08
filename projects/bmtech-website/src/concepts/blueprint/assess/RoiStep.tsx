@@ -12,7 +12,7 @@ import {
 } from "../../../core/roi";
 import { SimulatedBadge } from "../../../ui/SimulatedBadge";
 import { btn } from "./ui";
-import { formatCurrency, formatHours, formatMonths, formatPercent } from "./format";
+import { formatCurrency, formatHours, formatMonths, formatPercent } from "../../../core/format";
 
 const LABELS: Record<RoiField, string> = {
   people: "People",

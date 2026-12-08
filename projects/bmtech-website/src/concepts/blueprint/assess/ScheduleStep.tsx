@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { Slot } from "../../../core/scheduler";
-import { formatSlotDate } from "./format";
+import { formatSlotDate } from "../../../core/format";
 import { btn, btnPrimary, h2Class } from "./ui";
 
 interface Props {
