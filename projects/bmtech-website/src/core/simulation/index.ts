@@ -44,3 +44,27 @@ export function simulateRun(
   const agent = agents.find((a) => a.id === agentId);
   return agent ? ok(simulateAgentRun(agent, seed)) : err("unknown-agent");
 }
+
+export interface StepStatus {
+  /** Number of steps finished. */
+  completed: number;
+  /** Index of the running step, or null when finished. */
+  active: number | null;
+  done: boolean;
+}
+
+/** Pure: which steps are finished and which is running after `elapsedMs`. */
+export function stepStatusAt(run: SimulatedRun, elapsedMs: number): StepStatus {
+  const t = Math.max(0, elapsedMs);
+  const n = run.steps.length;
+  let end = 0;
+  let completed = 0;
+  for (const s of run.steps) {
+    end += s.durationMs;
+    if (t >= end) completed++;
+    else break;
+  }
+  return completed >= n
+    ? { completed: n, active: null, done: true }
+    : { completed, active: completed, done: false };
+}

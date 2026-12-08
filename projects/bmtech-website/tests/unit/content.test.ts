@@ -318,3 +318,18 @@ describe("banned patterns", () => {
       expect(t, t).not.toMatch(/https?:\/\/|www\.|\.(png|jpe?g|svg|gif|webp)\b/i);
   });
 });
+
+describe("URL-safe routing keys (Slice 8)", () => {
+  it("agent slugs are unique and match ^[a-z0-9-]+$", () => {
+    const slugs = agents.map((a) => a.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const s of slugs) expect(s).toMatch(/^[a-z0-9-]+$/);
+  });
+  it("industry and function ids are URL-safe and unique", () => {
+    for (const list of [industries, businessFunctions]) {
+      const ids = list.map((x) => x.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
+    }
+  });
+});

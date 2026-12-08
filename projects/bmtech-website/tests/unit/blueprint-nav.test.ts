@@ -26,4 +26,11 @@ describe("blueprintNav", () => {
   it("uses root-relative hrefs without a base path", () => {
     for (const n of blueprintNav) expect(n.href.startsWith("/blueprint")).toBe(true);
   });
+  it("marks only built pages as available (Slice 8: Overview, Catalog)", () => {
+    for (const n of blueprintNav) expect(typeof n.available).toBe("boolean");
+    expect(blueprintNav.filter((n) => n.available).map((n) => norm(n.href))).toEqual([
+      "/blueprint",
+      "/blueprint/catalog",
+    ]);
+  });
 });

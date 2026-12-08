@@ -3,7 +3,7 @@
 Update before stopping mid-slice. Keep it short and current; replace, don't append forever.
 
 ## Current state
-- Slices 1 to 6 are done and committed; Slice 7 is built and awaiting approval (uncommitted). Slice 2 review was skipped at the user's request.
+- Slices 1 to 7 are done and committed; Slice 8 is built and awaiting approval (uncommitted). Slice 2 review was skipped at the user's request.
 - Slice 5 (simulation, store, badge) is approved and committed (2026-12-08). Files: `src/core/hash.ts`, `src/core/simulation/`, `src/core/store/`, `src/ui/SimulatedBadge.tsx`; `src/core/scheduler` imports `hash.ts`. Results: typecheck, lint, format, 210 unit tests and 22 e2e pass. SPEC §6a defines Simulated run, Store and Simulated badge.
 - Slice 5 review: `docs/reviews/review-slice-5.md`. No blocking items; all 6 should-fix items were fixed (server snapshot/status, per-key `clearAll`, `dispose`, stability tests, golden values; S2 kept the approved memory-mode behavior). The 8 NITs are open (error classification, frozen defaults, name validation, cross-tab `storage` events, badge label override, `|` separator ambiguity).
 - Store usage for Slice 6: use `useSyncExternalStore(subscribe, get, getServerSnapshot)`, and have "clear my data" call `clearAll`.
@@ -15,7 +15,7 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 ## Slice 6 (committed)
 - Dev-only harness at `/dev/harness/` (conditional `pageExtensions`, see DECISIONS Architecture). Flow logic in `src/core/flow/`. Review: `docs/reviews/review-slice-6.md` (NITs 3-7 open). Harness focus handling (heading focus plus live-region announcement) is the pattern concept pages follow.
 
-## Slice 7 (built 2026-12-08, not committed, awaiting approval)
+## Slice 7 (committed 2026-12-08)
 - Blueprint shell, systems map, tokens, self-hosted fonts and 404 under `src/concepts/blueprint/` and `src/app/blueprint/`. Docs: SPEC §6a (shell, map, tokens) and §6b (404), DECISIONS Architecture.
 - New dependency (approved): `@radix-ui/react-dialog`. Fonts: OFL woff2 files with licenses in `src/concepts/blueprint/fonts/`. Testing Library and Motion still deferred.
 - 404 mechanism: `/blueprint/page-not-found/` is copied to `out/blueprint/404.html` by `scripts/concept-404.mjs`. Control Room needs the same step in Slice 15. Cloudflare Pages serving the nearest `404.html` is verified on the preview (2026-12-08).
@@ -24,8 +24,15 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 - Results: typecheck, lint and format clean; 251 unit tests; e2e 66 passed, 14 skipped by design. Not run: `npm run lhci` (a 404 URL was added to `lighthouserc.json`) and a visual check over the SSH tunnel.
 - Review: `docs/reviews/review-slice-7.md`. BLOCKING (docs) and SHOULD FIX 1-5 fixed. Open NITs: `--bp-rule` border contrast 1.52:1 on unselected tabs, triple "Contents" naming, page-not-found source route reachable with 200 (documented). Plex files are Latin-1 splits and Source Serif is full-glyph (about 80 KB each); no subsetting tool installed.
 
+## Slice 8 (built 2026-12-08, not committed, awaiting approval)
+- Catalog, agent detail, industry detail and run demo: `src/core/catalog/`, `stepStatusAt` in `src/core/simulation/`, `src/concepts/blueprint/catalog/`, `src/app/blueprint/catalog/`. Docs: SPEC §6a (catalog, run demo), §6b, DECISIONS Architecture (approved: URL filters, shared core module, route shape).
+- Deviation from the approved plan: filter changes and Reset use `router.push`, not `replace`, because the Back test needs one history entry per change. Documented in DECISIONS.
+- `BlueprintNavItem.available` is true only for Catalog; unbuilt rail items stay links to the Blueprint 404 (by design). Set `available: true` and remove `prefetch={false}` (home CTAs) as Slices 9 to 12 land. Overview is still `available: false` (NIT: it exists).
+- Results: typecheck, lint and format clean; 274 unit tests; e2e 118 passed, 14 skipped by design. Not run: `npm run lhci` (catalog, agent and industry URLs added to `lighthouserc.json`) and 768px screenshots.
+- Review: `docs/reviews/review-slice-8.md`. No BLOCKING. SHOULD FIX 1-3 fixed (fallback now renders the disabled filter bar and count; distinct no-results button label; no-op Reset pushes nothing). NIT 1 (Overview `available`) fixed; the other 7 NITs are open.
+
 ## Next step
-Commit Slice 6 and 7 work as the user directs. Then Slice 8 (catalog and industries), or Slice 10 or 11, which depend only on Slice 7.
+Approve and commit Slice 8 as the user directs. Then Slice 9 (method and work), Slice 10 or 11.
 
 ## Open items
 - README.md was drafted by Claude at the user's request; the user may edit it.

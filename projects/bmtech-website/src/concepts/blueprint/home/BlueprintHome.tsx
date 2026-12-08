@@ -20,8 +20,6 @@ export function BlueprintHome() {
       <p className="mt-6 flex flex-wrap gap-4">
         <Link
           href="/blueprint/catalog"
-          // remove prefetch={false} when the target page lands: Slices 8-12
-          prefetch={false}
           className="inline-flex min-h-11 items-center rounded-bp bg-bp-accent px-5 text-bp-accent-ink"
         >
           Browse the catalog

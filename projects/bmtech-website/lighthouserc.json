@@ -6,6 +6,9 @@
         "/index.html",
         "/blueprint/index.html",
         "/blueprint/404.html",
+        "/blueprint/catalog/index.html",
+        "/blueprint/catalog/agents/lead-qualifier/index.html",
+        "/blueprint/catalog/industries/healthcare/index.html",
         "/control-room/index.html"
       ],
       "numberOfRuns": 1,
