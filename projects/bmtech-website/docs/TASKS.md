@@ -63,7 +63,7 @@ Slice map: 1–2 foundation · 3–6 shared core · 7–14 Blueprint · 15–22 
 - **Out of scope:** other Blueprint pages.
 
 ## Slice 8 — Blueprint catalog and industries
-- **Status:** done, awaiting approval (2026-12-08, not committed; review in `docs/reviews/review-slice-8.md`).
+- **Status:** done (approved and committed 2026-12-08; review in `docs/reviews/review-slice-8.md`).
 - **Depends:** 7. **Agents:** F, Q.
 - **Goal:** browse agents by function and by industry, with a simulated demo per agent.
 - **Acceptance:** list, filter and detail views, with a no-results state; detail routes pre-rendered; simulated run is deterministic and badged; Playwright covers journey 1 and the run step of journey 2.

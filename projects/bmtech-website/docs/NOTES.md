@@ -3,7 +3,7 @@
 Update before stopping mid-slice. Keep it short and current; replace, don't append forever.
 
 ## Current state
-- Slices 1 to 7 are done and committed; Slice 8 is built and awaiting approval (uncommitted). Slice 2 review was skipped at the user's request.
+- Slices 1 to 8 are done and committed (Slice 8: 56dd76e). Slice 2 review was skipped at the user's request.
 - Slice 5 (simulation, store, badge) is approved and committed (2026-12-08). Files: `src/core/hash.ts`, `src/core/simulation/`, `src/core/store/`, `src/ui/SimulatedBadge.tsx`; `src/core/scheduler` imports `hash.ts`. Results: typecheck, lint, format, 210 unit tests and 22 e2e pass. SPEC §6a defines Simulated run, Store and Simulated badge.
 - Slice 5 review: `docs/reviews/review-slice-5.md`. No blocking items; all 6 should-fix items were fixed (server snapshot/status, per-key `clearAll`, `dispose`, stability tests, golden values; S2 kept the approved memory-mode behavior). The 8 NITs are open (error classification, frozen defaults, name validation, cross-tab `storage` events, badge label override, `|` separator ambiguity).
 - Store usage for Slice 6: use `useSyncExternalStore(subscribe, get, getServerSnapshot)`, and have "clear my data" call `clearAll`.
@@ -24,7 +24,7 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 - Results: typecheck, lint and format clean; 251 unit tests; e2e 66 passed, 14 skipped by design. Not run: `npm run lhci` (a 404 URL was added to `lighthouserc.json`) and a visual check over the SSH tunnel.
 - Review: `docs/reviews/review-slice-7.md`. BLOCKING (docs) and SHOULD FIX 1-5 fixed. Open NITs: `--bp-rule` border contrast 1.52:1 on unselected tabs, triple "Contents" naming, page-not-found source route reachable with 200 (documented). Plex files are Latin-1 splits and Source Serif is full-glyph (about 80 KB each); no subsetting tool installed.
 
-## Slice 8 (built 2026-12-08, not committed, awaiting approval)
+## Slice 8 (committed 2026-12-08)
 - Catalog, agent detail, industry detail and run demo: `src/core/catalog/`, `stepStatusAt` in `src/core/simulation/`, `src/concepts/blueprint/catalog/`, `src/app/blueprint/catalog/`. Docs: SPEC §6a (catalog, run demo), §6b, DECISIONS Architecture (approved: URL filters, shared core module, route shape).
 - Deviation from the approved plan: filter changes and Reset use `router.push`, not `replace`, because the Back test needs one history entry per change. Documented in DECISIONS.
 - `BlueprintNavItem.available` is true only for Catalog; unbuilt rail items stay links to the Blueprint 404 (by design). Set `available: true` and remove `prefetch={false}` (home CTAs) as Slices 9 to 12 land. Overview is still `available: false` (NIT: it exists).
@@ -32,7 +32,7 @@ Update before stopping mid-slice. Keep it short and current; replace, don't appe
 - Review: `docs/reviews/review-slice-8.md`. No BLOCKING. SHOULD FIX 1-3 fixed (fallback now renders the disabled filter bar and count; distinct no-results button label; no-op Reset pushes nothing). NIT 1 (Overview `available`) fixed; the other 7 NITs are open.
 
 ## Next step
-Approve and commit Slice 8 as the user directs. Then Slice 9 (method and work), Slice 10 or 11.
+Slice 9 (method and work), Slice 10 or 11.
 
 ## Open items
 - README.md was drafted by Claude at the user's request; the user may edit it.
