@@ -8,6 +8,7 @@ const dbSchema = z.object({
 
 const voiceSchema = dbSchema.extend({
   TWILIO_AUTH_TOKEN: z.string().min(1, "TWILIO_AUTH_TOKEN is required"),
+  ANTHROPIC_API_KEY: z.string().min(1, "ANTHROPIC_API_KEY is required"),
   PUBLIC_BASE_URL: z.preprocess(
     emptyToUndefined,
     z

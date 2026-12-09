@@ -104,7 +104,7 @@ export async function runScenario(
       refused ||= turn.refused;
       if (turn.ended || refused) break;
     }
-    await session.flush();
+    await session.finish();
     const record: RunRecord = {
       db: deps.db,
       callId: call.id,

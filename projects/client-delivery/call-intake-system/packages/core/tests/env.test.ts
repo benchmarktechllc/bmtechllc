@@ -4,6 +4,7 @@ import { loadVoiceEnv } from "../src/env";
 const base = {
   DATABASE_URL: "postgres://u:p@localhost:5432/db",
   TWILIO_AUTH_TOKEN: "secret-value-123",
+  ANTHROPIC_API_KEY: "sk-test-not-real",
 };
 
 describe("loadVoiceEnv", () => {

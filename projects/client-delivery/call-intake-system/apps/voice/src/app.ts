@@ -2,12 +2,13 @@ import formbody from "@fastify/formbody";
 import websocket from "@fastify/websocket";
 import Fastify, { type FastifyServerOptions } from "fastify";
 import { greeting } from "@intake/core/greeting";
-import { handleRelay } from "./relay";
+import { handleRelay, type SessionFactory } from "./relay";
 import { isValidWebhook, publicBase, validWebSocketForm } from "./signature";
 import { connectTwiml, hangupTwiml } from "./twiml";
 
 export interface CallStore {
-  recordCallStart(input: { callSid: string; callerNumber: string | null }): Promise<void>;
+  /** Creates (or finds) the call row and returns its id. */
+  startCall(input: { callSid: string; callerNumber: string | null }): Promise<string>;
   recordCallEnd(callSid: string): Promise<void>;
 }
 
@@ -15,6 +16,9 @@ export interface AppOptions {
   authToken: string;
   publicBaseUrl: string | undefined;
   store: CallStore;
+  openSession: SessionFactory;
+  /** Test hook: how long the closing reply takes to speak. */
+  speechMs?: (text: string) => number;
   logger?: FastifyServerOptions["logger"];
 }
 
@@ -82,7 +86,12 @@ export async function buildApp(opts: AppOptions) {
         req.log.info({ signatureUrlForm: form }, "relay upgrade accepted");
       },
     },
-    (socket, req) => handleRelay(socket, opts.store, req.log),
+    (socket, req) =>
+      handleRelay(
+        socket,
+        { store: opts.store, openSession: opts.openSession, speechMs: opts.speechMs },
+        req.log,
+      ),
   );
 
   return app;

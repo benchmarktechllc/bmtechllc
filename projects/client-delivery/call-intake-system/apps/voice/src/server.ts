@@ -1,4 +1,5 @@
-import { createDb, recordCallEnd, recordCallStart } from "@intake/core/db";
+import { createDb, recordCallEnd, startCall } from "@intake/core/db";
+import { anthropicClient, CallSession } from "@intake/core/engine";
 import { runMigrations } from "@intake/core/migrate";
 import { loadVoiceEnv } from "@intake/core/env";
 import { buildApp } from "./app";
@@ -6,15 +7,19 @@ import { buildApp } from "./app";
 const env = loadVoiceEnv();
 const { db, close } = createDb(env.DATABASE_URL);
 await runMigrations(db);
+// Reads ANTHROPIC_API_KEY, which loadVoiceEnv has checked.
+const client = anthropicClient();
 
 const app = await buildApp({
   authToken: env.TWILIO_AUTH_TOKEN,
   publicBaseUrl: env.PUBLIC_BASE_URL,
   logger: { level: env.LOG_LEVEL },
   store: {
-    recordCallStart: (input) => recordCallStart(db, input),
+    startCall: (input) => startCall(db, input),
     recordCallEnd: (callSid) => recordCallEnd(db, callSid),
   },
+  openSession: ({ callId, callSid, callerNumber, log }) =>
+    new CallSession({ db, callId, callSid, callerNumber, client, log }),
 });
 
 const shutdown = async () => {

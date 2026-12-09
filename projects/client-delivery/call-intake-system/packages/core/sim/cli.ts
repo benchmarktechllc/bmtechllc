@@ -75,7 +75,7 @@ try {
   }
 } finally {
   rl.close();
-  await session.flush();
+  await session.finish();
   const { call: saved, lead } = await loadCallAndLead({ db: conn.db, callId: call.id } as never);
   console.log(dim("\n--- call record ---"));
   console.log(

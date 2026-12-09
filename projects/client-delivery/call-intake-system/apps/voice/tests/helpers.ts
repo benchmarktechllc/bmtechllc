@@ -1,5 +1,7 @@
+import { Writable } from "node:stream";
 import twilio from "twilio";
 import { buildApp, type CallStore } from "../src/app";
+import type { PhoneSession, SessionFactory } from "../src/relay";
 
 export const AUTH_TOKEN = "test-auth-token-not-real";
 export const HOST = "voice.test";
@@ -12,8 +14,9 @@ export function memoryStore() {
   const started: { callSid: string; callerNumber: string | null }[] = [];
   const ended: string[] = [];
   const store: CallStore = {
-    recordCallStart: async (input) => {
+    startCall: async (input) => {
       started.push(input);
+      return `call-${started.length}`;
     },
     recordCallEnd: async (callSid) => {
       ended.push(callSid);
@@ -22,8 +25,58 @@ export function memoryStore() {
   return { store, started, ended };
 }
 
-export async function testApp(store = memoryStore().store) {
-  return buildApp({ authToken: AUTH_TOKEN, publicBaseUrl: undefined, store });
+/** A session that answers every caller turn with a fixed reply, as two tokens. */
+export const echoSessions: SessionFactory = () => {
+  const session: PhoneSession = {
+    ended: false,
+    start: async () => {},
+    handleCallerTurn: async (text, hooks) => {
+      hooks.onText?.("I heard: ");
+      hooks.onText?.(text);
+      hooks.onResponseEnd?.();
+      return {
+        replies: [`I heard: ${text}`],
+        toolCalls: [],
+        requests: [],
+        ended: false,
+        refused: false,
+        interrupted: false,
+      };
+    },
+    interrupted: () => {},
+    finish: async () => {},
+  };
+  return session;
+};
+
+/** Collects the server's JSON log lines. */
+export function logCapture() {
+  const lines: Record<string, unknown>[] = [];
+  const stream = new Writable({
+    write(chunk: Buffer, _enc, done) {
+      for (const line of String(chunk).split("\n")) if (line) lines.push(JSON.parse(line));
+      done();
+    },
+  });
+  return { lines, logger: { level: "info", stream } };
+}
+
+export async function testApp(
+  store = memoryStore().store,
+  opts: {
+    openSession?: SessionFactory;
+    speechMs?: (text: string) => number;
+    logger?: ReturnType<typeof logCapture>["logger"];
+  } = {},
+) {
+  return buildApp({
+    authToken: AUTH_TOKEN,
+    publicBaseUrl: undefined,
+    store,
+    openSession: opts.openSession ?? echoSessions,
+    speechMs: opts.speechMs,
+    logger: opts.logger,
+  });
 }
 
 export function form(params: Record<string, string>): string {

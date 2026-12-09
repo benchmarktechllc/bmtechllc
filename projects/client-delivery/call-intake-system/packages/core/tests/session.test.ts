@@ -122,7 +122,7 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     expect(t1.toolCalls.map((t) => t.name)).toEqual(["save_intake"]);
 
     await session.handleCallerTurn("Robin Fake, and this number is fine.");
-    await session.flush();
+    await session.finish();
 
     // First user turn carries the call context, then the caller's words.
     const first = requests[0]!.messages[0]!;

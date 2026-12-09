@@ -24,6 +24,20 @@ export async function recordCallStart(
     .onConflictDoNothing({ target: schema.calls.twilioCallSid });
 }
 
+/** Creates the call row (or finds it, on a repeated setup) and returns its id. */
+export async function startCall(
+  db: Db,
+  input: { callSid: string; callerNumber: string | null },
+): Promise<string> {
+  await recordCallStart(db, input);
+  const [row] = await db
+    .select({ id: schema.calls.id })
+    .from(schema.calls)
+    .where(eq(schema.calls.twilioCallSid, input.callSid));
+  if (!row) throw new Error("startCall: call row missing after insert");
+  return row.id;
+}
+
 /** Sets the end time once; later calls for the same SID change nothing. */
 export async function recordCallEnd(db: Db, callSid: string, endedAt = new Date()): Promise<void> {
   await db

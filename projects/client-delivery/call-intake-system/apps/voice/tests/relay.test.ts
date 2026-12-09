@@ -1,7 +1,11 @@
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
-import { memoryStore, sign, testApp } from "./helpers";
+import type { Db } from "@intake/core/db";
+import { CallSession, defaultHandlers, type ToolHandlers } from "@intake/core/engine";
+import { greeting } from "@intake/core/greeting";
+import { fakeModel, text, toolUse, type Step } from "./fake-model";
+import { logCapture, memoryStore, sign, testApp } from "./helpers";
 
 type App = Awaited<ReturnType<typeof testApp>>;
 let app: App | undefined;
@@ -36,8 +40,11 @@ function opened(ws: WebSocket): Promise<void> {
   });
 }
 
-function nextMessage(ws: WebSocket): Promise<Record<string, unknown>> {
-  return new Promise((resolve) => ws.once("message", (data) => resolve(JSON.parse(String(data)))));
+/** Every message the server sends, in order. */
+function collect(ws: WebSocket): Record<string, unknown>[] {
+  const inbox: Record<string, unknown>[] = [];
+  ws.on("message", (data) => inbox.push(JSON.parse(String(data))));
+  return inbox;
 }
 
 describe("GET /relay (WebSocket)", () => {
@@ -59,17 +66,21 @@ describe("GET /relay (WebSocket)", () => {
     ws.close();
   });
 
-  it("records the call on setup, echoes a final prompt, and records the end", async () => {
+  it("records the call on setup, streams the reply with last on the final token, records the end", async () => {
     const mem = memoryStore();
     const { host } = await start(mem);
     const ws = connect(host, { "x-twilio-signature": sign(`wss://${host}/relay`) });
     await opened(ws);
+    const inbox = collect(ws);
 
     ws.send(JSON.stringify({ type: "setup", callSid: "CA123", from: "+15550100002" }));
     ws.send(JSON.stringify({ type: "prompt", voicePrompt: "partial", last: false }));
     ws.send(JSON.stringify({ type: "prompt", voicePrompt: "I need a lawyer", last: true }));
-    const reply = await nextMessage(ws);
-    expect(reply).toEqual({ type: "text", token: "I heard: I need a lawyer", last: true });
+    await expect.poll(() => inbox.length).toBe(2);
+    expect(inbox).toEqual([
+      { type: "text", token: "I heard: ", last: false },
+      { type: "text", token: "I need a lawyer", last: true },
+    ]);
     expect(mem.started).toEqual([{ callSid: "CA123", callerNumber: "+15550100002" }]);
 
     ws.close();
@@ -84,5 +95,168 @@ describe("GET /relay (WebSocket)", () => {
     ws.send(JSON.stringify({ type: "setup", callSid: "CA124", from: "" }));
     await expect.poll(() => mem.started).toEqual([{ callSid: "CA124", callerNumber: null }]);
     ws.close();
+  });
+});
+
+// The real engine behind the relay, with a scripted model and an in-memory transcript.
+describe("relay with the engine", () => {
+  const NOW = new Date("2026-12-10T15:00:00Z");
+  const handlers: ToolHandlers = {
+    ...defaultHandlers,
+    save_intake: async () => ({ content: JSON.stringify({ saved: true, still_missing: [] }) }),
+  };
+
+  async function call(script: Step[]) {
+    const model = fakeModel(script);
+    const turns: [string, string][] = [];
+    const sessions: CallSession[] = [];
+    const logs = logCapture();
+    const mem = memoryStore();
+    app = await testApp(mem.store, {
+      logger: logs.logger,
+      speechMs: () => 0,
+      openSession: ({ callId, callSid, callerNumber, log }) => {
+        const session = new CallSession({
+          db: {} as Db,
+          callId,
+          callSid,
+          callerNumber,
+          client: model.client,
+          log,
+          handlers,
+          now: () => NOW,
+          writeTurn: async (who, t) => {
+            turns.push([who, t]);
+          },
+        });
+        sessions.push(session);
+        return session;
+      },
+    });
+    await app.listen({ port: 0, host: "127.0.0.1" });
+    const { port } = app.server.address() as AddressInfo;
+    const host = `127.0.0.1:${port}`;
+    const ws = connect(host, { "x-twilio-signature": sign(`wss://${host}/relay`) });
+    await opened(ws);
+    const inbox = collect(ws);
+    const say = (msg: Record<string, unknown>) => ws.send(JSON.stringify(msg));
+    say({ type: "setup", callSid: "CA200", from: "+15550100003" });
+    const finals = () => inbox.filter((m) => m.type === "text" && m.last === true);
+    return { ws, inbox, finals, say, turns, sessions, requests: model.requests, logs, mem };
+  }
+
+  const userBlocks = (m: { content: unknown }) => m.content as { type: string; text: string }[];
+
+  it("stores what was heard when the caller talks over a finished reply, and notes it next turn", async () => {
+    const reply = "I'm sorry to hear that. Could you tell me your full name, please?";
+    const heard = "I'm sorry to hear that. Could you";
+    const c = await call([
+      { content: [text(reply)], stop: "end_turn" },
+      { content: [text("Thank you, Robin.")], stop: "end_turn" },
+    ]);
+
+    c.say({ type: "prompt", voicePrompt: "I was in a car accident.", last: true });
+    await expect.poll(() => c.finals().length).toBe(1);
+    // Streamed word by word; the full reply was sent.
+    expect(
+      c.inbox
+        .filter((m) => m.type === "text")
+        .map((m) => m.token)
+        .join(""),
+    ).toBe(reply);
+
+    c.say({ type: "interrupt", utteranceUntilInterrupt: heard, durationUntilInterruptMs: 1800 });
+    c.say({ type: "prompt", voicePrompt: "Robin Fake.", last: true });
+    await expect.poll(() => c.finals().length).toBe(2);
+    c.ws.close();
+    await expect.poll(() => c.mem.ended).toEqual(["CA200"]);
+
+    // Stored turn equals utteranceUntilInterrupt.
+    expect(c.turns).toEqual([
+      ["assistant", greeting()],
+      ["caller", "I was in a car accident."],
+      ["assistant", heard],
+      ["caller", "Robin Fake."],
+      ["assistant", "Thank you, Robin."],
+    ]);
+
+    // History append-only: the full reply stays as sent, the note comes in the next user turn.
+    const [first, second] = c.requests;
+    expect(second!.messages.slice(0, first!.messages.length)).toEqual(first!.messages);
+    expect(second!.messages[first!.messages.length]).toEqual({
+      role: "assistant",
+      content: [expect.objectContaining({ type: "text", text: reply })],
+    });
+    const next = userBlocks(second!.messages.at(-1)!);
+    expect(next[0]!.text).toContain(`The caller heard only: "${heard}"`);
+    expect(next.at(-1)!.text).toBe("Robin Fake.");
+
+    // Latency per turn and per call; no transcript text in the log.
+    const latency = c.logs.lines.find((l) => l.msg === "relay: call latency");
+    expect(latency).toMatchObject({ callSid: "CA200", turns: 2 });
+    expect(typeof latency!.p50FirstTextMs).toBe("number");
+    expect(typeof latency!.p90FirstTextMs).toBe("number");
+    const logged = JSON.stringify(c.logs.lines);
+    expect(logged).not.toContain("car accident");
+    expect(logged).not.toContain("Robin");
+  });
+
+  it("aborts the stream on an interrupt mid-reply and keeps the cut-off reply out of the history", async () => {
+    const c = await call([
+      {
+        content: [text("I'm sorry to hear that. Could you tell me your full name, please?")],
+        stop: "end_turn",
+        hangAfterTokens: 3,
+      },
+      { content: [text("Of course, go ahead.")], stop: "end_turn" },
+    ]);
+
+    c.say({ type: "prompt", voicePrompt: "I was in a car accident.", last: true });
+    // Three tokens streamed; one is held back for `last`, so two reached Twilio.
+    await expect.poll(() => c.inbox.length).toBe(2);
+    c.say({ type: "interrupt", utteranceUntilInterrupt: "I'm sorry to" });
+    c.say({ type: "prompt", voicePrompt: "Sorry, one more thing.", last: true });
+    await expect.poll(() => c.finals().length).toBe(1);
+    expect(c.finals()[0]!.token).toBe("ahead.");
+    c.ws.close();
+    await expect.poll(() => c.mem.ended).toEqual(["CA200"]);
+
+    expect(c.turns.filter(([who]) => who === "assistant").map(([, t]) => t)).toEqual([
+      greeting(),
+      "I'm sorry to",
+      "Of course, go ahead.",
+    ]);
+    const [first, second] = c.requests;
+    // Only the new user turn was added: the aborted response was never part of the history.
+    expect(second!.messages).toHaveLength(first!.messages.length + 1);
+    expect(second!.messages.slice(0, first!.messages.length)).toEqual(first!.messages);
+    const next = userBlocks(second!.messages.at(-1)!);
+    expect(next[0]!.text).toContain('The caller heard only: "I\'m sorry to"');
+  });
+
+  it("speaks a filler before a slow tool, tracks the reply after it, and ends after the closing line", async () => {
+    const c = await call([
+      { content: [toolUse("get_available_slots", {})], stop: "tool_use" },
+      { content: [text("Booking isn't open yet, so I can set up a callback.")], stop: "end_turn" },
+      { content: [text("Thanks for calling."), toolUse("end_call", {})], stop: "tool_use" },
+    ]);
+
+    c.say({ type: "prompt", voicePrompt: "Can I book a time?", last: true });
+    await expect.poll(() => c.finals().length).toBe(2);
+    expect(c.inbox[0]).toEqual({
+      type: "text",
+      token: "Let me check the calendar.",
+      last: true,
+      interruptible: false,
+    });
+
+    c.say({ type: "prompt", voicePrompt: "No thanks, that's all.", last: true });
+    await expect.poll(() => c.inbox.some((m) => m.type === "end")).toBe(true);
+    expect(c.sessions[0]!.afterToolSpeech).toEqual([
+      { tools: ["get_available_slots"], spoken: "full" },
+    ]);
+    c.ws.close();
+    await expect.poll(() => c.mem.ended).toEqual(["CA200"]);
+    expect(c.turns.at(-1)).toEqual(["assistant", "Thanks for calling."]);
   });
 });

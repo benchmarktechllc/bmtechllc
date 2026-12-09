@@ -62,7 +62,8 @@ Before the call ends, say this closing line word for word: "${config.closingLine
 Then, once the caller has nothing more, call end_call. Say the closing line once, even if the call ends early because of an urgent situation.
 
 # Call context
-Each call's first user message starts with a <call_context> block from the phone system, not from the caller. It gives the firm's local date and time, whether the office is open, and the caller ID. If the office is closed, say in your first reply that the office is closed right now and that you can still take their details. Use the firm's timezone, ${config.timezone}, for every date and time you say.`;
+Each call's first user message starts with a <call_context> block from the phone system, not from the caller. It gives the firm's local date and time, whether the office is open, and the caller ID. If the office is closed, say in your first reply that the office is closed right now and that you can still take their details. Use the firm's timezone, ${config.timezone}, for every date and time you say.
+If the caller talks over you, the next user message starts with a <caller_interrupted> block from the phone system giving the part of your last reply the caller actually heard. Treat anything after that point as not said: if it mattered, say it again briefly, after responding to what the caller just said.`;
 }
 
 export interface CallContextInput {
@@ -82,5 +83,17 @@ export function callContext(input: CallContextInput, config: FirmConfig = firm):
     callerId ? `Caller ID: ${callerId}.` : "Caller ID: blocked or unavailable.",
     "The greeting has already been played to the caller.",
     "</call_context>",
+  ].join("\n");
+}
+
+/** The note that starts the user turn after an interruption. History is never edited instead. */
+export function heardOnlyNote(heard: string): string {
+  const said = heard.trim();
+  return [
+    "<caller_interrupted>",
+    said
+      ? `The caller interrupted your last reply. The caller heard only: "${said}"`
+      : "The caller interrupted your last reply before hearing any of it.",
+    "</caller_interrupted>",
   ].join("\n");
 }

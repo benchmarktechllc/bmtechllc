@@ -2,7 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { Db } from "../db";
 import { appendTurn } from "../db/intake";
 import { greeting } from "../greeting";
-import { callContext, systemPrompt } from "./prompt";
+import { callContext, heardOnlyNote, systemPrompt } from "./prompt";
+import { splitHeard } from "./speech";
 import {
   defaultHandlers,
   parseToolInput,
@@ -91,7 +92,35 @@ export interface TurnResult {
   requests: RequestStats[];
   ended: boolean;
   refused: boolean;
+  /** The turn was cut short by its abort signal (caller interruption or a new prompt). */
+  interrupted: boolean;
 }
+
+export interface TurnHooks {
+  /** Each text token as the model streams it. */
+  onText?: (delta: string) => void;
+  /** After each model response's text is complete (before any tools run). */
+  onResponseEnd?: () => void;
+  /** Before the tools of a response run. `spokeText` is true when that response had text. */
+  onBeforeTools?: (tools: string[], spokeText: boolean) => void;
+  /** Aborts the model stream; tools already started still finish so history stays well formed. */
+  signal?: AbortSignal;
+}
+
+/**
+ * Whether the reply that followed a tool result reached the caller in full.
+ * "full": the caller spoke after it without interrupting. "partial" / "none":
+ * the caller interrupted it. "call_ended": the call ended before we knew.
+ */
+export type SpokenState = "full" | "partial" | "none" | "call_ended";
+
+export interface AfterToolSpeech {
+  tools: string[];
+  spoken: SpokenState;
+}
+
+/** Writes one transcript turn. The default writes `call_turns` (skipped when consent is off). */
+export type TurnWriter = (speaker: "caller" | "assistant", text: string) => Promise<unknown>;
 
 export interface SessionOptions {
   db: Db;
@@ -105,6 +134,14 @@ export interface SessionOptions {
   now?: () => Date;
   /** Safety cap on model requests in one caller turn. */
   maxRequestsPerTurn?: number;
+  /** Replaces the `call_turns` writer (tests). */
+  writeTurn?: TurnWriter;
+}
+
+interface SpokenReply {
+  text: string;
+  /** Tools whose result this reply followed, if any. */
+  afterTools: string[] | null;
 }
 
 const SYSTEM: Anthropic.TextBlockParam[] = [
@@ -112,22 +149,36 @@ const SYSTEM: Anthropic.TextBlockParam[] = [
 ];
 
 /**
- * One phone call's conversation. The phone bridge (Slice 3), the simulator and
- * the scenario harness all drive it the same way: start(), then
- * handleCallerTurn() for each final caller utterance.
+ * One phone call's conversation. The phone bridge, the simulator and the
+ * scenario harness all drive it the same way: start(), handleCallerTurn() for
+ * each final caller utterance, and finish() when the call ends. The phone also
+ * calls interrupted() when the caller talks over a reply.
  *
- * History is append-only: nothing already sent to Claude is ever edited.
+ * History is append-only: nothing already sent to Claude is ever edited. What
+ * the caller actually heard goes into `call_turns`, and an interruption becomes
+ * a "caller heard only" note at the start of the next user turn.
+ *
+ * Assistant replies are held until we know how much the caller heard: the next
+ * caller turn means all of it, an interruption means part of it, and the end of
+ * the call means we can't tell (the full text is stored).
  */
 export class CallSession {
   /** The in-memory conversation, also used for the post-call summary. */
   readonly messages: Anthropic.MessageParam[] = [];
   readonly toolCalls: ToolCallRecord[] = [];
+  /** For each tool result followed by a reply, whether that reply was fully spoken. */
+  readonly afterToolSpeech: AfterToolSpeech[] = [];
   ended = false;
 
   private readonly config: ModelConfig;
   private readonly handlers: ToolHandlers;
   private readonly now: () => Date;
   private writes: Promise<unknown> = Promise.resolve();
+  /** Replies sent to the caller whose hearing isn't settled yet, oldest first. */
+  private unsettled: SpokenReply[] = [];
+  /** Set by interrupted(); sent as a note at the start of the next user turn. */
+  private heardOnly: string | null = null;
+  private finished = false;
 
   constructor(private readonly opts: SessionOptions) {
     this.config = opts.config ?? SONNET;
@@ -146,19 +197,19 @@ export class CallSession {
     await this.writes;
   }
 
-  async handleCallerTurn(
-    text: string,
-    hooks: { onText?: (delta: string) => void; signal?: AbortSignal } = {},
-  ): Promise<TurnResult> {
+  async handleCallerTurn(text: string, hooks: TurnHooks = {}): Promise<TurnResult> {
     const result: TurnResult = {
       replies: [],
       toolCalls: [],
       requests: [],
       ended: false,
       refused: false,
+      interrupted: false,
     };
-    if (this.ended) return result;
+    if (this.ended || this.finished) return result;
 
+    // The caller spoke after our last replies without interrupting: they heard them.
+    this.settle("full");
     this.writeTurn("caller", text);
     const content: Anthropic.TextBlockParam[] = [];
     if (this.messages.length === 0) {
@@ -167,13 +218,42 @@ export class CallSession {
         text: callContext({ now: this.now(), callerNumber: this.opts.callerNumber }),
       });
     }
+    if (this.heardOnly !== null) {
+      content.push({ type: "text", text: heardOnlyNote(this.heardOnly) });
+      this.heardOnly = null;
+    }
     content.push({ type: "text", text });
     this.messages.push({ role: "user", content });
 
     const maxRequests = this.opts.maxRequestsPerTurn ?? 8;
+    let afterTools: string[] | null = null;
     for (let i = 0; i < maxRequests; i++) {
-      const { message, stats } = await this.request(hooks);
+      if (hooks.signal?.aborted) {
+        result.interrupted = true;
+        return result;
+      }
+      let partial = "";
+      let response: Awaited<ReturnType<CallSession["request"]>>;
+      try {
+        response = await this.request({
+          ...hooks,
+          onText: (delta) => {
+            partial += delta;
+            hooks.onText?.(delta);
+          },
+        });
+      } catch (err) {
+        if (!hooks.signal?.aborted) throw err;
+        // Cut off mid-stream. The partial response never enters the history;
+        // whatever was already streamed may have been heard.
+        if (partial.trim()) this.unsettled.push({ text: partial.trim(), afterTools });
+        this.opts.log.info({ callSid: this.opts.callSid }, "engine: response aborted");
+        result.interrupted = true;
+        return result;
+      }
+      const { message, stats } = response;
       result.requests.push(stats);
+      hooks.onResponseEnd?.();
 
       if (message.stop_reason === "refusal") {
         // Slice 7 adds the spoken fallback and the follow-up task.
@@ -193,13 +273,18 @@ export class CallSession {
         .trim();
       if (reply) {
         result.replies.push(reply);
-        this.writeTurn("assistant", reply);
+        this.unsettled.push({ text: reply, afterTools });
+        afterTools = null;
       }
 
       const toolUses = message.content.filter(
         (b): b is Anthropic.ToolUseBlock => b.type === "tool_use",
       );
       if (toolUses.length === 0) return result;
+      hooks.onBeforeTools?.(
+        toolUses.map((u) => u.name),
+        reply.length > 0,
+      );
 
       const toolResults: Anthropic.ToolResultBlockParam[] = [];
       for (const use of toolUses) {
@@ -219,6 +304,7 @@ export class CallSession {
         });
       }
       this.messages.push({ role: "user", content: toolResults });
+      afterTools = [...(afterTools ?? []), ...toolUses.map((u) => u.name)];
 
       if (this.ended) {
         result.ended = true;
@@ -227,6 +313,52 @@ export class CallSession {
     }
     this.opts.log.error({ callSid: this.opts.callSid }, "engine: too many requests in one turn");
     return result;
+  }
+
+  /**
+   * The caller talked over us and heard only `heard` (Twilio's
+   * utteranceUntilInterrupt). Stores what was heard and queues the note for the
+   * next request. Call it after the interrupted turn has returned.
+   */
+  interrupted(heard: string): void {
+    if (this.finished) return;
+    const replies = this.unsettled;
+    this.unsettled = [];
+    const { fullCount, partial } = splitHeard(
+      replies.map((r) => r.text),
+      heard,
+    );
+    replies.forEach((r, i) => {
+      const said = i < fullCount ? r.text : i === fullCount ? partial : null;
+      if (said) this.writeTurn("assistant", said);
+      const state: SpokenState = i < fullCount ? "full" : said ? "partial" : "none";
+      if (r.afterTools) this.afterToolSpeech.push({ tools: r.afterTools, spoken: state });
+    });
+    this.heardOnly = heard.trim();
+    this.opts.log.info(
+      { callSid: this.opts.callSid, repliesHeardInFull: fullCount, heardChars: heard.length },
+      "engine: caller interrupted",
+    );
+  }
+
+  /**
+   * The call is over. Stores replies we couldn't confirm were heard (full text)
+   * and waits for every transcript write. Later turns are ignored.
+   */
+  async finish(): Promise<void> {
+    if (!this.finished) {
+      this.settle("call_ended");
+      this.finished = true;
+    }
+    await this.flush();
+  }
+
+  private settle(state: "full" | "call_ended") {
+    for (const r of this.unsettled) {
+      this.writeTurn("assistant", r.text);
+      if (r.afterTools) this.afterToolSpeech.push({ tools: r.afterTools, spoken: state });
+    }
+    this.unsettled = [];
   }
 
   private async request(hooks: { onText?: (delta: string) => void; signal?: AbortSignal }) {
@@ -305,8 +437,10 @@ export class CallSession {
 
   /** Queues a transcript write so turns land in order without blocking the model request. */
   private writeTurn(speaker: "caller" | "assistant", text: string) {
+    const write: TurnWriter =
+      this.opts.writeTurn ?? ((who, t) => appendTurn(this.opts.db, this.opts.callId, who, t));
     this.writes = this.writes.then(() =>
-      appendTurn(this.opts.db, this.opts.callId, speaker, text).catch((err: unknown) => {
+      write(speaker, text).catch((err: unknown) => {
         // Slice 7 adds the failure path.
         this.opts.log.error(
           { callSid: this.opts.callSid, ...errorFields(err) },
