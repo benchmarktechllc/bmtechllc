@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+cloudflared/*.json
+cloudflared/cert.pem
+
+# Local artefacts
+test-results/
+*.log
+.DS_Store
