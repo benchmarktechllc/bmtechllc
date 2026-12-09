@@ -1,0 +1,22 @@
+{
+  "name": "@intake/voice",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../../.env --import tsx --watch src/server.ts",
+    "start": "node --import tsx src/server.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/formbody": "9.0.2",
+    "@fastify/websocket": "11.3.8",
+    "@intake/core": "workspace:*",
+    "fastify": "5.12.8",
+    "tsx": "4.23.15",
+    "twilio": "6.4.0"
+  },
+  "devDependencies": {
+    "@types/ws": "8.18.2",
+    "ws": "8.23.1"
+  }
+}

@@ -1,0 +1,39 @@
+import { z } from "zod";
+
+const emptyToUndefined = (v: unknown) => (v === "" ? undefined : v);
+
+const dbSchema = z.object({
+  DATABASE_URL: z.string().url(),
+});
+
+const voiceSchema = dbSchema.extend({
+  TWILIO_AUTH_TOKEN: z.string().min(1, "TWILIO_AUTH_TOKEN is required"),
+  PUBLIC_BASE_URL: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .url()
+      .refine((u) => u.startsWith("https://"), "PUBLIC_BASE_URL must start with https://")
+      .transform((u) => u.replace(/\/+$/, ""))
+      .optional(),
+  ),
+  PORT: z.coerce.number().int().positive().default(8080),
+  HOST: z.string().default("0.0.0.0"),
+  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+});
+
+export type DbEnv = z.infer<typeof dbSchema>;
+export type VoiceEnv = z.infer<typeof voiceSchema>;
+
+function parse<T extends z.ZodType>(schema: T, source: NodeJS.ProcessEnv): z.infer<T> {
+  const result = schema.safeParse(source);
+  if (!result.success) {
+    // Report variable names and problems only, never values.
+    const problems = result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new Error(`Invalid environment: ${problems}`);
+  }
+  return result.data;
+}
+
+export const loadDbEnv = (source = process.env): DbEnv => parse(dbSchema, source);
+export const loadVoiceEnv = (source = process.env): VoiceEnv => parse(voiceSchema, source);

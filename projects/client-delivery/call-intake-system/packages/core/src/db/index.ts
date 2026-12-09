@@ -1,0 +1,38 @@
+import { count, eq, isNull, and } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import * as schema from "./schema";
+
+export { schema };
+
+export type Db = ReturnType<typeof createDb>["db"];
+
+export function createDb(databaseUrl: string) {
+  const sql = postgres(databaseUrl, { max: 5, onnotice: () => {} });
+  const db = drizzle(sql, { schema });
+  return { db, close: () => sql.end({ timeout: 5 }) };
+}
+
+/** Creates the call row on `setup`. Safe to repeat for the same call SID. */
+export async function recordCallStart(
+  db: Db,
+  input: { callSid: string; callerNumber: string | null },
+): Promise<void> {
+  await db
+    .insert(schema.calls)
+    .values({ twilioCallSid: input.callSid, callerNumber: input.callerNumber })
+    .onConflictDoNothing({ target: schema.calls.twilioCallSid });
+}
+
+/** Sets the end time once; later calls for the same SID change nothing. */
+export async function recordCallEnd(db: Db, callSid: string, endedAt = new Date()): Promise<void> {
+  await db
+    .update(schema.calls)
+    .set({ endedAt })
+    .where(and(eq(schema.calls.twilioCallSid, callSid), isNull(schema.calls.endedAt)));
+}
+
+export async function countCalls(db: Db): Promise<number> {
+  const [row] = await db.select({ n: count() }).from(schema.calls);
+  return row?.n ?? 0;
+}

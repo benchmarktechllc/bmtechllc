@@ -1,0 +1,64 @@
+name: call-intake
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: intake
+      POSTGRES_DB: intake
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    # Localhost only, on a free port (5432 is taken on this workstation). Used by tests.
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U intake -d intake"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  voice:
+    build:
+      context: .
+      dockerfile: apps/voice/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://intake:${POSTGRES_PASSWORD}@postgres:5432/intake
+      PORT: "8080"
+    # No host port: only cloudflared reaches it, over the Compose network.
+    expose:
+      - "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      DATABASE_URL: postgres://intake:${POSTGRES_PASSWORD}@postgres:5432/intake
+    # Localhost only; staff reach it over an SSH tunnel. Never routed through cloudflared.
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      voice:
+        condition: service_started
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2
+    # Temporary quick tunnel (see docs/DECISIONS.md). Its address changes on every restart:
+    # `pnpm tunnel:url` prints it.
+    command: tunnel --no-autoupdate --url http://voice:8080
+    depends_on:
+      - voice
+    restart: unless-stopped
+
+volumes:
+  pgdata:

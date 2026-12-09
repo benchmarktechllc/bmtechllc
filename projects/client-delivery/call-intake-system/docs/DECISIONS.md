@@ -34,3 +34,11 @@ Agreed 2026-12-09 for the three-day demo. See `SPEC.md`. Options considered: (A)
 | Public URL | Named Cloudflare Tunnel on a BMTech-owned domain, `voice.<domain>` only | Stable `wss://` for Twilio with no inbound ports opened. |
 | Dashboard access | Not routed through the tunnel; staff use an SSH tunnel to port 3000 | The public surface stays at the three signed voice endpoints. |
 | Pilot hosting | Move to a managed host in a US region before any real caller | The workstation holds other clients' code and has 2 vCPU / 3.7 GB RAM. |
+
+## Changes after 2026-12-09
+
+| Date | Change | Why | Revisit |
+|---|---|---|---|
+| 2026-12-09 | **Temporary:** Cloudflare quick tunnel (`cloudflared tunnel --url`, random `*.trycloudflare.com` address) instead of a named tunnel on a BMTech domain | No BMTech domain is on Cloudflare yet; this unblocks Slice 1 without one. The address changes on every cloudflared restart, so the Twilio number's webhook must be updated each time, and Cloudflare gives no uptime promise. | Before the Day 3 demo runs: move to a stable address (named tunnel on a BMTech domain, or another fixed-address tunnel if a new vendor is agreed). |
+| 2026-12-09 | TypeScript 6.0 instead of 7.x | typescript-eslint 8.75 supports TypeScript `<6.1` only. | When typescript-eslint supports 7. |
+| 2026-12-09 | `welcomeGreetingInterruptible="none"` | The greeting carries the AI and transcription disclosure, so the caller always hears it in full. | — |

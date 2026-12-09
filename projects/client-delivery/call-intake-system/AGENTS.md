@@ -47,11 +47,10 @@ Instructions for any coding agent (Claude Code, Codex, or others) working in thi
 
 ## Commands
 
-None exist yet. Slice 1 creates them, and this section must be updated then. Expected:
+See "Setup and commands" in `README.md`. Before a slice is done: `pnpm lint`, `pnpm typecheck` and `pnpm test` with Postgres up and `DATABASE_URL` set, so the database tests run instead of being skipped. `pnpm sim` comes in Slice 2.
 
-| Command | Purpose |
-|---|---|
-| `pnpm install` | Install workspace dependencies |
-| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Required checks before calling a slice done |
-| `pnpm sim` | Text simulator against the real engine (Slice 2) |
-| `docker compose up` | postgres, voice, web, cloudflared |
+Gotchas:
+
+- Import `@intake/core/migrate` only from the voice server and tests. The web bundler can't handle the migrations folder.
+- pnpm enforces a minimum release age on dependencies. If a version is too new, pick an older one. Don't add a `minimumReleaseAgeExclude` entry. Only packages listed under `allowBuilds` in `pnpm-workspace.yaml` may run install scripts.
+- The quick-tunnel address changes on every cloudflared restart. Twilio's webhook must be updated to match (`pnpm tunnel:url`).
