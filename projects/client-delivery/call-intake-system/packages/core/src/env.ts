@@ -22,6 +22,11 @@ const voiceSchema = dbSchema.extend({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
 
+/** The simulator and scenario harness: a database and the Anthropic API. */
+const engineSchema = dbSchema.extend({
+  ANTHROPIC_API_KEY: z.string().min(1, "ANTHROPIC_API_KEY is required"),
+});
+
 export type DbEnv = z.infer<typeof dbSchema>;
 export type VoiceEnv = z.infer<typeof voiceSchema>;
 
@@ -36,4 +41,5 @@ function parse<T extends z.ZodType>(schema: T, source: NodeJS.ProcessEnv): z.inf
 }
 
 export const loadDbEnv = (source = process.env): DbEnv => parse(dbSchema, source);
+export const loadEngineEnv = (source = process.env) => parse(engineSchema, source);
 export const loadVoiceEnv = (source = process.env): VoiceEnv => parse(voiceSchema, source);

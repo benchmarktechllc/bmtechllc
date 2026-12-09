@@ -40,17 +40,19 @@ set -a; . ./.env; set +a  # lets the database tests run; without DATABASE_URL th
 pnpm lint && pnpm typecheck && pnpm test
 ```
 
-| Command                           | What it does                                                                                 |
-| --------------------------------- | -------------------------------------------------------------------------------------------- |
-| `pnpm lint`                       | ESLint and the Prettier check (`pnpm format` fixes formatting)                               |
-| `pnpm typecheck`                  | `tsc` in every package                                                                       |
-| `pnpm test`                       | Vitest: unit tests, plus the database tests when `DATABASE_URL` is set                       |
-| `pnpm db:generate --name <name>`  | New Drizzle migration after a schema change. The voice server applies migrations at startup. |
-| `pnpm dev:voice` / `pnpm dev:web` | Run one app on the host, reading `.env`                                                      |
-| `docker compose up -d`            | postgres, voice, web (127.0.0.1:3000) and cloudflared                                        |
-| `pnpm tunnel:url`                 | Prints the current quick-tunnel address and the Twilio webhook URLs to set                   |
+| Command                           | What it does                                                                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm lint`                       | ESLint and the Prettier check (`pnpm format` fixes formatting)                                                                                  |
+| `pnpm typecheck`                  | `tsc` in every package                                                                                                                          |
+| `pnpm test`                       | Vitest: unit tests, plus the database tests when `DATABASE_URL` is set                                                                          |
+| `pnpm db:generate --name <name>`  | New Drizzle migration after a schema change. The voice server applies migrations at startup.                                                    |
+| `pnpm dev:voice` / `pnpm dev:web` | Run one app on the host, reading `.env`                                                                                                         |
+| `docker compose up -d`            | postgres, voice, web (127.0.0.1:3000) and cloudflared                                                                                           |
+| `pnpm tunnel:url`                 | Prints the current quick-tunnel address and the Twilio webhook URLs to set                                                                      |
+| `pnpm sim`                        | Text chat with the engine as the caller (`--blocked`, `--from`, `--at <ISO>`, `--model haiku`, `--keep`). Reads `.env`; calls the Anthropic API |
+| `pnpm scenarios`                  | Scenario suite, 3 runs each, pass rules from the spec (`--only a,b`, `--runs`, `--model haiku`). Reads `.env`; calls the Anthropic API          |
 
-Layout: `packages/core` (firm config, greeting, env, database), `apps/voice` (Fastify, Twilio webhooks and the ConversationRelay WebSocket), `apps/web` (Next.js dashboard).
+Layout: `packages/core` (firm config, greeting, env, database, conversation engine in `src/engine`, simulator and scenarios in `sim/`), `apps/voice` (Fastify, Twilio webhooks and the ConversationRelay WebSocket), `apps/web` (Next.js dashboard).
 
 ### Connecting the Twilio number (quick tunnel)
 

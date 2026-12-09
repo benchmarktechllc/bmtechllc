@@ -36,3 +36,6 @@ export async function countCalls(db: Db): Promise<number> {
   const [row] = await db.select({ n: count() }).from(schema.calls);
   return row?.n ?? 0;
 }
+
+export { appendTurn, getCallBySid, saveIntake } from "./intake";
+export type { IntakeField, IntakeInput, IntakeResult } from "./intake";

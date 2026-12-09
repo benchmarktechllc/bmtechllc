@@ -7,18 +7,25 @@
     "./greeting": "./src/greeting.ts",
     "./env": "./src/env.ts",
     "./db": "./src/db/index.ts",
-    "./migrate": "./src/db/migrate.ts"
+    "./migrate": "./src/db/migrate.ts",
+    "./engine": "./src/engine/index.ts",
+    "./clock": "./src/clock.ts",
+    "./phone": "./src/phone.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "sim": "node --env-file-if-exists=../../.env --import tsx sim/cli.ts",
+    "scenarios": "node --env-file-if-exists=../../.env --import tsx sim/run-scenarios.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0",
     "drizzle-orm": "0.45.4",
     "postgres": "4.2.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "drizzle-kit": "0.31.11"
+    "drizzle-kit": "0.31.11",
+    "tsx": "4.23.15"
   }
 }

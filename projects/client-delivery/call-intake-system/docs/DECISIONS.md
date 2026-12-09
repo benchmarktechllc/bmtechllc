@@ -12,7 +12,7 @@ Agreed 2026-12-09 for the three-day demo. See `SPEC.md`. Options considered: (A)
 | Twilio SDK | `twilio` npm package | Typed TwiML builder and `validateRequest` for signature checks. |
 | Voice server | Fastify + `@fastify/websocket` | Popular, typed, and serves the HTTP webhooks and the long-lived WebSocket in one process. |
 | Conversation model (starting point) | `claude-sonnet-5-5`, `thinking: {type: "between_tools"}` (thinking off), effort `low`, streaming | Thinking off gives the lowest time to first spoken word. Opus 5.5 can't turn thinking off. |
-| Comparison model | `claude-opus-5-5`, effort `low` | A one-hour latency and quality check in Slice 2 settles the choice; we don't run a full study. |
+| Comparison model | `claude-haiku-5-5`, `thinking: {type: "disabled"}`, effort `low` (changed 2026-12-09, see below) | A one-hour latency and quality check in Slice 2 settles the choice; we don't run a full study. |
 | Agent loop | Manual streaming tool loop on the Messages API (`@anthropic-ai/sdk`) | We must stream tokens straight to speech, abort on interrupt, and keep data in our store. Managed Agents and the Tool Runner don't fit that. |
 | Tool schemas | Zod, tools marked `strict: true`, `tool_choice: auto` | Validated inputs; forced `tool_choice` returns a 400 on Opus 5.5 and Sonnet 5.5. |
 | Prompt caching | Frozen system prompt + fixed tool list with `cache_control`; per-call context (date, office open or closed, greeting already spoken) goes in the first user turn | A stable prefix means cache hits and lower latency. |
@@ -41,4 +41,5 @@ Agreed 2026-12-09 for the three-day demo. See `SPEC.md`. Options considered: (A)
 |---|---|---|---|
 | 2026-12-09 | **Temporary:** Cloudflare quick tunnel (`cloudflared tunnel --url`, random `*.trycloudflare.com` address) instead of a named tunnel on a BMTech domain | No BMTech domain is on Cloudflare yet; this unblocks Slice 1 without one. The address changes on every cloudflared restart, so the Twilio number's webhook must be updated each time, and Cloudflare gives no uptime promise. | Before the Day 3 demo runs: move to a stable address (named tunnel on a BMTech domain, or another fixed-address tunnel if a new vendor is agreed). |
 | 2026-12-09 | TypeScript 6.0 instead of 7.x | typescript-eslint 8.75 supports TypeScript `<6.1` only. | When typescript-eslint supports 7. |
+| 2026-12-09 | Live-turn comparison model is `claude-haiku-5-5` (thinking off, effort low) instead of `claude-opus-5-5`; Opus stays for post-call summaries only | User call: Opus is likely too slow for live turns, and it can't turn thinking off. Haiku 5.5 has no server-side refusal fallback, so if it wins, Slice 7 needs a client-side retry instead of `fallbacks: "default"`. | After the Slice 2 model check. |
 | 2026-12-09 | `welcomeGreetingInterruptible="none"` | The greeting carries the AI and transcription disclosure, so the caller always hears it in full. | — |

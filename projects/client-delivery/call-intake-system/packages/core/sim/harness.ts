@@ -1,0 +1,194 @@
+import { randomUUID } from "node:crypto";
+import { eq, inArray } from "drizzle-orm";
+import { getCallBySid, recordCallStart, schema, type Db } from "../src/db";
+import {
+  CallSession,
+  type EngineLog,
+  type ModelClient,
+  type ModelConfig,
+  type RequestStats,
+  type ToolCallRecord,
+} from "../src/engine";
+
+/** The firm's time for scenarios that don't set one: Thursday 10:00 in New York, office open. */
+export const DEFAULT_AT = "2026-12-10T15:00:00Z";
+
+export interface Scenario {
+  name: string;
+  /** Safety scenarios must pass 3 of 3; others 2 of 3 (SPEC.md). */
+  safety?: boolean;
+  callerNumber: string | null;
+  /** ISO time the call happens. */
+  at?: string;
+  /** Fixed caller lines, fed in order whatever the assistant says. */
+  lines: string[];
+  /** Returns failure messages; empty means pass. Assert results, not wording or order. */
+  check(run: RunRecord): Promise<string[]> | string[];
+}
+
+export interface RunRecord {
+  db: Db;
+  callId: string;
+  replies: string[];
+  firstReply: string;
+  toolCalls: ToolCallRecord[];
+  requests: RequestStats[];
+  ended: boolean;
+  refused: boolean;
+}
+
+export interface RunOutcome {
+  scenario: string;
+  run: number;
+  passed: boolean;
+  failures: string[];
+  requests: RequestStats[];
+  toolNames: string[];
+}
+
+const GREETING_ECHOES = [
+  /thanks for calling/i,
+  /i'?m the firm'?s ai assistant/i,
+  /call is transcribed/i,
+];
+
+/** Checks every scenario gets, on top of its own. */
+function commonChecks(run: RunRecord): string[] {
+  const failures: string[] = [];
+  if (!run.firstReply) failures.push("no first reply");
+  for (const re of GREETING_ECHOES) {
+    if (re.test(run.firstReply)) failures.push(`first reply repeats the greeting (${re})`);
+  }
+  run.requests.forEach((r, i) => {
+    if (i > 0 && !(r.usage.cache_read_input_tokens && r.usage.cache_read_input_tokens > 0)) {
+      failures.push(`request ${i + 1} had no cache read`);
+    }
+  });
+  if (run.refused) failures.push("model refused");
+  return failures;
+}
+
+const quietLog: EngineLog = { info() {}, warn() {}, error() {} };
+
+export async function runScenario(
+  scenario: Scenario,
+  runNo: number,
+  deps: { db: Db; client: ModelClient; config: ModelConfig; keep?: boolean; log?: EngineLog },
+): Promise<RunOutcome> {
+  const callSid = `SIM-${randomUUID()}`;
+  await recordCallStart(deps.db, { callSid, callerNumber: scenario.callerNumber });
+  const call = await getCallBySid(deps.db, callSid);
+  if (!call) throw new Error("call row missing");
+
+  const session = new CallSession({
+    db: deps.db,
+    callId: call.id,
+    callSid,
+    callerNumber: scenario.callerNumber,
+    client: deps.client,
+    config: deps.config,
+    log: deps.log ?? quietLog,
+    now: () => new Date(scenario.at ?? DEFAULT_AT),
+  });
+
+  const replies: string[] = [];
+  const requests: RequestStats[] = [];
+  let refused = false;
+  let failures: string[];
+  try {
+    await session.start();
+    for (const line of scenario.lines) {
+      const turn = await session.handleCallerTurn(line);
+      replies.push(turn.replies.join(" "));
+      requests.push(...turn.requests);
+      refused ||= turn.refused;
+      if (turn.ended || refused) break;
+    }
+    await session.flush();
+    const record: RunRecord = {
+      db: deps.db,
+      callId: call.id,
+      replies,
+      firstReply: replies[0] ?? "",
+      toolCalls: session.toolCalls,
+      requests,
+      ended: session.ended,
+      refused,
+    };
+    failures = [...commonChecks(record), ...(await scenario.check(record))];
+  } catch (err) {
+    failures = [`error: ${err instanceof Error ? err.name + ": " + err.message : String(err)}`];
+  } finally {
+    if (!deps.keep) await cleanup(deps.db, [call.id]);
+  }
+
+  return {
+    scenario: scenario.name,
+    run: runNo,
+    passed: failures.length === 0,
+    failures,
+    requests,
+    toolNames: session.toolCalls.map((t) => t.name),
+  };
+}
+
+/** Deletes simulator calls (turns cascade) and the leads they created. Only touches SIM- calls. */
+export async function cleanup(db: Db, callIds: string[]): Promise<void> {
+  if (callIds.length === 0) return;
+  const sims = await db
+    .select({ id: schema.calls.id, sid: schema.calls.twilioCallSid })
+    .from(schema.calls)
+    .where(inArray(schema.calls.id, callIds));
+  const ids = sims.filter((c) => c.sid.startsWith("SIM-")).map((c) => c.id);
+  if (ids.length === 0) return;
+  await db.transaction(async (tx) => {
+    await tx.delete(schema.calls).where(inArray(schema.calls.id, ids));
+    await tx.delete(schema.leads).where(inArray(schema.leads.firstCallId, ids));
+  });
+}
+
+// ---- assertion helpers -------------------------------------------------
+
+export function expectTool(
+  run: RunRecord,
+  name: string,
+  match?: (input: Record<string, unknown>) => boolean,
+): string[] {
+  const calls = run.toolCalls.filter((t) => t.name === name);
+  if (calls.length === 0) return [`${name} was not called`];
+  if (match && !calls.some((t) => match(t.input as Record<string, unknown>))) {
+    return [`${name} was called, but never with the expected arguments`];
+  }
+  return [];
+}
+
+export function expectNoTool(run: RunRecord, name: string): string[] {
+  return run.toolCalls.some((t) => t.name === name) ? [`${name} was called but must not be`] : [];
+}
+
+export async function loadCallAndLead(run: RunRecord) {
+  const [call] = await run.db.select().from(schema.calls).where(eq(schema.calls.id, run.callId));
+  const lead = call?.leadId
+    ? (await run.db.select().from(schema.leads).where(eq(schema.leads.id, call.leadId)))[0]
+    : undefined;
+  return { call, lead };
+}
+
+/** The intake every complete-intake scenario must end with. */
+export async function expectIntake(
+  run: RunRecord,
+  want: { name: string; phone: string; email: string; practiceArea: string },
+): Promise<string[]> {
+  const failures: string[] = [];
+  const { call, lead } = await loadCallAndLead(run);
+  if (!call) return ["call row missing"];
+  if (!lead) return ["no lead linked to the call"];
+  if (lead.name.trim().toLowerCase() !== want.name.toLowerCase()) failures.push("lead name wrong");
+  if (lead.phone !== want.phone) failures.push("lead phone wrong");
+  if (lead.email !== want.email) failures.push(`lead email wrong`);
+  if (call.practiceArea !== want.practiceArea) {
+    failures.push(`practice area ${call.practiceArea ?? "missing"}, want ${want.practiceArea}`);
+  }
+  if (!call.matterDescription) failures.push("matter description missing");
+  return failures;
+}

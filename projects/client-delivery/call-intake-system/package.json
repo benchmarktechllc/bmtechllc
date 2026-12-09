@@ -11,6 +11,8 @@
     "format": "prettier --write .",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
+    "sim": "pnpm --filter @intake/core sim",
+    "scenarios": "pnpm --filter @intake/core scenarios",
     "db:generate": "pnpm --filter @intake/core db:generate",
     "dev:voice": "pnpm --filter @intake/voice dev",
     "dev:web": "pnpm --filter @intake/web dev",
