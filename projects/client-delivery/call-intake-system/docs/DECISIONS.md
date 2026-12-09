@@ -1,0 +1,36 @@
+# Decisions
+
+Agreed 2026-12-09 for the three-day demo. See `SPEC.md`. Options considered: (A) this TypeScript stack, (B) a Python FastAPI voice server with a Next.js dashboard, (C) a managed voice-agent platform (Vapi or Retell) with Claude as its model. A won: one language, the schema and types shared between the voice server and dashboard, and full control of the conversation history and the greeting. C would keep law-firm call audio and transcripts with another vendor.
+
+## Stack
+
+| Area | Choice | Why (one line) |
+|---|---|---|
+| Language | TypeScript (strict), Node 22 LTS | One typed language for the voice server, dashboard, shared schema and tests. |
+| Repo layout | pnpm workspaces: `apps/voice`, `apps/web`, `packages/core` (db, config, engine, tools) | The engine and schema are shared by the voice server, simulator and dashboard without duplication. |
+| Telephony and speech | Twilio Programmable Voice + ConversationRelay (`<Connect><ConversationRelay>`) | Twilio does speech-to-text, text-to-speech and barge-in; we write no audio code. |
+| Twilio SDK | `twilio` npm package | Typed TwiML builder and `validateRequest` for signature checks. |
+| Voice server | Fastify + `@fastify/websocket` | Popular, typed, and serves the HTTP webhooks and the long-lived WebSocket in one process. |
+| Conversation model (starting point) | `claude-sonnet-5-5`, `thinking: {type: "between_tools"}` (thinking off), effort `low`, streaming | Thinking off gives the lowest time to first spoken word. Opus 5.5 can't turn thinking off. |
+| Comparison model | `claude-opus-5-5`, effort `low` | A one-hour latency and quality check in Slice 2 settles the choice; we don't run a full study. |
+| Agent loop | Manual streaming tool loop on the Messages API (`@anthropic-ai/sdk`) | We must stream tokens straight to speech, abort on interrupt, and keep data in our store. Managed Agents and the Tool Runner don't fit that. |
+| Tool schemas | Zod, tools marked `strict: true`, `tool_choice: auto` | Validated inputs; forced `tool_choice` returns a 400 on Opus 5.5 and Sonnet 5.5. |
+| Prompt caching | Frozen system prompt + fixed tool list with `cache_control`; per-call context (date, office open or closed, greeting already spoken) goes in the first user turn | A stable prefix means cache hits and lower latency. |
+| Conversation history | Append-only; an interruption is recorded as a "caller heard only: …" note | Editing sent turns breaks the history-editing check (enforced on new accounts). |
+| Refusal handling | Check `stop_reason: "refusal"`; server-side `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`), then the callback path | A declined reply arrives as HTTP 200; the caller always gets a safe exit. |
+| Post-call summary | `claude-opus-5-5`, structured output (`output_config.format`), effort `medium` | Not latency-sensitive; fixed JSON shape; runs once per call. |
+| Database | PostgreSQL 17 | Transactional booking and unique constraints; well known. |
+| ORM and migrations | Drizzle ORM + drizzle-kit | Typed schema shared across apps; SQL-first migrations. |
+| Dashboard | Next.js (App Router, server components) | Popular and typed; reads Postgres directly through `packages/core`. |
+| UI | Tailwind CSS + shadcn/ui | Fast, accessible components without design work. |
+| Live updates | Client polling every 5 s (`router.refresh()`) | "Within seconds" without the complexity of WebSockets or SSE. |
+| Staff auth | Better Auth, email and password, users created by a seed script | Typed, works with Drizzle, and records who marked an item done. |
+| Background jobs | In-process in the voice server: summary on socket close (Twilio status callback as backstop), daily slot generation | No queue infrastructure for a demo; idempotent through unique keys. |
+| Config | Zod-validated env + `firm.config.ts` (firm name, timezone, hours, slot length, attorney count, fee statement, closing line, consent wording) | Firm-specific text lives in one checked place. |
+| Tests | Vitest; the text simulator drives the same engine; a Claude rubric grader for advice pressure | One runner for unit and scenario tests. |
+| Lint and format | ESLint + Prettier, `tsc --noEmit` | Standard and documented. |
+| Logging | pino (Fastify's logger), call SID on every line, no transcript text in logs | Debug calls without leaking content. |
+| Hosting (demo) | Docker Compose on the BMTech dev workstation: postgres, voice, web, cloudflared | Already available; Compose matches local development. |
+| Public URL | Named Cloudflare Tunnel on a BMTech-owned domain, `voice.<domain>` only | Stable `wss://` for Twilio with no inbound ports opened. |
+| Dashboard access | Not routed through the tunnel; staff use an SSH tunnel to port 3000 | The public surface stays at the three signed voice endpoints. |
+| Pilot hosting | Move to a managed host in a US region before any real caller | The workstation holds other clients' code and has 2 vCPU / 3.7 GB RAM. |
