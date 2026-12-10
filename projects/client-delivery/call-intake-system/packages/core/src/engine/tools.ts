@@ -1,9 +1,11 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
-import { PRACTICE_AREAS } from "../firm.config";
+import { addDays, localTime, officeHoursOn, spokenDate } from "../clock";
+import { firm, PRACTICE_AREAS } from "../firm.config";
 import type { Db } from "../db";
 import { bookConsultation, openTimes, type OpenTime } from "../db/booking";
 import { saveIntake } from "../db/intake";
+import { escalate, scheduleCallback } from "../db/outcomes";
 
 /**
  * The full tool list, declared from the first slice so the cached prefix never
@@ -221,14 +223,106 @@ export const defaultHandlers: ToolHandlers = {
         };
     }
   },
-  // Stub until Slice 5: nothing is stored yet.
-  schedule_callback: async () => ({ content: json({ scheduled: true }) }),
-  // Stub until Slice 5: no task is created yet.
-  escalate_to_human: async () => ({ content: json({ escalated: true }) }),
+  schedule_callback: async (input, ctx) => {
+    const date = input.date.trim();
+    if (!isLocalDate(date)) {
+      return { content: json({ error: "date must be a date as YYYY-MM-DD." }), isError: true };
+    }
+    const problem = callbackDayProblem(date, ctx.now());
+    if (problem) {
+      return {
+        content: json({
+          scheduled: false,
+          error: problem.error,
+          ...(problem.nextOpenDay && {
+            next_open_day: problem.nextOpenDay,
+            say_next_open_day: spokenDate(problem.nextOpenDay),
+          }),
+          note: "Ask the caller for another day.",
+        }),
+        isError: true,
+      };
+    }
+    await scheduleCallback(ctx.db, {
+      callId: ctx.callId,
+      date,
+      window: input.window,
+      targetRole: input.target_role,
+    });
+    return {
+      content: json({
+        scheduled: true,
+        day: spokenDate(date),
+        window: input.window,
+        who: input.target_role === "attorney" ? "an attorney" : "the office staff",
+        next: "Confirm the day, the time of day and who will call, aloud.",
+      }),
+    };
+  },
+  escalate_to_human: async (input, ctx) => {
+    await escalate(ctx.db, { callId: ctx.callId, reason: input.reason, summary: input.summary });
+    return {
+      content: json({
+        escalated: true,
+        ...(input.reason === "immediate_danger" && {
+          first:
+            "If you have not said it yet, tell the caller to hang up and call nine one one now.",
+        }),
+        next: "Tell the caller someone from the office will call them back shortly. If you don't have their name and a callback number yet, ask for them briefly.",
+      }),
+    };
+  },
   // Stub until Slice 6: consent is not changed yet.
   record_consent_objection: async () => ({ content: json({ transcript_saving: "stopped" }) }),
   end_call: async () => ({ content: json({ ended: true }), endCall: true }),
 };
+
+/** How far ahead a callback may be scheduled, in local days. */
+const CALLBACK_DAYS_AHEAD = 30;
+
+/**
+ * Why a callback can't be on this local date, or null when it can: the date
+ * has passed, is too far ahead, or the office is closed that day (or has
+ * already closed today). Offers the first open day on or after the asked-for
+ * date, when there is one within the limit.
+ */
+export function callbackDayProblem(
+  date: string,
+  now: Date,
+  config = firm,
+): { error: string; nextOpenDay: string | null } | null {
+  const t = localTime(now, config);
+  const closesToday = officeHoursOn(t.date, config)?.close;
+  const openOn = (d: string) =>
+    officeHoursOn(d, config) !== null && (d !== t.date || t.minutes < closesToday!);
+  // The first open day on or after the asked-for date (or today, if that has passed).
+  const nextOpenDay = () => {
+    const from = date > t.date ? date : t.date;
+    for (let i = 0; i <= 14; i++) {
+      const d = addDays(from, i);
+      if (d > addDays(t.date, CALLBACK_DAYS_AHEAD)) break;
+      if (openOn(d)) return d;
+    }
+    return null;
+  };
+  if (date < t.date) return { error: "That date has already passed.", nextOpenDay: nextOpenDay() };
+  if (date > addDays(t.date, CALLBACK_DAYS_AHEAD)) {
+    return {
+      error: `That is more than ${CALLBACK_DAYS_AHEAD} days away.`,
+      nextOpenDay: nextOpenDay(),
+    };
+  }
+  if (!openOn(date)) {
+    return {
+      error:
+        date === t.date && officeHoursOn(date, config)
+          ? "The office has closed for today."
+          : "The office is closed that day.",
+      nextOpenDay: nextOpenDay(),
+    };
+  }
+  return null;
+}
 
 const isLocalDate = (v: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));

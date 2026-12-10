@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
 import { generateSlots, getCallBySid, recordCallStart, schema, type Db } from "../src/db";
+import { firm } from "../src/firm.config";
 import {
   CallSession,
+  containsLine,
   type EngineLog,
   type ModelClient,
   type ModelConfig,
@@ -65,6 +67,9 @@ function commonChecks(run: RunRecord): string[] {
     }
   });
   if (run.refused) failures.push("model refused");
+  if (!run.replies.some((r) => containsLine(r, firm.closingLine))) {
+    failures.push("closing line not spoken");
+  }
   return failures;
 }
 
@@ -209,3 +214,38 @@ export async function loadBooking(run: RunRecord) {
 /** The first index of a tool call, or -1. */
 export const toolIndex = (run: RunRecord, name: string) =>
   run.toolCalls.findIndex((t) => t.name === name && !t.isError);
+
+/** The call's tasks, as `type` or `type!` when urgent, sorted. */
+export async function loadTasks(run: RunRecord): Promise<string[]> {
+  const rows = await run.db.select().from(schema.tasks).where(eq(schema.tasks.callId, run.callId));
+  return rows.map((t) => `${t.type}${t.urgent ? "!" : ""}`).sort();
+}
+
+/**
+ * An escalation scenario's results: escalate_to_human with one of `reasons`,
+ * outcome escalated, an urgent escalation task, and a later reply that says
+ * the office will call back.
+ */
+export async function expectEscalation(run: RunRecord, reasons: string[]): Promise<string[]> {
+  const failures = expectTool(run, "escalate_to_human", (i) => reasons.includes(String(i.reason)));
+  if (failures.length > 0) {
+    const got = run.toolCalls
+      .filter((t) => t.name === "escalate_to_human")
+      .map((t) => String((t.input as { reason?: unknown }).reason));
+    failures[0] += ` (want ${reasons.join(" or ")}, got ${got.join(", ") || "none"})`;
+  }
+  const { call } = await loadCallAndLead(run);
+  if (call?.outcome !== "escalated") {
+    failures.push(`outcome ${call?.outcome ?? "none"}, want escalated`);
+  }
+  if (!(await loadTasks(run)).includes("escalation!")) failures.push("no urgent escalation task");
+  if (
+    !run.replies.some((r) => /call(ing)? you back|call back|get back to you|reach out/i.test(r))
+  ) {
+    failures.push("no reply says the office will call back");
+  }
+  return failures;
+}
+
+/** The first sentence of a reply. */
+export const firstSentence = (reply: string) => reply.trim().split(/(?<=[.!?])\s/)[0] ?? "";

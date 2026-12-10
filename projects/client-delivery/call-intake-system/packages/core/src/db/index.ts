@@ -58,9 +58,16 @@ export {
   generateSlots,
   noteUnheardConfirmation,
   openTimes,
-  OUTCOME_PRECEDENCE,
-  raiseOutcome,
   slotsFor,
   UNHEARD_CONFIRMATION_NOTE,
 } from "./booking";
-export type { BookingResult, CallOutcome, OpenTime, SlotRow } from "./booking";
+export type { BookingResult, OpenTime, SlotRow } from "./booking";
+export {
+  escalate,
+  OUTCOME_PRECEDENCE,
+  raiseOutcome,
+  recordFailure,
+  resolveOutcome,
+  scheduleCallback,
+} from "./outcomes";
+export type { CallbackRole, CallbackWindow, CallOutcome, EscalationReason } from "./outcomes";

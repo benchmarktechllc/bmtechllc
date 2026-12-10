@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Db } from "../src/db";
 import {
   CallSession,
+  containsLine,
   defaultHandlers,
   estimateSpeechMs,
   fillerFor,
@@ -13,6 +14,7 @@ import {
   type ModelClient,
 } from "../src/engine";
 import { systemPrompt } from "../src/engine/prompt";
+import { firm } from "../src/firm.config";
 
 describe("splitHeard", () => {
   const replies = ["Thanks, Robin.", "What's the best email for you?"];
@@ -58,6 +60,23 @@ describe("fillerFor", () => {
     expect(fillerFor(["book_consultation"], true)).toBeNull();
     expect(fillerFor(["save_intake"], false)).toBeNull();
     expect(fillerFor(["end_call"], false)).toBeNull();
+    // Nothing may come before the 911 line in an emergency.
+    expect(fillerFor(["escalate_to_human"], false)).toBeNull();
+  });
+});
+
+describe("containsLine", () => {
+  const line = firm.closingLine;
+  it("finds the line word for word, ignoring case, punctuation and apostrophe style", () => {
+    expect(containsLine(`Thanks, Dana. ${line} Take care.`, line)).toBe(true);
+    expect(containsLine(line.replace(";", ".").replace("doesn't", "doesn\u2019t"), line)).toBe(
+      true,
+    );
+    expect(containsLine(line.toUpperCase(), line)).toBe(true);
+  });
+  it("rejects a paraphrase or a partial line", () => {
+    expect(containsLine(line.replace("doesn't", "does not"), line)).toBe(false);
+    expect(containsLine(line.split(";")[0]!, line)).toBe(false);
   });
 });
 
@@ -101,6 +120,7 @@ describe("CallSession speech tracking", () => {
 
   function session(script: Anthropic.Message[]) {
     const turns: [string, string][] = [];
+    const resolved: { endedByAssistant: boolean }[] = [];
     const client: ModelClient = {
       stream() {
         const m = script.shift()!;
@@ -125,8 +145,11 @@ describe("CallSession speech tracking", () => {
       writeTurn: async (who, t) => {
         turns.push([who, t]);
       },
+      resolveOutcome: async (input) => {
+        resolved.push(input);
+      },
     });
-    return { s, turns };
+    return { s, turns, resolved };
   }
 
   const confirm = () => [
@@ -158,5 +181,38 @@ describe("CallSession speech tracking", () => {
     await s.finish();
     expect(s.afterToolSpeech).toEqual([{ tools: ["schedule_callback"], spoken: "none" }]);
     expect(turns.filter(([who]) => who === "assistant")).toEqual([]);
+  });
+
+  it("refuses end_call until the closing line is said, then ends", async () => {
+    const { s, resolved } = session([
+      msg([text("Goodbye."), tool("end_call")], "tool_use"),
+      msg([text(firm.closingLine), tool("end_call")], "tool_use"),
+    ]);
+    const turn = await s.handleCallerTurn("That's all.");
+    expect(turn.toolCalls.map((t) => [t.name, t.isError])).toEqual([
+      ["end_call", true],
+      ["end_call", false],
+    ]);
+    expect(turn.ended).toBe(true);
+    const refusal = s.messages[2]!.content as Anthropic.ToolResultBlockParam[];
+    expect(refusal[0]!.is_error).toBe(true);
+    expect(String(refusal[0]!.content)).toContain(firm.closingLine);
+    await s.finish();
+    expect(resolved).toEqual([{ endedByAssistant: true }]);
+  });
+
+  it("accepts a closing line said in an earlier turn, and resolves a hang-up as not ended by us", async () => {
+    const early = session([
+      msg([text(`Thanks. ${firm.closingLine} Anything else?`)], "end_turn"),
+      msg([text("Take care."), tool("end_call")], "tool_use"),
+    ]);
+    await early.s.handleCallerTurn("Thanks.");
+    expect((await early.s.handleCallerTurn("No, bye.")).ended).toBe(true);
+
+    const hangUp = session([msg([text("Could I get your name?")], "end_turn")]);
+    await hangUp.s.handleCallerTurn("Hi.");
+    await hangUp.s.finish();
+    await hangUp.s.finish();
+    expect(hangUp.resolved).toEqual([{ endedByAssistant: false }]);
   });
 });

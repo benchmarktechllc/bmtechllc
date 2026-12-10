@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import type { Db } from "@intake/core/db";
 import { CallSession, defaultHandlers, type ToolHandlers } from "@intake/core/engine";
+import { firm } from "@intake/core/firm";
 import { greeting } from "@intake/core/greeting";
 import { fakeModel, text, toolUse, type Step } from "./fake-model";
 import { logCapture, memoryStore, sign, testApp } from "./helpers";
@@ -110,6 +111,7 @@ describe("relay with the engine", () => {
     const model = fakeModel(script);
     const turns: [string, string][] = [];
     const sessions: CallSession[] = [];
+    const resolved: { endedByAssistant: boolean }[] = [];
     const logs = logCapture();
     const mem = memoryStore();
     app = await testApp(mem.store, {
@@ -128,6 +130,9 @@ describe("relay with the engine", () => {
           writeTurn: async (who, t) => {
             turns.push([who, t]);
           },
+          resolveOutcome: async (input) => {
+            resolved.push(input);
+          },
         });
         sessions.push(session);
         return session;
@@ -142,7 +147,18 @@ describe("relay with the engine", () => {
     const say = (msg: Record<string, unknown>) => ws.send(JSON.stringify(msg));
     say({ type: "setup", callSid: "CA200", from: "+15550100003" });
     const finals = () => inbox.filter((m) => m.type === "text" && m.last === true);
-    return { ws, inbox, finals, say, turns, sessions, requests: model.requests, logs, mem };
+    return {
+      ws,
+      inbox,
+      finals,
+      say,
+      turns,
+      sessions,
+      requests: model.requests,
+      logs,
+      mem,
+      resolved,
+    };
   }
 
   const userBlocks = (m: { content: unknown }) => m.content as { type: string; text: string }[];
@@ -238,7 +254,7 @@ describe("relay with the engine", () => {
     const c = await call([
       { content: [toolUse("get_available_slots", {})], stop: "tool_use" },
       { content: [text("Booking isn't open yet, so I can set up a callback.")], stop: "end_turn" },
-      { content: [text("Thanks for calling."), toolUse("end_call", {})], stop: "tool_use" },
+      { content: [text(firm.closingLine), toolUse("end_call", {})], stop: "tool_use" },
     ]);
 
     c.say({ type: "prompt", voicePrompt: "Can I book a time?", last: true });
@@ -257,6 +273,8 @@ describe("relay with the engine", () => {
     ]);
     c.ws.close();
     await expect.poll(() => c.mem.ended).toEqual(["CA200"]);
-    expect(c.turns.at(-1)).toEqual(["assistant", "Thanks for calling."]);
+    expect(c.turns.at(-1)).toEqual(["assistant", firm.closingLine]);
+    // The outcome is resolved once, on socket close, knowing the assistant ended the call.
+    expect(c.resolved).toEqual([{ endedByAssistant: true }]);
   });
 });

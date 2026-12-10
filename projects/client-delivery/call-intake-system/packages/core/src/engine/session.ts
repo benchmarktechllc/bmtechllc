@@ -2,9 +2,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { Db } from "../db";
 import { noteUnheardConfirmation } from "../db/booking";
 import { appendTurn } from "../db/intake";
+import { resolveOutcome } from "../db/outcomes";
+import { firm } from "../firm.config";
 import { greeting } from "../greeting";
 import { callContext, heardOnlyNote, systemPrompt } from "./prompt";
-import { splitHeard } from "./speech";
+import { containsLine, splitHeard } from "./speech";
 import {
   defaultHandlers,
   parseToolInput,
@@ -120,6 +122,12 @@ export interface AfterToolSpeech {
   spoken: SpokenState;
 }
 
+/**
+ * Sets the call's outcome when it closes. The default applies the outcome
+ * table (info only / abandoned and their follow-up tasks).
+ */
+export type OutcomeResolver = (input: { endedByAssistant: boolean }) => Promise<unknown>;
+
 /** Writes one transcript turn. The default writes `call_turns` (skipped when consent is off). */
 export type TurnWriter = (speaker: "caller" | "assistant", text: string) => Promise<unknown>;
 
@@ -137,6 +145,8 @@ export interface SessionOptions {
   maxRequestsPerTurn?: number;
   /** Replaces the `call_turns` writer (tests). */
   writeTurn?: TurnWriter;
+  /** Replaces the outcome resolver run by finish() (tests). */
+  resolveOutcome?: OutcomeResolver;
 }
 
 interface SpokenReply {
@@ -188,6 +198,8 @@ export class CallSession {
   private confirmationDue = false;
   /** How much of the booking confirmation the caller heard, once known. */
   private confirmation: SpokenState | null = null;
+  /** A reply so far contained the closing line; end_call is refused until then. */
+  private closingSaid = false;
 
   constructor(private readonly opts: SessionOptions) {
     this.config = opts.config ?? SONNET;
@@ -300,7 +312,9 @@ export class CallSession {
         const outcome =
           message.stop_reason === "max_tokens"
             ? { content: "Tool input was cut off. Try again.", isError: true }
-            : await this.runTool(use);
+            : use.name === "end_call" && !this.closingSaid
+              ? this.closingLineFirst()
+              : await this.runTool(use);
         const record = { name: use.name, input: use.input, isError: !!outcome.isError };
         this.toolCalls.push(record);
         result.toolCalls.push(record);
@@ -355,8 +369,9 @@ export class CallSession {
   }
 
   /**
-   * The call is over. Stores replies we couldn't confirm were heard (full text)
-   * and waits for every transcript write. Later turns are ignored.
+   * The call is over. Stores replies we couldn't confirm were heard (full text),
+   * notes an unheard booking confirmation, sets the outcome if no tool did, and
+   * waits for every write. Later turns are ignored.
    */
   async finish(): Promise<void> {
     if (!this.finished) {
@@ -377,6 +392,24 @@ export class CallSession {
           }),
         );
       }
+      const resolve: OutcomeResolver =
+        this.opts.resolveOutcome ??
+        (async (input) => {
+          const outcome = await resolveOutcome(this.opts.db, {
+            callId: this.opts.callId,
+            ...input,
+          });
+          this.opts.log.info({ callSid: this.opts.callSid, outcome }, "engine: outcome resolved");
+        });
+      const endedByAssistant = this.ended;
+      this.writes = this.writes.then(() =>
+        resolve({ endedByAssistant }).catch((err: unknown) => {
+          this.opts.log.error(
+            { callSid: this.opts.callSid, ...errorFields(err) },
+            "engine: failed to resolve outcome",
+          );
+        }),
+      );
     }
     await this.flush();
   }
@@ -388,6 +421,7 @@ export class CallSession {
   }
 
   private pushReply(text: string, afterTools: string[] | null) {
+    if (containsLine(text, firm.closingLine)) this.closingSaid = true;
     this.unsettled.push({ text, afterTools, confirmsBooking: this.confirmationDue });
     this.confirmationDue = false;
   }
@@ -449,6 +483,18 @@ export class CallSession {
       "engine: model response",
     );
     return { message, stats };
+  }
+
+  /** end_call before the closing line: the call goes on and the model is told to say it. */
+  private closingLineFirst(): ToolOutcome {
+    this.opts.log.warn({ callSid: this.opts.callSid }, "engine: end_call before the closing line");
+    return {
+      content: JSON.stringify({
+        ended: false,
+        error: `Say the closing line first, word for word: "${firm.closingLine}" Then call end_call.`,
+      }),
+      isError: true,
+    };
   }
 
   private async runTool(use: Anthropic.ToolUseBlock) {

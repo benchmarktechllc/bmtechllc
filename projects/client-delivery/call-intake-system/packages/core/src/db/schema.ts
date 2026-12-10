@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   index,
   integer,
   pgEnum,
@@ -119,6 +120,24 @@ export const consultations = pgTable("consultations", {
     .notNull()
     .unique()
     .references(() => calls.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const callbackWindow = pgEnum("callback_window", ["morning", "afternoon", "anytime"]);
+
+export const callbackRole = pgEnum("callback_role", ["attorney", "admin_staff"]);
+
+/** A callback the caller asked for. One per call; a later request on the same call replaces it. */
+export const callbacks = pgTable("callbacks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  callId: uuid("call_id")
+    .notNull()
+    .unique()
+    .references(() => calls.id, { onDelete: "cascade" }),
+  /** Local date in the firm's timezone, YYYY-MM-DD. */
+  preferredDate: date("preferred_date", { mode: "string" }).notNull(),
+  window: callbackWindow("window").notNull(),
+  targetRole: callbackRole("target_role").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

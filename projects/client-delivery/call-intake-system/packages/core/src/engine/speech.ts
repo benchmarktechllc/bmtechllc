@@ -52,13 +52,12 @@ export function splitHeard(
   return { fullCount: 0, partial: h };
 }
 
-/** Tools the caller waits on with nothing said, so a short filler goes first. */
-const SLOW_TOOLS = new Set([
-  "get_available_slots",
-  "book_consultation",
-  "schedule_callback",
-  "escalate_to_human",
-]);
+/**
+ * Tools the caller waits on with nothing said, so a short filler goes first.
+ * Not escalate_to_human: in an emergency the 911 line must be the first thing
+ * the caller hears, and the escalation is one quick write.
+ */
+const SLOW_TOOLS = new Set(["get_available_slots", "book_consultation", "schedule_callback"]);
 
 /**
  * A filler line to speak before running `tools`, or null. Only when the model
@@ -79,4 +78,17 @@ export function fillerFor(tools: string[], spokeText: boolean): string | null {
  */
 export function estimateSpeechMs(text: string): number {
   return Math.min(15_000, 800 + Math.round(norm(text).length * 70));
+}
+
+/** Words only: lower case, punctuation and apostrophes dropped, single spaces. */
+const words = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[\u2018\u2019']/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/** Whether `text` contains `line` word for word (punctuation and case aside). */
+export function containsLine(text: string, line: string): boolean {
+  return ` ${words(text)} `.includes(` ${words(line)} `);
 }

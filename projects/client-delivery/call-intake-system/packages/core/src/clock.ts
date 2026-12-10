@@ -121,6 +121,16 @@ export function officeHoursOn(
   return hours ? { open: toMinutes(hours.open), close: toMinutes(hours.close) } : null;
 }
 
+/** A local YYYY-MM-DD date as the assistant should say it, e.g. "Friday, December 11". */
+export function spokenDate(date: string, config: { timezone: string } = firm): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: config.timezone,
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(zonedTimeToUtc(date, 12 * 60, config.timezone));
+}
+
 /** A start time as the assistant should say it, e.g. "Friday, December 11 at 9:30 AM". */
 export function spokenSlot(start: Date, config: { timezone: string } = firm): string {
   return new Intl.DateTimeFormat("en-US", {

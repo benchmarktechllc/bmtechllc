@@ -22,6 +22,13 @@
       "when": 1796905838481,
       "tag": "0002_slots_consultations_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796906868498,
+      "tag": "0003_callbacks",
+      "breakpoints": true
     }
   ]
 }

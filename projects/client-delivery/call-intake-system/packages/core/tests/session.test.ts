@@ -5,6 +5,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { createDb, getCallBySid, recordCallStart, schema } from "../src/db";
 import { runMigrations } from "../src/db/migrate";
 import { CallSession, type EngineLog, type ModelClient } from "../src/engine";
+import { firm } from "../src/firm.config";
 import { greeting } from "../src/greeting";
 
 // The engine loop with a scripted fake model, against the Compose Postgres. Needs DATABASE_URL.
@@ -188,7 +189,7 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
   it("stops after end_call and ignores later caller turns", async () => {
     const { callId, callSid } = await newCall();
     const { client, requests } = fakeClient([
-      message([text("Goodbye."), toolUse("end_call", {})], "tool_use"),
+      message([text(firm.closingLine), toolUse("end_call", {})], "tool_use"),
     ]);
     const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
     const turn = await session.handleCallerTurn("That's all.");

@@ -2,6 +2,7 @@ import { and, asc, eq, gte, notExists, sql } from "drizzle-orm";
 import { addDays, localTime, officeHoursOn, spokenSlot, zonedTimeToUtc } from "../clock";
 import { firm, type FirmConfig } from "../firm.config";
 import type { Db } from "./index";
+import { raiseOutcome } from "./outcomes";
 import * as schema from "./schema";
 
 /** The firm.config.ts fields slots use, widened so tests can pass other values. */
@@ -101,35 +102,6 @@ export async function openTimes(
     start: r.startsAt.toISOString(),
     spoken: spokenSlot(r.startsAt, config),
   }));
-}
-
-/** Highest first. A call's outcome only ever moves up this list (SPEC.md "Outcomes and tasks"). */
-export const OUTCOME_PRECEDENCE = [
-  "escalated",
-  "booked",
-  "callback",
-  "failed",
-  "info_only",
-  "abandoned",
-] as const;
-
-export type CallOutcome = (typeof OUTCOME_PRECEDENCE)[number];
-
-/** Sets the call's outcome unless it already has an equal or higher one. */
-export async function raiseOutcome(
-  db: Pick<Db, "select" | "update">,
-  callId: string,
-  outcome: CallOutcome,
-): Promise<void> {
-  const [call] = await db
-    .select({ outcome: schema.calls.outcome })
-    .from(schema.calls)
-    .where(eq(schema.calls.id, callId));
-  if (!call) throw new Error("raiseOutcome: call not found");
-  const rank = (o: CallOutcome | null) => (o ? OUTCOME_PRECEDENCE.indexOf(o) : Infinity);
-  if (rank(outcome) < rank(call.outcome)) {
-    await db.update(schema.calls).set({ outcome }).where(eq(schema.calls.id, callId));
-  }
 }
 
 export type BookingResult =
