@@ -8,6 +8,8 @@ COPY apps/voice/package.json apps/voice/
 RUN pnpm install --frozen-lockfile --prod --filter @intake/voice...
 COPY packages/core packages/core
 COPY apps/voice apps/voice
+# Fallback task file when the database is down (a named volume in Compose).
+RUN mkdir -p apps/voice/data && chown node:node apps/voice/data
 USER node
 WORKDIR /app/apps/voice
 EXPOSE 8080

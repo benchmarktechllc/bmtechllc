@@ -19,6 +19,8 @@ export interface AppOptions {
   openSession: SessionFactory;
   /** Test hook: how long the closing reply takes to speak. */
   speechMs?: (text: string) => number;
+  /** Caller silence that ends the call with the fallback line (default SILENCE_MS). */
+  silenceMs?: number;
   logger?: FastifyServerOptions["logger"];
 }
 
@@ -89,7 +91,12 @@ export async function buildApp(opts: AppOptions) {
     (socket, req) =>
       handleRelay(
         socket,
-        { store: opts.store, openSession: opts.openSession, speechMs: opts.speechMs },
+        {
+          store: opts.store,
+          openSession: opts.openSession,
+          speechMs: opts.speechMs,
+          silenceMs: opts.silenceMs,
+        },
         req.log,
       ),
   );

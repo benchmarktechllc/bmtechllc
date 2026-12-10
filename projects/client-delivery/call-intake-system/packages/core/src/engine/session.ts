@@ -2,7 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { Db } from "../db";
 import { noteUnheardConfirmation } from "../db/booking";
 import { appendTurn } from "../db/intake";
-import { resolveOutcome } from "../db/outcomes";
+import { recordFailure, resolveOutcome } from "../db/outcomes";
+import { appendFallbackTask } from "../fallback-file";
 import { firm } from "../firm.config";
 import { greeting } from "../greeting";
 import { callContext, heardOnlyNote, systemPrompt } from "./prompt";
@@ -19,7 +20,7 @@ import {
 export interface ModelConfig {
   model: string;
   effort: "low" | "medium" | "high";
-  thinking: Anthropic.ThinkingConfigParam;
+  thinking: Anthropic.Beta.BetaThinkingConfigParam;
   maxTokens: number;
 }
 
@@ -33,8 +34,9 @@ export const SONNET: ModelConfig = {
 
 /**
  * The comparison model for live turns. Thinking off (Haiku takes "disabled",
- * not "between_tools") at low effort. Haiku 5.5 has no server-side refusal
- * fallback, so Slice 7 would need its own retry if it is chosen.
+ * not "between_tools") at low effort. Not used live (DECISIONS.md). Haiku 5.5
+ * has no server-side refusal fallback: with `fallbacks: "default"` a decline
+ * stays a refusal and takes the failure fallback.
  */
 export const HAIKU: ModelConfig = {
   model: "claude-haiku-5-5",
@@ -53,18 +55,21 @@ export function liveModel(name: string): ModelConfig {
   return config;
 }
 
-/** What the engine needs from a message stream; the SDK's MessageStream fits. */
+/** Request body of `client.beta.messages.stream()` (the SDK doesn't export a name for it). */
+export type StreamParams = Parameters<Anthropic["beta"]["messages"]["stream"]>[0];
+
+/** What the engine needs from a message stream; the SDK's BetaMessageStream fits. */
 export interface StreamLike {
   on(event: "text", listener: (delta: string) => void): unknown;
-  finalMessage(): Promise<Anthropic.Message>;
+  finalMessage(): Promise<Anthropic.Beta.BetaMessage>;
 }
 
 export interface ModelClient {
-  stream(params: Anthropic.MessageStreamParams, options?: { signal?: AbortSignal }): StreamLike;
+  stream(params: StreamParams, options?: { signal?: AbortSignal }): StreamLike;
 }
 
 export function anthropicClient(client = new Anthropic()): ModelClient {
-  return { stream: (params, options) => client.messages.stream(params, options) };
+  return { stream: (params, options) => client.beta.messages.stream(params, options) };
 }
 
 /** Logger shape shared by pino and the simulator. Never pass transcript text to it. */
@@ -84,8 +89,8 @@ export interface RequestStats {
   /** Request start to first text token, or null if the response had no text. */
   firstTextMs: number | null;
   totalMs: number;
-  stopReason: Anthropic.StopReason | null;
-  usage: Anthropic.Usage;
+  stopReason: Anthropic.Beta.BetaStopReason | null;
+  usage: Anthropic.Beta.BetaUsage;
 }
 
 export interface TurnResult {
@@ -97,6 +102,30 @@ export interface TurnResult {
   refused: boolean;
   /** The turn was cut short by its abort signal (caller interruption or a new prompt). */
   interrupted: boolean;
+  /** Set when the turn ended in the failure fallback; the fallback line was its last reply. */
+  failed: FailureReason | null;
+}
+
+/**
+ * Why the failure fallback ran (SPEC.md Caller loop step 6). Each one speaks
+ * the fallback line, ends the call, and leaves outcome failed (unless a higher
+ * outcome stands) with an urgent follow-up task.
+ */
+export type FailureReason =
+  | "model_error"
+  | "model_timeout"
+  | "refusal"
+  | "tool_error"
+  | "transcript_write"
+  | "turn_limit"
+  | "silence";
+
+/** Stores the failure's outcome and urgent task. The default writes the database. */
+export type FailureRecorder = (reason: FailureReason) => Promise<unknown>;
+
+/** A model request that ran past its deadline. */
+export class ModelTimeoutError extends Error {
+  override name = "ModelTimeoutError";
 }
 
 export interface TurnHooks {
@@ -147,6 +176,12 @@ export interface SessionOptions {
   writeTurn?: TurnWriter;
   /** Replaces the outcome resolver run by finish() (tests). */
   resolveOutcome?: OutcomeResolver;
+  /** Deadline for one model request, retries included. Past it, the failure fallback runs. */
+  requestTimeoutMs?: number;
+  /** Replaces the database write of a failure's outcome and task (tests). */
+  recordFailure?: FailureRecorder;
+  /** Where the failure task goes when the database can't take it. */
+  fallbackFile?: string;
 }
 
 interface SpokenReply {
@@ -157,7 +192,36 @@ interface SpokenReply {
   confirmsBooking: boolean;
 }
 
-const SYSTEM: Anthropic.TextBlockParam[] = [
+/** Server-side refusal fallback (DECISIONS.md "Refusal handling"). */
+const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+
+/** Default deadline for one model request (retries included). */
+const REQUEST_TIMEOUT_MS = 10_000;
+
+/** Blocks that a declined model wrote before a fallback and that must not be echoed back. */
+const DROP_BEFORE_FALLBACK = new Set([
+  "thinking",
+  "redacted_thinking",
+  "tool_use",
+  "server_tool_use",
+]);
+
+/**
+ * The assistant content to append to the history. After a mid-output
+ * fallback, the API wants the declined model's thinking and tool calls before
+ * the last `fallback` block left out (its text stays, and the block stays where
+ * it was). Those tool calls are never run either. Without a fallback block
+ * the content is kept as is.
+ */
+export function echoContent(
+  content: Anthropic.Beta.BetaContentBlock[],
+): Anthropic.Beta.BetaContentBlock[] {
+  const boundary = content.findLastIndex((b) => b.type === "fallback");
+  if (boundary === -1) return content;
+  return content.filter((b, i) => i >= boundary || !DROP_BEFORE_FALLBACK.has(b.type));
+}
+
+const SYSTEM: Anthropic.Beta.BetaTextBlockParam[] = [
   { type: "text", text: systemPrompt(), cache_control: { type: "ephemeral" } },
 ];
 
@@ -177,7 +241,7 @@ const SYSTEM: Anthropic.TextBlockParam[] = [
  */
 export class CallSession {
   /** The in-memory conversation, also used for the post-call summary. */
-  readonly messages: Anthropic.MessageParam[] = [];
+  readonly messages: Anthropic.Beta.BetaMessageParam[] = [];
   readonly toolCalls: ToolCallRecord[] = [];
   /** For each tool result followed by a reply, whether that reply was fully spoken. */
   readonly afterToolSpeech: AfterToolSpeech[] = [];
@@ -200,6 +264,10 @@ export class CallSession {
   private confirmation: SpokenState | null = null;
   /** A reply so far contained the closing line; end_call is refused until then. */
   private closingSaid = false;
+  /** Why the failure fallback ran on this call, if it did. */
+  private failureReason: FailureReason | null = null;
+  /** A transcript write failed; the fallback runs at the caller's next turn. */
+  private pendingFailure: FailureReason | null = null;
 
   constructor(private readonly opts: SessionOptions) {
     this.config = opts.config ?? SONNET;
@@ -226,13 +294,15 @@ export class CallSession {
       ended: false,
       refused: false,
       interrupted: false,
+      failed: null,
     };
     if (this.ended || this.finished) return result;
 
     // The caller spoke after our last replies without interrupting: they heard them.
     this.settle("full");
     this.writeTurn("caller", text);
-    const content: Anthropic.TextBlockParam[] = [];
+    if (this.pendingFailure) return this.failTurn(result, hooks, this.pendingFailure);
+    const content: Anthropic.Beta.BetaTextBlockParam[] = [];
     if (this.messages.length === 0) {
       content.push({
         type: "text",
@@ -264,31 +334,41 @@ export class CallSession {
           },
         });
       } catch (err) {
-        if (!hooks.signal?.aborted) throw err;
         // Cut off mid-stream. The partial response never enters the history;
         // whatever was already streamed may have been heard.
         if (partial.trim()) this.pushReply(partial.trim(), afterTools);
-        this.opts.log.info({ callSid: this.opts.callSid }, "engine: response aborted");
-        result.interrupted = true;
-        return result;
+        if (hooks.signal?.aborted) {
+          this.opts.log.info({ callSid: this.opts.callSid }, "engine: response aborted");
+          result.interrupted = true;
+          return result;
+        }
+        const reason = err instanceof ModelTimeoutError ? "model_timeout" : "model_error";
+        this.opts.log.error(
+          { callSid: this.opts.callSid, ...errorFields(err) },
+          `engine: ${reason}`,
+        );
+        return this.failTurn(result, hooks, reason);
       }
       const { message, stats } = response;
       result.requests.push(stats);
       hooks.onResponseEnd?.();
 
       if (message.stop_reason === "refusal") {
-        // Slice 7 adds the spoken fallback and the follow-up task.
+        // The server-side fallback already had its try (or this category isn't
+        // retried). Whatever streamed before the decline may have been heard.
         this.opts.log.warn(
           { callSid: this.opts.callSid, category: message.stop_details?.category ?? null },
           "engine: model refused",
         );
+        if (partial.trim()) this.pushReply(partial.trim(), afterTools);
         result.refused = true;
-        return result;
+        return this.failTurn(result, hooks, "refusal");
       }
 
-      this.messages.push({ role: "assistant", content: message.content });
-      const reply = message.content
-        .filter((b): b is Anthropic.TextBlock => b.type === "text")
+      const content = echoContent(message.content);
+      this.messages.push({ role: "assistant", content });
+      const reply = content
+        .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
         .map((b) => b.text)
         .join("")
         .trim();
@@ -298,8 +378,8 @@ export class CallSession {
         afterTools = null;
       }
 
-      const toolUses = message.content.filter(
-        (b): b is Anthropic.ToolUseBlock => b.type === "tool_use",
+      const toolUses = content.filter(
+        (b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use",
       );
       if (toolUses.length === 0) return result;
       hooks.onBeforeTools?.(
@@ -307,7 +387,7 @@ export class CallSession {
         reply.length > 0,
       );
 
-      const toolResults: Anthropic.ToolResultBlockParam[] = [];
+      const toolResults: Anthropic.Beta.BetaToolResultBlockParam[] = [];
       for (const use of toolUses) {
         const outcome =
           message.stop_reason === "max_tokens"
@@ -318,6 +398,8 @@ export class CallSession {
         const record = { name: use.name, input: use.input, isError: !!outcome.isError };
         this.toolCalls.push(record);
         result.toolCalls.push(record);
+        // The handler threw (a database or system error): the call can't go on safely.
+        if ("threw" in outcome && outcome.threw) return this.failTurn(result, hooks, "tool_error");
         if ("endCall" in outcome && outcome.endCall) this.ended = true;
         if ("booked" in outcome && outcome.booked) {
           this.booked = true;
@@ -339,7 +421,78 @@ export class CallSession {
       }
     }
     this.opts.log.error({ callSid: this.opts.callSid }, "engine: too many requests in one turn");
+    return this.failTurn(result, hooks, "turn_limit");
+  }
+
+  /**
+   * Runs the failure fallback outside a turn (the phone uses it after a long
+   * silence). Returns the line to speak, or null when the call has already
+   * ended. The call is over afterwards; the caller turns that follow are ignored.
+   */
+  fail(reason: FailureReason): string | null {
+    if (this.ended || this.finished) return null;
+    this.failureReason = reason;
+    this.ended = true;
+    const line = firm.fallbackLine;
+    this.pushReply(line, null);
+    this.opts.log.error({ callSid: this.opts.callSid, reason }, "engine: failure fallback");
+    this.writes = this.writes.then(() => this.storeFailure(reason));
+    return line;
+  }
+
+  /** Why the failure fallback ran on this call, or null. */
+  get failure(): FailureReason | null {
+    return this.failureReason;
+  }
+
+  /** Speaks the fallback line through the turn's hooks and ends the turn. */
+  private failTurn(result: TurnResult, hooks: TurnHooks, reason: FailureReason): TurnResult {
+    const line = this.fail(reason);
+    if (line) {
+      // Close any partial reply first, so the line is its own message.
+      hooks.onResponseEnd?.();
+      hooks.onText?.(line);
+      hooks.onResponseEnd?.();
+      result.replies.push(line);
+    }
+    result.failed = reason;
+    result.ended = true;
     return result;
+  }
+
+  /** Outcome failed and the urgent task, or the fallback file when the database can't take it. */
+  private async storeFailure(reason: FailureReason): Promise<void> {
+    const record: FailureRecorder =
+      this.opts.recordFailure ?? (() => recordFailure(this.opts.db, this.opts.callId));
+    try {
+      await record(reason);
+      return;
+    } catch (err) {
+      this.opts.log.error(
+        { callSid: this.opts.callSid, reason, ...errorFields(err) },
+        "engine: failed to store failure task",
+      );
+    }
+    const file = this.opts.fallbackFile ?? "data/fallback-tasks.jsonl";
+    try {
+      await appendFallbackTask(file, {
+        at: new Date().toISOString(),
+        callSid: this.opts.callSid,
+        callId: this.opts.callId,
+        type: "follow_up",
+        urgent: true,
+        reason,
+      });
+      this.opts.log.error(
+        { callSid: this.opts.callSid, reason, file },
+        "engine: failure task written to fallback file",
+      );
+    } catch (err) {
+      this.opts.log.error(
+        { callSid: this.opts.callSid, reason, file, ...errorFields(err) },
+        "engine: fallback file write failed",
+      );
+    }
   }
 
   /**
@@ -376,6 +529,12 @@ export class CallSession {
   async finish(): Promise<void> {
     if (!this.finished) {
       this.settle("call_ended");
+      // A transcript write failed and the caller hung up before the fallback could play.
+      if (this.pendingFailure && !this.failureReason) {
+        this.failureReason = this.pendingFailure;
+        const reason = this.pendingFailure;
+        this.writes = this.writes.then(() => this.storeFailure(reason));
+      }
       this.finished = true;
       if (this.booked && this.confirmation !== "full") {
         // The booking stands; staff are told the caller may not know the time.
@@ -442,36 +601,66 @@ export class CallSession {
   private async request(hooks: { onText?: (delta: string) => void; signal?: AbortSignal }) {
     const started = performance.now();
     let firstTextMs: number | null = null;
-    const stream = this.opts.client.stream(
-      {
-        model: this.config.model,
-        max_tokens: this.config.maxTokens,
-        thinking: this.config.thinking,
-        output_config: { effort: this.config.effort },
-        system: SYSTEM,
-        tools: toolDefinitions,
-        tool_choice: { type: "auto" },
-        // Caches the conversation so far; the system breakpoint covers tools + system.
-        cache_control: { type: "ephemeral" },
-        messages: this.messages,
-      },
-      { signal: hooks.signal },
-    );
-    stream.on("text", (delta) => {
-      if (firstTextMs === null) firstTextMs = performance.now() - started;
-      hooks.onText?.(delta);
-    });
-    const message = await stream.finalMessage();
+    // Our own deadline on top of the caller's abort: the SDK's default timeout is minutes.
+    const ctrl = new AbortController();
+    const forward = () => ctrl.abort();
+    if (hooks.signal?.aborted) ctrl.abort();
+    hooks.signal?.addEventListener("abort", forward);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      ctrl.abort();
+    }, this.opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS);
+
+    let message: Anthropic.Beta.BetaMessage;
+    try {
+      const stream = this.opts.client.stream(
+        {
+          model: this.config.model,
+          max_tokens: this.config.maxTokens,
+          thinking: this.config.thinking,
+          output_config: { effort: this.config.effort },
+          system: SYSTEM,
+          tools: toolDefinitions,
+          tool_choice: { type: "auto" },
+          // Caches the conversation so far; the system breakpoint covers tools + system.
+          cache_control: { type: "ephemeral" },
+          messages: this.messages,
+          // On a policy decline the API retries on the model's default fallback
+          // (Sonnet 5 for Sonnet 5.5, thinking off) in the same call.
+          betas: [FALLBACK_BETA],
+          fallbacks: "default",
+        },
+        { signal: ctrl.signal },
+      );
+      stream.on("text", (delta) => {
+        if (firstTextMs === null) firstTextMs = performance.now() - started;
+        hooks.onText?.(delta);
+      });
+      message = await stream.finalMessage();
+    } catch (err) {
+      if (timedOut && !hooks.signal?.aborted)
+        throw new ModelTimeoutError("model request timed out");
+      throw err;
+    } finally {
+      clearTimeout(timer);
+      hooks.signal?.removeEventListener("abort", forward);
+    }
+
     const stats: RequestStats = {
       firstTextMs,
       totalMs: performance.now() - started,
       stopReason: message.stop_reason,
       usage: message.usage,
     };
+    const fallbackServed = (message.usage.iterations ?? []).some(
+      (it) => it.type === "fallback_message",
+    );
     this.opts.log.info(
       {
         callSid: this.opts.callSid,
         model: message.model,
+        fallbackServed,
         stopReason: message.stop_reason,
         firstTextMs: firstTextMs === null ? null : Math.round(firstTextMs),
         totalMs: Math.round(stats.totalMs),
@@ -497,7 +686,7 @@ export class CallSession {
     };
   }
 
-  private async runTool(use: Anthropic.ToolUseBlock) {
+  private async runTool(use: Anthropic.Beta.BetaToolUseBlock) {
     const parsed = parseToolInput(use.name, use.input);
     if (!parsed.ok) {
       this.opts.log.warn({ callSid: this.opts.callSid, tool: use.name }, "engine: bad tool input");
@@ -520,12 +709,16 @@ export class CallSession {
       );
       return outcome;
     } catch (err) {
-      // Slice 7 turns this into the spoken fallback and an urgent task.
+      // The caller turn ends in the failure fallback (see handleCallerTurn).
       this.opts.log.error(
         { callSid: this.opts.callSid, tool: parsed.name, ...errorFields(err) },
         "engine: tool failed",
       );
-      return { content: JSON.stringify({ error: "The system had a problem." }), isError: true };
+      return {
+        content: JSON.stringify({ error: "The system had a problem." }),
+        isError: true,
+        threw: true,
+      };
     }
   }
 
@@ -535,7 +728,8 @@ export class CallSession {
       this.opts.writeTurn ?? ((who, t) => appendTurn(this.opts.db, this.opts.callId, who, t));
     this.writes = this.writes.then(() =>
       write(speaker, text).catch((err: unknown) => {
-        // Slice 7 adds the failure path.
+        // The fallback line plays at the caller's next turn (or a task is stored at hang-up).
+        if (!this.failureReason) this.pendingFailure ??= "transcript_write";
         this.opts.log.error(
           { callSid: this.opts.callSid, ...errorFields(err) },
           "engine: failed to store turn",

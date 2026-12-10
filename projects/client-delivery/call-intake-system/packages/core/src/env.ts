@@ -21,6 +21,11 @@ const voiceSchema = dbSchema.extend({
   PORT: z.coerce.number().int().positive().default(8080),
   HOST: z.string().default("0.0.0.0"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
+  /** Where follow-up tasks go when the database can't take them (JSON lines). */
+  FALLBACK_TASKS_FILE: z.preprocess(
+    emptyToUndefined,
+    z.string().default("data/fallback-tasks.jsonl"),
+  ),
 });
 
 /** The simulator and scenario harness: a database and the Anthropic API. */

@@ -13,6 +13,7 @@ cloudflared/*.json
 cloudflared/cert.pem
 
 # Local artefacts
+data/
 test-results/
 *.log
 .DS_Store

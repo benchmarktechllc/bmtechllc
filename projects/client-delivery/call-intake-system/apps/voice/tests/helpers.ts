@@ -41,9 +41,11 @@ export const echoSessions: SessionFactory = () => {
         ended: false,
         refused: false,
         interrupted: false,
+        failed: null,
       };
     },
     interrupted: () => {},
+    fail: () => null,
     finish: async () => {},
   };
   return session;
@@ -66,6 +68,7 @@ export async function testApp(
   opts: {
     openSession?: SessionFactory;
     speechMs?: (text: string) => number;
+    silenceMs?: number;
     logger?: ReturnType<typeof logCapture>["logger"];
   } = {},
 ) {
@@ -75,6 +78,8 @@ export async function testApp(
     store,
     openSession: opts.openSession ?? echoSessions,
     speechMs: opts.speechMs,
+    // Long by default so ordinary tests never hit it.
+    silenceMs: opts.silenceMs ?? 60_000,
     logger: opts.logger,
   });
 }

@@ -98,21 +98,21 @@ const descriptions: Record<ToolName, string> = {
     "End the call. Only after you have said the closing line and the caller has nothing more.",
 };
 
-function jsonSchema(schema: z.ZodType): Anthropic.Tool.InputSchema {
+function jsonSchema(schema: z.ZodType): Anthropic.Beta.BetaTool.InputSchema {
   const rest = z.toJSONSchema(schema) as Record<string, unknown>;
   delete rest.$schema;
-  return { required: [], ...rest, type: "object" } as Anthropic.Tool.InputSchema;
+  return { required: [], ...rest, type: "object" } as Anthropic.Beta.BetaTool.InputSchema;
 }
 
 /** Tool definitions in a fixed order, so the request prefix is byte-identical on every call. */
-export const toolDefinitions: Anthropic.Tool[] = (Object.keys(toolSchemas) as ToolName[]).map(
-  (name) => ({
-    name,
-    description: descriptions[name],
-    input_schema: jsonSchema(toolSchemas[name]),
-    strict: true,
-  }),
-);
+export const toolDefinitions: Anthropic.Beta.BetaTool[] = (
+  Object.keys(toolSchemas) as ToolName[]
+).map((name) => ({
+  name,
+  description: descriptions[name],
+  input_schema: jsonSchema(toolSchemas[name]),
+  strict: true,
+}));
 
 export interface ToolContext {
   db: Db;

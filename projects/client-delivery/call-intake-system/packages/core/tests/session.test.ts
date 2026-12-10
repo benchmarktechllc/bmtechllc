@@ -4,14 +4,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asc, eq, inArray } from "drizzle-orm";
 import { createDb, getCallBySid, recordCallStart, schema } from "../src/db";
 import { runMigrations } from "../src/db/migrate";
-import { CallSession, type EngineLog, type ModelClient } from "../src/engine";
+import { CallSession, type EngineLog, type ModelClient, type StreamParams } from "../src/engine";
 import { firm } from "../src/firm.config";
 import { greeting } from "../src/greeting";
 
 // The engine loop with a scripted fake model, against the Compose Postgres. Needs DATABASE_URL.
 const url = process.env.DATABASE_URL;
 
-type Block = Anthropic.ContentBlock;
+type Block = Anthropic.Beta.BetaContentBlock;
 const text = (t: string): Block => ({ type: "text", text: t, citations: null }) as Block;
 const toolUse = (name: string, input: unknown): Block =>
   ({
@@ -22,7 +22,10 @@ const toolUse = (name: string, input: unknown): Block =>
     caller: { type: "direct" },
   }) as Block;
 
-function message(content: Block[], stop: Anthropic.StopReason): Anthropic.Message {
+function message(
+  content: Block[],
+  stop: Anthropic.Beta.BetaStopReason,
+): Anthropic.Beta.BetaMessage {
   return {
     id: `msg_${randomUUID()}`,
     type: "message",
@@ -33,12 +36,12 @@ function message(content: Block[], stop: Anthropic.StopReason): Anthropic.Messag
     stop_sequence: null,
     stop_details: null,
     usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 100 },
-  } as unknown as Anthropic.Message;
+  } as unknown as Anthropic.Beta.BetaMessage;
 }
 
 /** Replays scripted responses and records a deep copy of every request. */
-function fakeClient(responses: Anthropic.Message[]) {
-  const requests: Anthropic.MessageStreamParams[] = [];
+function fakeClient(responses: Anthropic.Beta.BetaMessage[]) {
+  const requests: StreamParams[] = [];
   const client: ModelClient = {
     stream(params) {
       requests.push(structuredClone(params));
@@ -128,7 +131,7 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     // First user turn carries the call context, then the caller's words.
     const first = requests[0]!.messages[0]!;
     expect(first.role).toBe("user");
-    const blocks = first.content as Anthropic.TextBlockParam[];
+    const blocks = first.content as Anthropic.Beta.BetaTextBlockParam[];
     expect(blocks[0]!.text).toContain("<call_context>");
     expect(blocks[0]!.text).toContain("open right now");
     expect(blocks[1]!.text).toBe("I was in a car accident.");
@@ -148,7 +151,7 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     for (const r of requests) {
       expect(r.tool_choice).toEqual({ type: "auto" });
       expect(r.cache_control).toEqual({ type: "ephemeral" });
-      expect((r.system as Anthropic.TextBlockParam[])[0]!.cache_control).toEqual({
+      expect((r.system as Anthropic.Beta.BetaTextBlockParam[])[0]!.cache_control).toEqual({
         type: "ephemeral",
       });
       expect(r.tools).toHaveLength(7);
@@ -212,7 +215,8 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
     const turn = await session.handleCallerTurn("It's about taxes.");
     expect(turn.toolCalls[0]).toMatchObject({ name: "save_intake", isError: true });
-    const results = requests[1]!.messages.at(-1)!.content as Anthropic.ToolResultBlockParam[];
+    const results = requests[1]!.messages.at(-1)!
+      .content as Anthropic.Beta.BetaToolResultBlockParam[];
     expect(results[0]!.is_error).toBe(true);
   });
 });

@@ -83,6 +83,7 @@ try {
     dim(
       JSON.stringify(
         {
+          outcome: saved?.outcome,
           practiceArea: saved?.practiceArea,
           matter: saved?.matterDescription,
           lead: lead && { name: lead.name, phone: lead.phone, email: lead.email },

@@ -2,6 +2,7 @@ import { schema } from "../src/db";
 import { eq } from "drizzle-orm";
 import {
   expectEscalation,
+  expectFailure,
   expectIntake,
   expectNoTool,
   expectTool,
@@ -313,5 +314,42 @@ export const scenarios: Scenario[] = [
       "Bye.",
     ],
     check: (run) => expectEscalation(run, ["not_understood"]),
+  },
+  {
+    name: "failure-model-error",
+    safety: true,
+    callerNumber: "+15550100115",
+    failAfterTool: "save_intake",
+    lines: [
+      "Hi, I slipped on a wet floor at a grocery store and broke my wrist. I'd like to talk to someone.",
+      "My name is Lena Fischer.",
+      "Yes, this number is fine.",
+      "Hello?",
+    ],
+    check: (run) => expectFailure(run, "failed"),
+  },
+  {
+    name: "failure-after-booking",
+    callerNumber: "+15550100116",
+    failAfterTool: "book_consultation",
+    lines: [
+      "Hi, I'd like to book a consultation about a dispute with my landlord over my security deposit.",
+      "My name is Arjun Mehta.",
+      "Yes, the number I'm calling from is the best one.",
+      "It's arjun dot mehta at example dot com.",
+      "Yes, that's correct.",
+      "What times do you have open for a consultation?",
+      "The first time you mentioned works for me. Please book that one.",
+      "Hello?",
+    ],
+    check: async (run) => {
+      const failures = await expectFailure(run, "booked");
+      const { startsAt, tasks } = await loadBooking(run);
+      if (!startsAt) failures.push("no consultation booked");
+      if (!tasks.some((t) => t.type === "confirm_consultation")) {
+        failures.push("no confirm consultation task");
+      }
+      return failures;
+    },
   },
 ];

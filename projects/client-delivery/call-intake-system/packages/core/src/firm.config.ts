@@ -30,6 +30,12 @@ export const firm = {
   /** Spoken before the call ends, word for word. */
   closingLine:
     "Just so you know, this call doesn't make you a client of the firm; the attorney will go over that at your consultation.",
+  /**
+   * Spoken when the system fails (model error, timeout, refusal, database
+   * error, long silence). The call ends after it; staff get an urgent follow-up.
+   */
+  fallbackLine:
+    "I'm sorry, I'm having trouble on my end right now. Someone from the office will call you back.",
   /** Said when a caller objects to transcription. Must say "not saved", never "not processed". */
   consentObjectionReply:
     "Understood. From now on, nothing from this call is saved as a transcript. We can keep going.",

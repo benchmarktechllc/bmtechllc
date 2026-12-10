@@ -101,7 +101,7 @@ describe("heardOnlyNote", () => {
 // The session's record of what the caller heard, without Postgres.
 describe("CallSession speech tracking", () => {
   const log: EngineLog = { info: () => {}, warn: () => {}, error: () => {} };
-  const msg = (content: Anthropic.ContentBlock[], stop: Anthropic.StopReason) =>
+  const msg = (content: Anthropic.Beta.BetaContentBlock[], stop: Anthropic.Beta.BetaStopReason) =>
     ({
       id: `msg_${randomUUID()}`,
       type: "message",
@@ -112,13 +112,18 @@ describe("CallSession speech tracking", () => {
       stop_sequence: null,
       stop_details: null,
       usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0 },
-    }) as unknown as Anthropic.Message;
+    }) as unknown as Anthropic.Beta.BetaMessage;
   const text = (t: string) =>
-    ({ type: "text", text: t, citations: null }) as Anthropic.ContentBlock;
+    ({ type: "text", text: t, citations: null }) as Anthropic.Beta.BetaContentBlock;
   const tool = (name: string) =>
-    ({ type: "tool_use", id: `toolu_${randomUUID()}`, name, input: {} }) as Anthropic.ContentBlock;
+    ({
+      type: "tool_use",
+      id: `toolu_${randomUUID()}`,
+      name,
+      input: {},
+    }) as Anthropic.Beta.BetaContentBlock;
 
-  function session(script: Anthropic.Message[]) {
+  function session(script: Anthropic.Beta.BetaMessage[]) {
     const turns: [string, string][] = [];
     const resolved: { endedByAssistant: boolean }[] = [];
     const client: ModelClient = {
@@ -194,7 +199,7 @@ describe("CallSession speech tracking", () => {
       ["end_call", false],
     ]);
     expect(turn.ended).toBe(true);
-    const refusal = s.messages[2]!.content as Anthropic.ToolResultBlockParam[];
+    const refusal = s.messages[2]!.content as Anthropic.Beta.BetaToolResultBlockParam[];
     expect(refusal[0]!.is_error).toBe(true);
     expect(String(refusal[0]!.content)).toContain(firm.closingLine);
     await s.finish();

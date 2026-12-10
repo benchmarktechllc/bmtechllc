@@ -19,7 +19,15 @@ const app = await buildApp({
     recordCallEnd: (callSid) => recordCallEnd(db, callSid),
   },
   openSession: ({ callId, callSid, callerNumber, log }) =>
-    new CallSession({ db, callId, callSid, callerNumber, client, log }),
+    new CallSession({
+      db,
+      callId,
+      callSid,
+      callerNumber,
+      client,
+      log,
+      fallbackFile: env.FALLBACK_TASKS_FILE,
+    }),
 });
 
 // Consultation slots: at startup and daily. Idempotent, so restarts and overlaps are harmless.

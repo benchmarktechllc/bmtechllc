@@ -189,7 +189,7 @@ describe.skipIf(!url)("consultation booking (Postgres)", () => {
   // ---- through the engine, with a scripted model ----
 
   const quiet: EngineLog = { info() {}, warn() {}, error() {} };
-  type Block = Anthropic.ContentBlock;
+  type Block = Anthropic.Beta.BetaContentBlock;
   const text = (t: string) => ({ type: "text", text: t, citations: null }) as Block;
   const toolUse = (name: string, input: unknown) =>
     ({
@@ -199,7 +199,9 @@ describe.skipIf(!url)("consultation booking (Postgres)", () => {
       input,
       caller: { type: "direct" },
     }) as Block;
-  function scripted(steps: { content: Block[]; stop: Anthropic.StopReason }[]): ModelClient {
+  function scripted(
+    steps: { content: Block[]; stop: Anthropic.Beta.BetaStopReason }[],
+  ): ModelClient {
     return {
       stream() {
         const step = steps.shift();
@@ -220,7 +222,7 @@ describe.skipIf(!url)("consultation booking (Postgres)", () => {
               stop_sequence: null,
               stop_details: null,
               usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 100 },
-            } as unknown as Anthropic.Message;
+            } as unknown as Anthropic.Beta.BetaMessage;
           },
         };
       },

@@ -30,6 +30,9 @@ services:
     # No host port: only cloudflared reaches it, over the Compose network.
     expose:
       - "8080"
+    volumes:
+      # Follow-up tasks written when the database is down (FALLBACK_TASKS_FILE).
+      - voice-data:/app/apps/voice/data
     depends_on:
       postgres:
         condition: service_healthy
@@ -62,3 +65,4 @@ services:
 
 volumes:
   pgdata:
+  voice-data:

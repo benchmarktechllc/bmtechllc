@@ -105,18 +105,21 @@ describe("relay with the engine", () => {
   const handlers: ToolHandlers = {
     ...defaultHandlers,
     save_intake: async () => ({ content: JSON.stringify({ saved: true, still_missing: [] }) }),
+    get_available_slots: async () => ({ content: JSON.stringify({ times: [] }) }),
   };
 
-  async function call(script: Step[]) {
+  async function call(script: Step[], opts: { silenceMs?: number } = {}) {
     const model = fakeModel(script);
     const turns: [string, string][] = [];
     const sessions: CallSession[] = [];
     const resolved: { endedByAssistant: boolean }[] = [];
+    const failures: string[] = [];
     const logs = logCapture();
     const mem = memoryStore();
     app = await testApp(mem.store, {
       logger: logs.logger,
       speechMs: () => 0,
+      silenceMs: opts.silenceMs,
       openSession: ({ callId, callSid, callerNumber, log }) => {
         const session = new CallSession({
           db: {} as Db,
@@ -132,6 +135,9 @@ describe("relay with the engine", () => {
           },
           resolveOutcome: async (input) => {
             resolved.push(input);
+          },
+          recordFailure: async (reason) => {
+            failures.push(reason);
           },
         });
         sessions.push(session);
@@ -158,10 +164,12 @@ describe("relay with the engine", () => {
       logs,
       mem,
       resolved,
+      failures,
     };
   }
 
-  const userBlocks = (m: { content: unknown }) => m.content as { type: string; text: string }[];
+  const userBlocks = (m: object) =>
+    (m as { content: unknown }).content as { type: string; text: string }[];
 
   it("stores what was heard when the caller talks over a finished reply, and notes it next turn", async () => {
     const reply = "I'm sorry to hear that. Could you tell me your full name, please?";
@@ -276,5 +284,49 @@ describe("relay with the engine", () => {
     expect(c.turns.at(-1)).toEqual(["assistant", firm.closingLine]);
     // The outcome is resolved once, on socket close, knowing the assistant ended the call.
     expect(c.resolved).toEqual([{ endedByAssistant: true }]);
+  });
+
+  it("speaks the fallback line and ends the call when the caller stays silent", async () => {
+    const c = await call([], { silenceMs: 50 });
+    await expect.poll(() => c.inbox.some((m) => m.type === "end")).toBe(true);
+    expect(c.inbox).toEqual([
+      { type: "text", token: firm.fallbackLine, last: true },
+      { type: "end" },
+    ]);
+    expect(c.failures).toEqual(["silence"]);
+    expect(c.logs.lines.some((l) => l.msg === "relay: caller silent")).toBe(true);
+    c.ws.close();
+    await expect.poll(() => c.mem.ended).toEqual(["CA200"]);
+    expect(c.turns.at(-1)).toEqual(["assistant", firm.fallbackLine]);
+  });
+
+  it("restarts the silence clock after each reply, and a prompt stops it", async () => {
+    const c = await call([{ content: [text("What's your name?")], stop: "end_turn" }], {
+      silenceMs: 150,
+    });
+    c.say({ type: "prompt", voicePrompt: "Hi.", last: true });
+    await expect.poll(() => c.finals().length).toBe(1);
+    expect(c.inbox.some((m) => m.token === firm.fallbackLine)).toBe(false);
+    await expect.poll(() => c.inbox.some((m) => m.type === "end")).toBe(true);
+    expect(c.finals().at(-1)?.token).toBe(firm.fallbackLine);
+    expect(c.failures).toEqual(["silence"]);
+    c.ws.close();
+  });
+
+  it("ends the call after the fallback line when a turn fails", async () => {
+    const c = await call([{ content: [text("I can")], stop: "refusal" }]);
+    c.say({ type: "prompt", voicePrompt: "Hi.", last: true });
+    await expect.poll(() => c.inbox.some((m) => m.type === "end")).toBe(true);
+    const spoken = c.inbox
+      .filter((m) => m.type === "text")
+      .map((m) => m.token)
+      .join("");
+    expect(spoken).toBe(`I can${firm.fallbackLine}`);
+    expect(c.finals().at(-1)?.token).toBe(firm.fallbackLine);
+    expect(c.failures).toEqual(["refusal"]);
+    expect(c.logs.lines.some((l) => l.msg === "relay: turn failed" && l.reason === "refusal")).toBe(
+      true,
+    );
+    c.ws.close();
   });
 });

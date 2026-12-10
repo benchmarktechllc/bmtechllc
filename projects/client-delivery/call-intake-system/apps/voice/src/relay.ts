@@ -4,9 +4,11 @@ import {
   estimateSpeechMs,
   fillerFor,
   type EngineLog,
+  type FailureReason,
   type TurnHooks,
   type TurnResult,
 } from "@intake/core/engine";
+import { greeting } from "@intake/core/greeting";
 import type { WebSocket } from "ws";
 import type { CallStore } from "./app";
 
@@ -24,6 +26,8 @@ export interface PhoneSession {
   start(): Promise<void>;
   handleCallerTurn(text: string, hooks: TurnHooks): Promise<TurnResult>;
   interrupted(heard: string): void;
+  /** Runs the failure fallback; returns the line to speak, or null if the call already ended. */
+  fail(reason: FailureReason): string | null;
   finish(): Promise<void>;
 }
 
@@ -39,7 +43,12 @@ export interface RelayDeps {
   openSession: SessionFactory;
   /** How long to let the closing reply play before sending `end`. */
   speechMs?: (text: string) => number;
+  /** Caller silence, after our last words have had time to play, that ends the call. */
+  silenceMs?: number;
 }
+
+/** Default caller silence before the failure fallback ends the call. */
+export const SILENCE_MS = 20_000;
 
 function parse(raw: unknown): Inbound | null {
   try {
@@ -71,9 +80,14 @@ export function percentile(values: number[], p: number): number {
  * - `end_call` sends `end` once the closing reply has had time to play.
  * - The server-side time from a final `prompt` to the first `text` is logged
  *   per turn, with p50 and p90 for the call when it closes.
+ * - A failed turn (the engine's fallback line) ends the call like `end_call`.
+ * - If the caller says nothing for `silenceMs` after our words have played,
+ *   the fallback line is spoken and the call ends.
  */
 export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: FastifyBaseLogger) {
   const speechMs = deps.speechMs ?? estimateSpeechMs;
+  const silenceMs = deps.silenceMs ?? SILENCE_MS;
+  let silenceTimer: NodeJS.Timeout | null = null;
   let callSid: string | null = null;
   let log = baseLog;
   let session: PhoneSession | null = null;
@@ -92,6 +106,31 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
     });
   };
 
+  const clearSilence = () => {
+    if (silenceTimer) clearTimeout(silenceTimer);
+    silenceTimer = null;
+  };
+  /** Starts the silence clock once `spoken` has had time to play. */
+  const armSilence = (spoken: string) => {
+    clearSilence();
+    if (closed || !session || session.ended) return;
+    silenceTimer = setTimeout(() => enqueue(onSilence, "silence"), speechMs(spoken) + silenceMs);
+  };
+  const endAfter = (spoken: string, startedAt: number, why: string) => {
+    const wait = Math.max(0, startedAt + speechMs(spoken) - performance.now());
+    log.info({ endInMs: Math.round(wait) }, `relay: ending call after ${why}`);
+    endTimer = setTimeout(() => send({ type: "end" }), wait);
+  };
+  function onSilence() {
+    silenceTimer = null;
+    if (!session || closed) return;
+    const line = session.fail("silence");
+    if (!line) return;
+    log.warn({ silenceMs }, "relay: caller silent");
+    send({ type: "text", token: line, last: true });
+    endAfter(line, performance.now(), "fallback line");
+  }
+
   async function runTurn(text: string, receivedAt: number) {
     if (!session || session.ended || closed) return;
     const abort = new AbortController();
@@ -101,6 +140,7 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
     let held: string | null = null;
     let replyStartedAt = 0;
     let replyText = "";
+    let turnText = "";
 
     const sendText = (token: string, last: boolean, extra: Record<string, unknown> = {}) => {
       if (abort.signal.aborted) return;
@@ -120,6 +160,7 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
           }
           held = delta;
           replyText += delta;
+          turnText += delta;
         },
         onResponseEnd: () => {
           if (held !== null) sendText(held, true);
@@ -139,10 +180,11 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
         firstTextMs.push(ms);
         log.info({ firstTextMs: ms, firstWasFiller }, "relay: first text");
       }
+      if (result.failed) log.warn({ reason: result.failed }, "relay: turn failed");
       if (result.ended && !closed) {
-        const wait = Math.max(0, replyStartedAt + speechMs(replyText) - performance.now());
-        log.info({ endInMs: Math.round(wait) }, "relay: ending call after closing reply");
-        endTimer = setTimeout(() => send({ type: "end" }), wait);
+        endAfter(replyText, replyStartedAt, result.failed ? "fallback line" : "closing reply");
+      } else if (!result.interrupted && current === abort) {
+        armSilence(turnText);
       }
     } finally {
       if (current === abort) current = null;
@@ -172,6 +214,8 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
           const opened = deps.openSession({ callId, callSid: sid, callerNumber, log });
           await opened.start();
           session = opened;
+          // The greeting plays first; the silence clock starts after it.
+          armSilence(greeting());
         }, "call start");
         break;
       }
@@ -179,6 +223,7 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
         const prompt = msg as Extract<Inbound, { type: "prompt" }>;
         if (prompt.last === false) break;
         const receivedAt = performance.now();
+        clearSilence();
         log.info({ promptChars: prompt.voicePrompt.length }, "relay: prompt");
         // The caller spoke again before we answered: drop the unfinished answer.
         current?.abort();
@@ -192,6 +237,8 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
           "relay: interrupt",
         );
         current?.abort();
+        // The caller is talking; if no prompt follows, the clock starts again from now.
+        armSilence("");
         const heard = interrupt.utteranceUntilInterrupt ?? "";
         enqueue(() => session?.interrupted(heard), "interrupt");
         break;
@@ -207,6 +254,7 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
   socket.on("close", () => {
     closed = true;
     if (endTimer) clearTimeout(endTimer);
+    clearSilence();
     current?.abort();
     log.info("relay: closed");
     enqueue(async () => {

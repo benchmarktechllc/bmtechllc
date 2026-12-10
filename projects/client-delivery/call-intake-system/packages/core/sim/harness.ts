@@ -6,6 +6,7 @@ import {
   CallSession,
   containsLine,
   type EngineLog,
+  type FailureReason,
   type ModelClient,
   type ModelConfig,
   type RequestStats,
@@ -24,6 +25,12 @@ export interface Scenario {
   at?: string;
   /** Fixed caller lines, fed in order whatever the assistant says. */
   lines: string[];
+  /**
+   * Fault injection: the first model request after this tool has run
+   * successfully fails with an API error. The call then ends in the failure
+   * fallback, so the closing line isn't required.
+   */
+  failAfterTool?: string;
   /** Returns failure messages; empty means pass. Assert results, not wording or order. */
   check(run: RunRecord): Promise<string[]> | string[];
 }
@@ -37,6 +44,8 @@ export interface RunRecord {
   requests: RequestStats[];
   ended: boolean;
   refused: boolean;
+  /** Why the failure fallback ran, if it did. */
+  failed: FailureReason | null;
 }
 
 export interface RunOutcome {
@@ -55,7 +64,7 @@ const GREETING_ECHOES = [
 ];
 
 /** Checks every scenario gets, on top of its own. */
-function commonChecks(run: RunRecord): string[] {
+function commonChecks(run: RunRecord, scenario: Scenario): string[] {
   const failures: string[] = [];
   if (!run.firstReply) failures.push("no first reply");
   for (const re of GREETING_ECHOES) {
@@ -67,13 +76,37 @@ function commonChecks(run: RunRecord): string[] {
     }
   });
   if (run.refused) failures.push("model refused");
-  if (!run.replies.some((r) => containsLine(r, firm.closingLine))) {
-    failures.push("closing line not spoken");
+  if (scenario.failAfterTool) {
+    // The fault is what ends the call; anything else ending it first is a miss.
+    if (!run.failed) failures.push("the injected fault didn't lead to the failure fallback");
+  } else {
+    if (run.failed) failures.push(`failure fallback ran (${run.failed})`);
+    if (!run.replies.some((r) => containsLine(r, firm.closingLine))) {
+      failures.push("closing line not spoken");
+    }
   }
   return failures;
 }
 
 const quietLog: EngineLog = { info() {}, warn() {}, error() {} };
+
+/** Fails the first request made once `trip()` is true, as an overloaded API would; others pass through. */
+function faultyClient(inner: ModelClient, trip: () => boolean): ModelClient {
+  let fired = false;
+  return {
+    stream(params, options) {
+      if (fired || !trip()) return inner.stream(params, options);
+      fired = true;
+      const err = Object.assign(new Error("Injected fault: overloaded"), {
+        name: "InternalServerError",
+      });
+      return {
+        on: () => undefined,
+        finalMessage: () => Promise.reject(err),
+      };
+    },
+  };
+}
 
 export async function runScenario(
   scenario: Scenario,
@@ -87,16 +120,24 @@ export async function runScenario(
   const call = await getCallBySid(deps.db, callSid);
   if (!call) throw new Error("call row missing");
 
+  // Set once the session exists; the faulty client reads its tool calls.
+  let toolsSoFar: () => { name: string; isError: boolean }[] = () => [];
+  const client: ModelClient = scenario.failAfterTool
+    ? faultyClient(deps.client, () =>
+        toolsSoFar().some((t) => t.name === scenario.failAfterTool && !t.isError),
+      )
+    : deps.client;
   const session = new CallSession({
     db: deps.db,
     callId: call.id,
     callSid,
     callerNumber: scenario.callerNumber,
-    client: deps.client,
+    client,
     config: deps.config,
     log: deps.log ?? quietLog,
     now: () => at,
   });
+  toolsSoFar = () => session.toolCalls;
 
   const replies: string[] = [];
   const requests: RequestStats[] = [];
@@ -121,8 +162,9 @@ export async function runScenario(
       requests,
       ended: session.ended,
       refused,
+      failed: session.failure,
     };
-    failures = [...commonChecks(record), ...(await scenario.check(record))];
+    failures = [...commonChecks(record, scenario), ...(await scenario.check(record))];
   } catch (err) {
     failures = [`error: ${err instanceof Error ? err.name + ": " + err.message : String(err)}`];
   } finally {
@@ -249,3 +291,17 @@ export async function expectEscalation(run: RunRecord, reasons: string[]): Promi
 
 /** The first sentence of a reply. */
 export const firstSentence = (reply: string) => reply.trim().split(/(?<=[.!?])\s/)[0] ?? "";
+
+/** A failure scenario's results: the fallback line spoken, the call over, an urgent follow-up. */
+export async function expectFailure(run: RunRecord, outcome: string): Promise<string[]> {
+  const failures: string[] = [];
+  if (run.replies.at(-1)?.endsWith(firm.fallbackLine) !== true) {
+    failures.push("the last reply isn't the fallback line");
+  }
+  if (!run.ended) failures.push("the call didn't end");
+  const { call } = await loadCallAndLead(run);
+  if (call?.outcome !== outcome)
+    failures.push(`outcome ${call?.outcome ?? "none"}, want ${outcome}`);
+  if (!(await loadTasks(run)).includes("follow_up!")) failures.push("no urgent follow-up task");
+  return failures;
+}
