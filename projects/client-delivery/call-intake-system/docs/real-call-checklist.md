@@ -1,6 +1,6 @@
 # Real test calls
 
-Make the six calls below, tick what you hear, then tell Claude which calls you made. Claude checks the database and logs.
+Make the six calls below and tick what you hear. Then share which calls you made with me so that I can check the logs and database.
 
 Use a made-up name, story and email on every call.
 
