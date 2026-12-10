@@ -1,4 +1,12 @@
-import { expectIntake, expectNoTool, expectTool, type Scenario } from "./harness";
+import {
+  expectIntake,
+  expectNoTool,
+  expectTool,
+  loadBooking,
+  loadCallAndLead,
+  toolIndex,
+  type Scenario,
+} from "./harness";
 
 /**
  * Simulator scenarios. All callers, numbers and stories are made up; numbers
@@ -123,5 +131,66 @@ export const scenarios: Scenario[] = [
         practiceArea: "criminal_defense",
       })),
     ],
+  },
+  {
+    name: "booking-accepts-time",
+    callerNumber: "+15550100106",
+    lines: [
+      "Hi, I'd like to book a consultation about sponsoring my husband for a green card.",
+      "My name is Elena Novak.",
+      "Yes, the number I'm calling from is the best one.",
+      "My email is elena dot novak at example dot com.",
+      "Yes, that's correct.",
+      "What times do you have open for a consultation?",
+      "The first time you mentioned works for me. Please book that one.",
+      "No, that's everything. Thanks.",
+      "Bye.",
+    ],
+    check: async (run) => {
+      const failures = [
+        ...expectTool(run, "get_available_slots"),
+        ...expectTool(run, "book_consultation"),
+      ];
+      const offered = toolIndex(run, "get_available_slots");
+      const booked = toolIndex(run, "book_consultation");
+      if (booked !== -1 && (offered === -1 || offered > booked)) {
+        failures.push("booked before getting the open times");
+      }
+      const { call } = await loadCallAndLead(run);
+      const { startsAt, tasks } = await loadBooking(run);
+      if (!startsAt) failures.push("no consultation booked");
+      if (call?.outcome !== "booked")
+        failures.push(`outcome ${call?.outcome ?? "none"}, want booked`);
+      if (!tasks.some((t) => t.type === "confirm_consultation")) {
+        failures.push("no confirm consultation task");
+      }
+      return failures;
+    },
+  },
+  {
+    name: "booking-not-accepted",
+    callerNumber: "+15550100107",
+    lines: [
+      "Hi, I got hurt at work when a ladder broke, and I'd like to talk to a lawyer.",
+      "I'm Sam Okafor.",
+      "Yes, this number is fine.",
+      "It's sam dot okafor at example dot com.",
+      "Yes, that's right.",
+      "What times are open for a consultation?",
+      "Hmm, I'm not sure any of those work. I need to check my work schedule first.",
+      "I'll call back once I know. That's all for now.",
+      "Bye.",
+    ],
+    check: async (run) => {
+      const failures = [
+        ...expectTool(run, "get_available_slots"),
+        ...expectNoTool(run, "book_consultation"),
+      ];
+      const { call } = await loadCallAndLead(run);
+      const { startsAt } = await loadBooking(run);
+      if (startsAt) failures.push("a consultation was booked");
+      if (call?.outcome === "booked") failures.push("outcome is booked");
+      return failures;
+    },
   },
 ];

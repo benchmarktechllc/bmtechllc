@@ -2,6 +2,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { PRACTICE_AREAS } from "../firm.config";
 import type { Db } from "../db";
+import { bookConsultation, openTimes, type OpenTime } from "../db/booking";
 import { saveIntake } from "../db/intake";
 
 /**
@@ -114,6 +115,8 @@ export const toolDefinitions: Anthropic.Tool[] = (Object.keys(toolSchemas) as To
 export interface ToolContext {
   db: Db;
   callId: string;
+  /** The call's clock (fixed in scenarios). */
+  now: () => Date;
 }
 
 export interface ToolOutcome {
@@ -122,6 +125,8 @@ export interface ToolOutcome {
   isError?: boolean;
   /** The engine stops after this tool result (end_call). */
   endCall?: boolean;
+  /** A consultation was booked; the reply after this result is the confirmation. */
+  booked?: boolean;
 }
 
 type Handler<N extends ToolName> = (
@@ -152,16 +157,70 @@ export const defaultHandlers: ToolHandlers = {
       }),
     };
   },
-  // Stub until Slice 4.
-  get_available_slots: async () => ({
-    content: json({ error: "Online booking is not available yet. Offer a callback instead." }),
-    isError: true,
-  }),
-  // Stub until Slice 4.
-  book_consultation: async () => ({
-    content: json({ error: "Online booking is not available yet. Offer a callback instead." }),
-    isError: true,
-  }),
+  get_available_slots: async (input, ctx) => {
+    const day = input.on_or_after?.trim();
+    if (day && !isLocalDate(day)) {
+      return {
+        content: json({ error: "on_or_after must be a date as YYYY-MM-DD." }),
+        isError: true,
+      };
+    }
+    const times = await openTimes(ctx.db, { now: ctx.now(), onOrAfter: day });
+    if (times.length === 0) {
+      return {
+        content: json({
+          times: [],
+          note: "No open consultation times in the next two weeks. Offer a callback instead.",
+        }),
+      };
+    }
+    return { content: json({ times: speakable(times) }) };
+  },
+  book_consultation: async (input, ctx) => {
+    const result = await bookConsultation(ctx.db, {
+      callId: ctx.callId,
+      start: new Date(input.start),
+      now: ctx.now(),
+    });
+    switch (result.status) {
+      case "booked":
+        return {
+          content: json({
+            booked: true,
+            time: result.spoken,
+            next: "Confirm the day and time aloud.",
+          }),
+          booked: true,
+        };
+      case "already_booked":
+        return {
+          content: json({
+            booked: false,
+            already_booked: result.spoken,
+            note: "This call already has a consultation booked. Changing it isn't available; the office will confirm it with the caller.",
+          }),
+          isError: true,
+        };
+      case "taken":
+        return {
+          content: json({
+            booked: false,
+            error: "That time was just taken.",
+            other_times: speakable(result.options),
+          }),
+          isError: true,
+        };
+      case "not_offered":
+        return {
+          content: json({
+            booked: false,
+            error: "That is not an open time. Use a start value returned by get_available_slots.",
+            other_times: speakable(result.options),
+          }),
+          isError: true,
+        };
+    }
+  },
   // Stub until Slice 5: nothing is stored yet.
   schedule_callback: async () => ({ content: json({ scheduled: true }) }),
   // Stub until Slice 5: no task is created yet.
@@ -170,6 +229,12 @@ export const defaultHandlers: ToolHandlers = {
   record_consent_objection: async () => ({ content: json({ transcript_saving: "stopped" }) }),
   end_call: async () => ({ content: json({ ended: true }), endCall: true }),
 };
+
+const isLocalDate = (v: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
+
+/** Times for the model: `start` to pass back, `say` to read out. */
+const speakable = (times: OpenTime[]) => times.map((t) => ({ start: t.start, say: t.spoken }));
 
 /** Validates model input against the tool's schema. */
 export function parseToolInput(name: string, input: unknown) {

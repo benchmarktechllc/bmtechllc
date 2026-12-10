@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import { getCallBySid, createDb, recordCallStart } from "../src/db";
+import { createDb, generateSlots, getCallBySid, recordCallStart } from "../src/db";
 import { runMigrations } from "../src/db/migrate";
 import { loadEngineEnv } from "../src/env";
 import { anthropicClient, CallSession, liveModel } from "../src/engine";
@@ -27,6 +27,7 @@ const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
 const env = loadEngineEnv();
 const conn = createDb(env.DATABASE_URL);
 await runMigrations(conn.db);
+await generateSlots(conn.db, values.at ? new Date(values.at) : new Date());
 
 const callSid = `SIM-${randomUUID()}`;
 const callerNumber = values.blocked ? null : values.from;

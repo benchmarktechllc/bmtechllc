@@ -15,6 +15,13 @@
       "when": 1796836228960,
       "tag": "0001_leads_and_turns",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796905838481,
+      "tag": "0002_slots_consultations_tasks",
+      "breakpoints": true
     }
   ]
 }

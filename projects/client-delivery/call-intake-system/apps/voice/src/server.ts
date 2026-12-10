@@ -1,4 +1,4 @@
-import { createDb, recordCallEnd, startCall } from "@intake/core/db";
+import { createDb, generateSlots, recordCallEnd, startCall } from "@intake/core/db";
 import { anthropicClient, CallSession } from "@intake/core/engine";
 import { runMigrations } from "@intake/core/migrate";
 import { loadVoiceEnv } from "@intake/core/env";
@@ -22,7 +22,24 @@ const app = await buildApp({
     new CallSession({ db, callId, callSid, callerNumber, client, log }),
 });
 
+// Consultation slots: at startup and daily. Idempotent, so restarts and overlaps are harmless.
+const refreshSlots = async () => {
+  try {
+    const added = await generateSlots(db);
+    app.log.info({ added }, "slots: generated");
+  } catch (err) {
+    app.log.error(
+      { errName: err instanceof Error ? err.name : typeof err },
+      "slots: generation failed",
+    );
+  }
+};
+await refreshSlots();
+const slotTimer = setInterval(() => void refreshSlots(), 24 * 60 * 60 * 1000);
+slotTimer.unref();
+
 const shutdown = async () => {
+  clearInterval(slotTimer);
   await app.close();
   await close();
   process.exit(0);

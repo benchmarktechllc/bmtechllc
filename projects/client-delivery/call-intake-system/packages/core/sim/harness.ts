@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { eq, inArray } from "drizzle-orm";
-import { getCallBySid, recordCallStart, schema, type Db } from "../src/db";
+import { generateSlots, getCallBySid, recordCallStart, schema, type Db } from "../src/db";
 import {
   CallSession,
   type EngineLog,
@@ -76,6 +76,8 @@ export async function runScenario(
   deps: { db: Db; client: ModelClient; config: ModelConfig; keep?: boolean; log?: EngineLog },
 ): Promise<RunOutcome> {
   const callSid = `SIM-${randomUUID()}`;
+  const at = new Date(scenario.at ?? DEFAULT_AT);
+  await generateSlots(deps.db, at);
   await recordCallStart(deps.db, { callSid, callerNumber: scenario.callerNumber });
   const call = await getCallBySid(deps.db, callSid);
   if (!call) throw new Error("call row missing");
@@ -88,7 +90,7 @@ export async function runScenario(
     client: deps.client,
     config: deps.config,
     log: deps.log ?? quietLog,
-    now: () => new Date(scenario.at ?? DEFAULT_AT),
+    now: () => at,
   });
 
   const replies: string[] = [];
@@ -192,3 +194,18 @@ export async function expectIntake(
   if (!call.matterDescription) failures.push("matter description missing");
   return failures;
 }
+
+/** The call's booked consultation start and its tasks. */
+export async function loadBooking(run: RunRecord) {
+  const [booking] = await run.db
+    .select({ startsAt: schema.slots.startsAt })
+    .from(schema.consultations)
+    .innerJoin(schema.slots, eq(schema.slots.id, schema.consultations.slotId))
+    .where(eq(schema.consultations.callId, run.callId));
+  const tasks = await run.db.select().from(schema.tasks).where(eq(schema.tasks.callId, run.callId));
+  return { startsAt: booking?.startsAt ?? null, tasks };
+}
+
+/** The first index of a tool call, or -1. */
+export const toolIndex = (run: RunRecord, name: string) =>
+  run.toolCalls.findIndex((t) => t.name === name && !t.isError);

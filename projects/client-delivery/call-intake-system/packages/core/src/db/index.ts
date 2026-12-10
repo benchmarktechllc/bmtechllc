@@ -53,3 +53,14 @@ export async function countCalls(db: Db): Promise<number> {
 
 export { appendTurn, getCallBySid, saveIntake } from "./intake";
 export type { IntakeField, IntakeInput, IntakeResult } from "./intake";
+export {
+  bookConsultation,
+  generateSlots,
+  noteUnheardConfirmation,
+  openTimes,
+  OUTCOME_PRECEDENCE,
+  raiseOutcome,
+  slotsFor,
+  UNHEARD_CONFIRMATION_NOTE,
+} from "./booking";
+export type { BookingResult, CallOutcome, OpenTime, SlotRow } from "./booking";

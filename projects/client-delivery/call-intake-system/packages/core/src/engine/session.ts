@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { Db } from "../db";
+import { noteUnheardConfirmation } from "../db/booking";
 import { appendTurn } from "../db/intake";
 import { greeting } from "../greeting";
 import { callContext, heardOnlyNote, systemPrompt } from "./prompt";
@@ -142,6 +143,8 @@ interface SpokenReply {
   text: string;
   /** Tools whose result this reply followed, if any. */
   afterTools: string[] | null;
+  /** The first reply after a successful booking: the spoken confirmation. */
+  confirmsBooking: boolean;
 }
 
 const SYSTEM: Anthropic.TextBlockParam[] = [
@@ -179,6 +182,12 @@ export class CallSession {
   /** Set by interrupted(); sent as a note at the start of the next user turn. */
   private heardOnly: string | null = null;
   private finished = false;
+  /** A booking committed on this call. */
+  private booked = false;
+  /** Set when a booking committed and no reply has followed it yet. */
+  private confirmationDue = false;
+  /** How much of the booking confirmation the caller heard, once known. */
+  private confirmation: SpokenState | null = null;
 
   constructor(private readonly opts: SessionOptions) {
     this.config = opts.config ?? SONNET;
@@ -246,7 +255,7 @@ export class CallSession {
         if (!hooks.signal?.aborted) throw err;
         // Cut off mid-stream. The partial response never enters the history;
         // whatever was already streamed may have been heard.
-        if (partial.trim()) this.unsettled.push({ text: partial.trim(), afterTools });
+        if (partial.trim()) this.pushReply(partial.trim(), afterTools);
         this.opts.log.info({ callSid: this.opts.callSid }, "engine: response aborted");
         result.interrupted = true;
         return result;
@@ -273,7 +282,7 @@ export class CallSession {
         .trim();
       if (reply) {
         result.replies.push(reply);
-        this.unsettled.push({ text: reply, afterTools });
+        this.pushReply(reply, afterTools);
         afterTools = null;
       }
 
@@ -296,6 +305,10 @@ export class CallSession {
         this.toolCalls.push(record);
         result.toolCalls.push(record);
         if ("endCall" in outcome && outcome.endCall) this.ended = true;
+        if ("booked" in outcome && outcome.booked) {
+          this.booked = true;
+          this.confirmationDue = true;
+        }
         toolResults.push({
           type: "tool_result",
           tool_use_id: use.id,
@@ -332,7 +345,7 @@ export class CallSession {
       const said = i < fullCount ? r.text : i === fullCount ? partial : null;
       if (said) this.writeTurn("assistant", said);
       const state: SpokenState = i < fullCount ? "full" : said ? "partial" : "none";
-      if (r.afterTools) this.afterToolSpeech.push({ tools: r.afterTools, spoken: state });
+      this.recordSpoken(r, state);
     });
     this.heardOnly = heard.trim();
     this.opts.log.info(
@@ -349,14 +362,45 @@ export class CallSession {
     if (!this.finished) {
       this.settle("call_ended");
       this.finished = true;
+      if (this.booked && this.confirmation !== "full") {
+        // The booking stands; staff are told the caller may not know the time.
+        this.opts.log.info(
+          { callSid: this.opts.callSid, confirmation: this.confirmation ?? "not_spoken" },
+          "engine: booking confirmation not fully heard",
+        );
+        this.writes = this.writes.then(() =>
+          noteUnheardConfirmation(this.opts.db, this.opts.callId).catch((err: unknown) => {
+            this.opts.log.error(
+              { callSid: this.opts.callSid, ...errorFields(err) },
+              "engine: failed to note unheard confirmation",
+            );
+          }),
+        );
+      }
     }
     await this.flush();
+  }
+
+  /** How much of the booking confirmation the caller heard: null when nothing was booked. */
+  get bookingConfirmation(): SpokenState | "not_spoken" | null {
+    if (!this.booked) return null;
+    return this.confirmation ?? (this.finished ? "not_spoken" : null);
+  }
+
+  private pushReply(text: string, afterTools: string[] | null) {
+    this.unsettled.push({ text, afterTools, confirmsBooking: this.confirmationDue });
+    this.confirmationDue = false;
+  }
+
+  private recordSpoken(r: SpokenReply, state: SpokenState) {
+    if (r.afterTools) this.afterToolSpeech.push({ tools: r.afterTools, spoken: state });
+    if (r.confirmsBooking) this.confirmation = state;
   }
 
   private settle(state: "full" | "call_ended") {
     for (const r of this.unsettled) {
       this.writeTurn("assistant", r.text);
-      if (r.afterTools) this.afterToolSpeech.push({ tools: r.afterTools, spoken: state });
+      this.recordSpoken(r, state);
     }
     this.unsettled = [];
   }
@@ -419,7 +463,11 @@ export class CallSession {
         input: unknown,
         ctx: ToolContext,
       ) => Promise<ToolOutcome>;
-      const outcome = await handler(parsed.input, { db: this.opts.db, callId: this.opts.callId });
+      const outcome = await handler(parsed.input, {
+        db: this.opts.db,
+        callId: this.opts.callId,
+        now: this.now,
+      });
       this.opts.log.info(
         { callSid: this.opts.callSid, tool: parsed.name, isError: !!outcome.isError },
         "engine: tool ran",

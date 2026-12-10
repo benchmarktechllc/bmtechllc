@@ -4,6 +4,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   unique,
@@ -80,4 +81,64 @@ export const callTurns = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique("call_turns_call_seq_unique").on(t.callId, t.seq)],
+);
+
+export const taskType = pgEnum("task_type", [
+  "confirm_consultation",
+  "callback",
+  "escalation",
+  "follow_up",
+]);
+
+export const taskStatus = pgEnum("task_status", ["open", "done"]);
+
+/**
+ * Consultation availability, generated from firm.config.ts: one row per
+ * consulting attorney per start time. Times are UTC.
+ */
+export const slots = pgTable(
+  "slots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    /** 1..consultingAttorneys. */
+    attorney: smallint("attorney").notNull(),
+  },
+  (t) => [unique("slots_start_attorney_unique").on(t.startsAt, t.attorney)],
+);
+
+/** A booked consultation. One per slot (no double booking) and one per call. */
+export const consultations = pgTable("consultations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slotId: uuid("slot_id")
+    .notNull()
+    .unique()
+    .references(() => slots.id),
+  callId: uuid("call_id")
+    .notNull()
+    .unique()
+    .references(() => calls.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Work for staff. Created by the voice server; marked done from the dashboard. */
+export const tasks = pgTable(
+  "tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    callId: uuid("call_id")
+      .notNull()
+      .references(() => calls.id, { onDelete: "cascade" }),
+    type: taskType("type").notNull(),
+    urgent: boolean("urgent").notNull().default(false),
+    status: taskStatus("status").notNull().default("open"),
+    /** Short system note for staff, e.g. "caller may not have heard the confirmation". */
+    note: text("note"),
+    /** Staff user who marked it done (auth tables come with the dashboard). */
+    doneBy: text("done_by"),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("tasks_status_idx").on(t.status, t.urgent, t.createdAt)],
 );
