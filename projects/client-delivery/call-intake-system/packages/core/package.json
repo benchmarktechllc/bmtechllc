@@ -9,6 +9,7 @@
     "./db": "./src/db/index.ts",
     "./migrate": "./src/db/migrate.ts",
     "./engine": "./src/engine/index.ts",
+    "./summary": "./src/summary/index.ts",
     "./clock": "./src/clock.ts",
     "./phone": "./src/phone.ts"
   },

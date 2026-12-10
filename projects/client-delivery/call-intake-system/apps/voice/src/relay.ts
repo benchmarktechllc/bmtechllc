@@ -2,6 +2,7 @@ import type { FastifyBaseLogger } from "fastify";
 import {
   errorFields,
   estimateSpeechMs,
+  type CallSession,
   fillerFor,
   type EngineLog,
   type FailureReason,
@@ -10,7 +11,7 @@ import {
 } from "@intake/core/engine";
 import { greeting } from "@intake/core/greeting";
 import type { WebSocket } from "ws";
-import type { CallStore } from "./app";
+import type { CallStore, SummaryJobs } from "./app";
 
 type Inbound =
   | { type: "setup"; callSid: string; from?: string }
@@ -23,6 +24,8 @@ type Inbound =
 /** The part of CallSession the phone bridge drives. */
 export interface PhoneSession {
   readonly ended: boolean;
+  /** The in-memory conversation, read by the post-call summary. */
+  readonly messages: CallSession["messages"];
   start(): Promise<void>;
   handleCallerTurn(text: string, hooks: TurnHooks): Promise<TurnResult>;
   interrupted(heard: string): void;
@@ -45,6 +48,13 @@ export interface RelayDeps {
   speechMs?: (text: string) => number;
   /** Caller silence, after our last words have had time to play, that ends the call. */
   silenceMs?: number;
+  /** Post-call summary, run when the socket closes. */
+  summaries?: SummaryJobs;
+  /**
+   * Call SIDs whose relay is open or still finishing. The status callback
+   * leaves these to the relay, which still has the conversation.
+   */
+  live?: Set<string>;
 }
 
 /** Default caller silence before the failure fallback ends the call. */
@@ -83,12 +93,15 @@ export function percentile(values: number[], p: number): number {
  * - A failed turn (the engine's fallback line) ends the call like `end_call`.
  * - If the caller says nothing for `silenceMs` after our words have played,
  *   the fallback line is spoken and the call ends.
+ * - When the socket closes, the post-call summary runs from the in-memory
+ *   conversation (the status callback is the backstop when it is gone).
  */
 export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: FastifyBaseLogger) {
   const speechMs = deps.speechMs ?? estimateSpeechMs;
   const silenceMs = deps.silenceMs ?? SILENCE_MS;
   let silenceTimer: NodeJS.Timeout | null = null;
   let callSid: string | null = null;
+  let callId: string | null = null;
   let log = baseLog;
   let session: PhoneSession | null = null;
   let queue: Promise<unknown> = Promise.resolve();
@@ -208,10 +221,12 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
         callSid = sid;
         log = baseLog.child({ callSid });
         log.info("relay: setup");
+        deps.live?.add(sid);
         const callerNumber = setup.from && setup.from.length > 0 ? setup.from : null;
         enqueue(async () => {
-          const callId = await deps.store.startCall({ callSid: sid, callerNumber });
-          const opened = deps.openSession({ callId, callSid: sid, callerNumber, log });
+          const id = await deps.store.startCall({ callSid: sid, callerNumber });
+          callId = id;
+          const opened = deps.openSession({ callId: id, callSid: sid, callerNumber, log });
           await opened.start();
           session = opened;
           // The greeting plays first; the silence clock starts after it.
@@ -258,18 +273,36 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
     current?.abort();
     log.info("relay: closed");
     enqueue(async () => {
-      await session?.finish();
-      if (firstTextMs.length > 0) {
-        log.info(
-          {
-            turns: firstTextMs.length,
-            p50FirstTextMs: percentile(firstTextMs, 50),
-            p90FirstTextMs: percentile(firstTextMs, 90),
-          },
-          "relay: call latency",
-        );
+      try {
+        await session?.finish();
+        if (firstTextMs.length > 0) {
+          log.info(
+            {
+              turns: firstTextMs.length,
+              p50FirstTextMs: percentile(firstTextMs, 50),
+              p90FirstTextMs: percentile(firstTextMs, 90),
+            },
+            "relay: call latency",
+          );
+        }
+        if (callSid) await deps.store.recordCallEnd(callSid);
+        // After finish(), so the summary sees the resolved outcome.
+        if (callSid && deps.summaries) {
+          if (session && callId) {
+            await deps.summaries.fromConversation({
+              callId,
+              callSid,
+              conversation: session.messages,
+              log,
+            });
+          } else {
+            // The session never opened: nothing in memory, so summarize from the records.
+            await deps.summaries.backstop(callSid, log);
+          }
+        }
+      } finally {
+        if (callSid) deps.live?.delete(callSid);
       }
-      if (callSid) await deps.store.recordCallEnd(callSid);
     }, "call end");
   });
 }

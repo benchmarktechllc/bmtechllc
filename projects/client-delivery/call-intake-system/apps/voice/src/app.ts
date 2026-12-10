@@ -1,6 +1,7 @@
 import formbody from "@fastify/formbody";
 import websocket from "@fastify/websocket";
-import Fastify, { type FastifyServerOptions } from "fastify";
+import Fastify, { type FastifyBaseLogger, type FastifyServerOptions } from "fastify";
+import type { CallSession } from "@intake/core/engine";
 import { greeting } from "@intake/core/greeting";
 import { handleRelay, type SessionFactory } from "./relay";
 import { isValidWebhook, publicBase, validWebSocketForm } from "./signature";
@@ -12,6 +13,19 @@ export interface CallStore {
   recordCallEnd(callSid: string): Promise<void>;
 }
 
+/** The post-call summary jobs (Slice 8). Each claims the call's one summary row first. */
+export interface SummaryJobs {
+  /** At socket close, from the in-memory conversation. */
+  fromConversation(input: {
+    callId: string;
+    callSid: string;
+    conversation: CallSession["messages"];
+    log: FastifyBaseLogger;
+  }): Promise<unknown>;
+  /** The status-callback backstop, when no relay has the conversation. */
+  backstop(callSid: string, log: FastifyBaseLogger): Promise<unknown>;
+}
+
 export interface AppOptions {
   authToken: string;
   publicBaseUrl: string | undefined;
@@ -21,6 +35,7 @@ export interface AppOptions {
   speechMs?: (text: string) => number;
   /** Caller silence that ends the call with the fallback line (default SILENCE_MS). */
   silenceMs?: number;
+  summaries?: SummaryJobs;
   logger?: FastifyServerOptions["logger"];
 }
 
@@ -28,6 +43,8 @@ const ENDED_STATUSES = new Set(["completed", "busy", "failed", "no-answer", "can
 
 export async function buildApp(opts: AppOptions) {
   const app = Fastify({ logger: opts.logger ?? false });
+  /** Calls whose relay is open or finishing; their summary runs at socket close. */
+  const live = new Set<string>();
   await app.register(formbody);
   await app.register(websocket);
 
@@ -67,7 +84,23 @@ export async function buildApp(opts: AppOptions) {
     const body = (req.body ?? {}) as Record<string, string | undefined>;
     req.log.info({ callSid: body.CallSid, callStatus: body.CallStatus }, "call status");
     if (body.CallSid && body.CallStatus && ENDED_STATUSES.has(body.CallStatus)) {
-      await opts.store.recordCallEnd(body.CallSid);
+      const callSid = body.CallSid;
+      await opts.store.recordCallEnd(callSid);
+      if (opts.summaries) {
+        const log = req.log.child({ callSid });
+        if (live.has(callSid)) {
+          log.info("summary: backstop skipped, the relay has the conversation");
+        } else {
+          log.info("summary: backstop");
+          // In the background: Twilio doesn't wait for the summary.
+          void opts.summaries.backstop(callSid, log).catch((err: unknown) => {
+            log.error(
+              { errName: err instanceof Error ? err.name : typeof err },
+              "summary: backstop failed",
+            );
+          });
+        }
+      }
     }
     return reply.code(204).send();
   });
@@ -96,6 +129,8 @@ export async function buildApp(opts: AppOptions) {
           openSession: opts.openSession,
           speechMs: opts.speechMs,
           silenceMs: opts.silenceMs,
+          summaries: opts.summaries,
+          live,
         },
         req.log,
       ),

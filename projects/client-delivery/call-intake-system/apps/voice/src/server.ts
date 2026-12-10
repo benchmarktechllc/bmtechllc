@@ -1,5 +1,13 @@
-import { createDb, generateSlots, recordCallEnd, startCall } from "@intake/core/db";
+import {
+  createDb,
+  generateSlots,
+  getCallBySid,
+  recordCallEnd,
+  resolveOutcome,
+  startCall,
+} from "@intake/core/db";
 import { anthropicClient, CallSession } from "@intake/core/engine";
+import { anthropicSummaryClient, summarizeCall } from "@intake/core/summary";
 import { runMigrations } from "@intake/core/migrate";
 import { loadVoiceEnv } from "@intake/core/env";
 import { buildApp } from "./app";
@@ -9,6 +17,7 @@ const { db, close } = createDb(env.DATABASE_URL);
 await runMigrations(db);
 // Reads ANTHROPIC_API_KEY, which loadVoiceEnv has checked.
 const client = anthropicClient();
+const summaryClient = anthropicSummaryClient();
 
 const app = await buildApp({
   authToken: env.TWILIO_AUTH_TOKEN,
@@ -28,6 +37,28 @@ const app = await buildApp({
       log,
       fallbackFile: env.FALLBACK_TASKS_FILE,
     }),
+  summaries: {
+    fromConversation: ({ callId, callSid, conversation, log }) =>
+      summarizeCall({ db, client: summaryClient, log, callId, callSid, conversation }),
+    backstop: async (callSid, log) => {
+      const call = await getCallBySid(db, callSid);
+      if (!call) {
+        log.info("summary: backstop found no call row");
+        return;
+      }
+      // The relay never finished this call (e.g. a restart): no outcome was resolved yet.
+      const outcome = await resolveOutcome(db, { callId: call.id, endedByAssistant: false });
+      log.info({ outcome }, "summary: backstop outcome");
+      await summarizeCall({
+        db,
+        client: summaryClient,
+        log,
+        callId: call.id,
+        callSid,
+        conversation: null,
+      });
+    },
+  },
 });
 
 // Consultation slots: at startup and daily. Idempotent, so restarts and overlaps are harmless.

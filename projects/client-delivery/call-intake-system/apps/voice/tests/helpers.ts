@@ -1,6 +1,6 @@
 import { Writable } from "node:stream";
 import twilio from "twilio";
-import { buildApp, type CallStore } from "../src/app";
+import { buildApp, type CallStore, type SummaryJobs } from "../src/app";
 import type { PhoneSession, SessionFactory } from "../src/relay";
 
 export const AUTH_TOKEN = "test-auth-token-not-real";
@@ -29,6 +29,7 @@ export function memoryStore() {
 export const echoSessions: SessionFactory = () => {
   const session: PhoneSession = {
     ended: false,
+    messages: [],
     start: async () => {},
     handleCallerTurn: async (text, hooks) => {
       hooks.onText?.("I heard: ");
@@ -69,6 +70,7 @@ export async function testApp(
     openSession?: SessionFactory;
     speechMs?: (text: string) => number;
     silenceMs?: number;
+    summaries?: SummaryJobs;
     logger?: ReturnType<typeof logCapture>["logger"];
   } = {},
 ) {
@@ -80,6 +82,7 @@ export async function testApp(
     speechMs: opts.speechMs,
     // Long by default so ordinary tests never hit it.
     silenceMs: opts.silenceMs ?? 60_000,
+    summaries: opts.summaries,
     logger: opts.logger,
   });
 }

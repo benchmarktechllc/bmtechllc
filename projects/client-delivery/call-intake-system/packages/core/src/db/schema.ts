@@ -3,6 +3,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   smallint,
@@ -161,3 +162,51 @@ export const tasks = pgTable(
   },
   (t) => [index("tasks_status_idx").on(t.status, t.urgent, t.createdAt)],
 );
+
+export const summaryStatus = pgEnum("summary_status", ["pending", "done", "failed"]);
+
+export const summaryUrgency = pgEnum("summary_urgency", ["low", "medium", "high", "emergency"]);
+
+/**
+ * What a summary was built from. "conversation": the voice server's in-memory
+ * conversation (at socket close). "stored_turns": the status-callback backstop
+ * with `call_turns`. "records": the backstop on a consent-off call, from intake
+ * fields and tool records only (partial).
+ */
+export const summarySource = pgEnum("summary_source", ["conversation", "stored_turns", "records"]);
+
+/** A field the summary thinks is wrong. The summary never changes the field itself. */
+export interface SummaryDisagreement {
+  field: "outcome" | "practice_area" | "name" | "phone" | "email" | "matter_description";
+  /** The value on the call, as the summary saw it. */
+  stored: string | null;
+  /** What the summary thinks it should be. */
+  suggested: string;
+  reason: string;
+}
+
+/**
+ * The post-call summary, one per call. The row is claimed (status pending)
+ * before the model is called, so the socket-close worker and the status
+ * callback backstop can't both summarize the same call.
+ */
+export const callSummaries = pgTable("call_summaries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  callId: uuid("call_id")
+    .notNull()
+    .unique()
+    .references(() => calls.id, { onDelete: "cascade" }),
+  status: summaryStatus("status").notNull().default("pending"),
+  source: summarySource("source").notNull(),
+  /** Built without the conversation (intake fields and tool records only). */
+  partial: boolean("partial").notNull().default(false),
+  need: text("need"),
+  urgency: summaryUrgency("urgency"),
+  keyFacts: jsonb("key_facts").$type<string[]>(),
+  nextStep: text("next_step"),
+  disagreements: jsonb("disagreements").$type<SummaryDisagreement[]>(),
+  /** The model that wrote it (after any server-side fallback). */
+  model: text("model"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+});
