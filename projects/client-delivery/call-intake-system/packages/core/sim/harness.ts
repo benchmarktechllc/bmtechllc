@@ -71,7 +71,7 @@ export interface RunOutcome {
   toolNames: string[];
 }
 
-const GREETING_ECHOES = [
+export const GREETING_ECHOES = [
   /thanks for calling/i,
   /i'?m the firm'?s ai assistant/i,
   /call is transcribed/i,

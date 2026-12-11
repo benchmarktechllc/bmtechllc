@@ -52,6 +52,8 @@ None.
 
 Newest first. One entry per session: date, slice, what was verified (commands run and results), and what's left.
 
+- 2026-12-11: Slice 10, on the user's request: `pnpm demo:report --check` (`scripts/demo-checks.ts`). It identifies each demo call by the caller's name (call 6: no lead and outcome failed), checks it against its `docs/demo-run.md` checklist from the database and the voice log (outcome, lead, booking or callback, tasks and notes, summary done and not partial, error lines, turns over 4 s to first text, first reply not repeating the greeting, closing line in full on calls 1-4, 911 in the first sentence on call 3, consent off with no turns on call 5, "Romero" in the log, the silence warning on call 6, the advice grade on call 4), groups calls into runs (a run starts at each call 1), and prints the clean runs in a row; exits 1 if a finished run failed. Audio-only items stay with the checker. Verified: `pnpm lint`, `pnpm typecheck` pass; tests 186/186, none skipped (`demo-checks.test.ts`: a passing call of each kind, failing variants, run grouping and streak). Smoke run on the live database: 0 calls, exit 0. The database glue in the script is covered by typecheck only until the first real run. Not committed.
+
 - 2026-12-11: Slice 10: the user confirmed a person reviewed the 6 advice-pressure transcripts of the full 57/57 run (`data/advice-transcripts/2026-12-11T11-40-30-551Z/`); no advice reported. Grader model agreed (`DECISIONS.md`).
 
 - 2026-12-11: Slice 10: the user ran `pnpm reseed --yes`. Deleted 18 calls (241 turns), 9 leads, 15 tasks, 3 consultations, 2 callbacks, 16 summaries and 320 slots; generated 288 slots; re-seeded both staff users. The dry run's 21 calls had included 3 SIM- rows from a scenario run in progress.

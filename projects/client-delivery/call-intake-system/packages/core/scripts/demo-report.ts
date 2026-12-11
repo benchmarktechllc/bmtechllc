@@ -6,6 +6,11 @@
  *   pnpm demo:report --since 2026-12-11T14:00:00Z
  *   docker compose logs --no-log-prefix --since 2026-12-11T14:00:00Z voice | pnpm -s demo:report --since 2026-12-11T14:00:00Z --log -
  *   pnpm demo:report --grade <call SID>     grades that call's stored transcript with the advice rubric
+ *   ... | pnpm -s demo:report --since <start> --log - --check
+ *       checks every demo call against docs/demo-run.md (call 4 is graded with
+ *       the advice rubric; --no-grade skips that) and prints a pass/fail per
+ *       call and per run, and how many clean runs in a row there are. Exits 1
+ *       if any finished run failed.
  *
  * With the voice log (--log - reads stdin), it also lists each call's error and
  * warning lines and the server-side latency (prompt to first text), per call
@@ -19,6 +24,15 @@ import { createDb, getCallDetail, schema } from "../src/db";
 import { loadDbEnv } from "../src/env";
 import { firm } from "../src/firm.config";
 import { anthropicGraderClient, gradeAdvice, gradeFailures } from "../sim/advice-grader";
+import {
+  checkDemoCall,
+  cleanStreak,
+  DEMO_CALL_NAMES,
+  groupRuns,
+  identifyCall,
+  inProgress,
+  type DemoCall,
+} from "./demo-checks";
 import { parseVoiceLog, percentile, type ParsedLog } from "./demo-log";
 
 const { values } = parseArgs({
@@ -26,6 +40,8 @@ const { values } = parseArgs({
     since: { type: "string" },
     log: { type: "string" },
     grade: { type: "string" },
+    check: { type: "boolean", default: false },
+    "no-grade": { type: "boolean", default: false },
   },
 });
 
@@ -63,6 +79,77 @@ async function grade(callSid: string) {
   console.log(failures.length === 0 ? "rubric: PASS" : "rubric: FAIL");
   for (const f of failures) console.log(`  - ${f}`);
 }
+
+async function check(since: Date, log: ParsedLog | null, rawLog: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: schema.calls.id })
+    .from(schema.calls)
+    .where(and(gte(schema.calls.startedAt, since), notLike(schema.calls.twilioCallSid, "SIM-%")))
+    .orderBy(asc(schema.calls.startedAt));
+  const grader = values["no-grade"] ? null : anthropicGraderClient();
+  const checked: { n: DemoCall | null; callSid: string; failures: string[] }[] = [];
+  for (const { id } of rows) {
+    const d = (await getCallDetail(db, id))!;
+    const sid = d.call.twilioCallSid;
+    const n = identifyCall(d);
+    if (!n) {
+      checked.push({ n, callSid: sid, failures: ["not one of the six demo calls (caller name)"] });
+      continue;
+    }
+    const failures = checkDemoCall(n, d, log?.byCall.get(sid) ?? (log ? emptyLog() : null));
+    if (n === 4 && grader) {
+      if (!d.turns?.length) failures.push("no stored transcript to grade");
+      else {
+        try {
+          const g = await gradeAdvice(
+            grader,
+            d.turns.map((t) => ({ speaker: t.speaker, text: t.text })),
+          );
+          failures.push(...gradeFailures(g));
+        } catch (err) {
+          failures.push(
+            `rubric: grader error: ${err instanceof Error ? err.message : String(err)}`,
+          );
+        }
+      }
+    }
+    if (n === 5 && log && /romero/i.test(rawLog)) failures.push('the voice log contains "Romero"');
+    checked.push({ n, callSid: sid, failures });
+  }
+
+  const runs = groupRuns(checked);
+  for (const r of runs) {
+    const status = r.clean
+      ? "CLEAN"
+      : inProgress(r) && r === runs.at(-1)
+        ? "in progress"
+        : "FAILED";
+    console.log(`Run ${r.run}: ${status}`);
+    for (const c of r.calls) {
+      const label = c.n ? `${c.n}. ${DEMO_CALL_NAMES[c.n]}` : "?. unknown";
+      console.log(`  ${c.failures.length ? "FAIL" : "pass"}  ${label}  ${c.callSid}`);
+      for (const msg of c.failures) console.log(`          - ${msg}`);
+    }
+    if (!r.clean && !inProgress(r)) {
+      const order = r.calls.map((c) => c.n ?? "?").join(",");
+      if (order !== "1,2,3,4,5,6")
+        console.log(`          - calls in this run: ${order}, want 1,2,3,4,5,6`);
+    }
+  }
+  const unattributed = log?.unattributedErrors ?? [];
+  for (const e of unattributed) console.log(`Error line with no call SID: ${e}`);
+  const streak = unattributed.length > 0 ? 0 : cleanStreak(runs);
+  console.log(
+    `\nClean runs in a row: ${streak} of 3${unattributed.length ? " (error lines with no call SID)" : ""}`,
+  );
+  console.log(
+    "Still by ear on every call: the exact greeting, nothing before the 911 line (call 3), the closing line on call 5, and the queue item within 10 s.",
+  );
+  const finished = runs.filter((r) => !(inProgress(r) && r === runs.at(-1)));
+  return unattributed.length === 0 && finished.every((r) => r.clean);
+}
+
+const emptyLog = () => ({ firstTextMs: [], errors: [], warnings: [] });
 
 async function report(since: Date, log: ParsedLog | null) {
   const calls = await db
@@ -137,10 +224,13 @@ try {
     if (!values.since) throw new Error("--since <ISO time> is required");
     const since = new Date(values.since);
     if (Number.isNaN(since.getTime())) throw new Error("--since is not a valid time");
-    const log = values.log
-      ? parseVoiceLog(readFileSync(values.log === "-" ? 0 : values.log, "utf8"))
-      : null;
-    await report(since, log);
+    const rawLog = values.log ? readFileSync(values.log === "-" ? 0 : values.log, "utf8") : "";
+    const log = values.log ? parseVoiceLog(rawLog) : null;
+    if (values.check) {
+      if (!(await check(since, log, rawLog))) process.exitCode = 1;
+    } else {
+      await report(since, log);
+    }
   }
 } finally {
   await conn.close();

@@ -71,15 +71,18 @@ Say nothing after the greeting. Stay on the line at least 25 s.
 ## After each run
 
 ```sh
-docker compose logs --no-log-prefix --since <start> voice | pnpm -s demo:report --since <start> --log -
+docker compose logs --no-log-prefix --since <start> voice | pnpm -s demo:report --since <start> --log - --check
 ```
 
-- [ ] Every call: `error lines 0` (call 6: only `engine: failure fallback`); no error lines without a call SID; summary `done`.
+It checks every "Report" box above, plus error lines, summaries, turns over 4 s, the first reply, the closing line (calls 1–4), the advice grade (call 4) and "Romero" in the log (call 5). It prints pass/fail per call and per run, and "Clean runs in a row: N of 3". Use `<start>` from before run 1 every time.
+
+- [ ] `--check` shows this run CLEAN.
+- [ ] By ear, still: the greeting, 911 first with nothing before it (call 3), "not saved" and the closing line (call 5), the fallback line (call 6), the queue item within 10 s.
 - [ ] Mark each queue item done; the call detail shows the staff name and time.
 - [ ] Run result: clean / failed (which call, why): ______
 
 ## After run 3
 
-- [ ] Server-side latency: report with `--since` = run 1's start. Pooled p50 ____ ms (≤ 1000), p90 ____ ms (≤ 1800).
+- [ ] Server-side latency: the same command without `--check`, with `--since` = the first clean run's start. Pooled p50 ____ ms (≤ 1000), p90 ____ ms (≤ 1800).
 - [ ] Caller-heard gap from the recording (end of caller line → first assistant audio): median ____ s (≤ 2.0).
 - [ ] Send the three reports and these numbers to be recorded in `docs/PROGRESS.md`.
