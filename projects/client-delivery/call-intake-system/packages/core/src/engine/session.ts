@@ -277,6 +277,10 @@ export class CallSession {
   private confirmation: SpokenState | null = null;
   /** A reply so far contained the closing line; end_call is refused until then. */
   private closingSaid = false;
+  /** A booking, callback or escalation succeeded on this call. */
+  private arranged = false;
+  /** end_call was already refused once because nothing was arranged. */
+  private nothingArrangedWarned = false;
   /** Why the failure fallback ran on this call, if it did. */
   private failureReason: FailureReason | null = null;
   /** A transcript write failed; the fallback runs at the caller's next turn. */
@@ -426,7 +430,15 @@ export class CallSession {
             ? { content: "Tool input was cut off. Try again.", isError: true }
             : use.name === "end_call" && !this.closingSaid
               ? this.closingLineFirst()
-              : await this.runTool(use);
+              : use.name === "end_call" && !this.arranged && !this.nothingArrangedWarned
+                ? this.nothingArrangedYet()
+                : await this.runTool(use);
+        if (
+          !outcome.isError &&
+          ["book_consultation", "schedule_callback", "escalate_to_human"].includes(use.name)
+        ) {
+          this.arranged = true;
+        }
         const record = { name: use.name, input: use.input, isError: !!outcome.isError };
         this.toolCalls.push(record);
         result.toolCalls.push(record);
@@ -717,6 +729,24 @@ export class CallSession {
         error: `Say the closing line first, word for word: "${
           this.booked ? `${firm.closingLine} ${firm.closingConsultationLine}` : firm.closingLine
         }" Then call end_call.`,
+      }),
+      isError: true,
+    };
+  }
+
+  /**
+   * The first end_call on a call with no booking, callback or escalation is
+   * refused once, so a callback the caller asked for is never dropped. A second
+   * end_call goes through, so true information-only calls still end.
+   */
+  private nothingArrangedYet(): ToolOutcome {
+    this.nothingArrangedWarned = true;
+    this.opts.log.warn({ callSid: this.opts.callSid }, "engine: end_call with nothing arranged");
+    return {
+      content: JSON.stringify({
+        ended: false,
+        error:
+          "Nothing has been arranged on this call. Check whether the caller asked for a callback or a consultation (at any point, even in passing) and arrange it first with what you have: next open day, anytime unless they gave a window, an attorney unless they asked for staff. Then confirm it aloud. If they really asked for nothing, call end_call again.",
       }),
       isError: true,
     };

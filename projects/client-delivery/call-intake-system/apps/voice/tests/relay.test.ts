@@ -267,6 +267,7 @@ describe("relay with the engine", () => {
       { content: [toolUse("get_available_slots", {})], stop: "tool_use" },
       { content: [text("Booking isn't open yet, so I can set up a callback.")], stop: "end_turn" },
       { content: [text(firm.closingLine), toolUse("end_call", {})], stop: "tool_use" },
+      { content: [toolUse("end_call", {})], stop: "tool_use" },
     ]);
 
     c.say({ type: "prompt", voicePrompt: "Can I book a time?", last: true });
@@ -358,6 +359,7 @@ describe("relay with the engine", () => {
       },
       { content: [text(replies[2]!)], stop: "end_turn" },
       { content: [text(firm.closingLine), toolUse("end_call", {})], stop: "tool_use" },
+      { content: [toolUse("end_call", {})], stop: "tool_use" },
     ]);
 
     c.say({ type: "prompt", voicePrompt: callerLines[0], last: true });

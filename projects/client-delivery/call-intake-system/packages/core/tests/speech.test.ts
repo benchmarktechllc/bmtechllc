@@ -199,9 +199,11 @@ describe("CallSession speech tracking", () => {
     const { s, resolved } = session([
       msg([text("Goodbye."), tool("end_call")], "tool_use"),
       msg([text(firm.closingLine), tool("end_call")], "tool_use"),
+      msg([tool("end_call")], "tool_use"),
     ]);
     const turn = await s.handleCallerTurn("That's all.");
     expect(turn.toolCalls.map((t) => [t.name, t.isError])).toEqual([
+      ["end_call", true],
       ["end_call", true],
       ["end_call", false],
     ]);

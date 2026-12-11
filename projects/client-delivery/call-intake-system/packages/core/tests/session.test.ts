@@ -374,17 +374,69 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     const { callId, callSid } = await newCall();
     const { client, requests } = fakeClient([
       message([text(firm.closingLine), toolUse("end_call", {})], "tool_use"),
+      message([toolUse("end_call", {})], "tool_use"),
     ]);
     const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
     const turn = await session.handleCallerTurn("That's all.");
     expect(turn.ended).toBe(true);
     expect(session.ended).toBe(true);
-    expect(requests).toHaveLength(1);
+    // The first end_call is refused once because nothing was arranged.
+    expect(requests).toHaveLength(2);
     // The tool result is still appended so the history stays well formed.
     expect(session.messages.at(-1)?.role).toBe("user");
     const after = await session.handleCallerTurn("Hello?");
     expect(after.replies).toEqual([]);
-    expect(requests).toHaveLength(1);
+    expect(requests).toHaveLength(2);
+  });
+
+  it("refuses the first end_call when nothing was arranged, then lets the second end the call", async () => {
+    const { callId, callSid } = await newCall();
+    const { client, requests } = fakeClient([
+      message([text(firm.closingLine), toolUse("end_call", {})], "tool_use"),
+      message([toolUse("end_call", {})], "tool_use"),
+    ]);
+    const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
+    const turn = await session.handleCallerTurn("No, that's everything.");
+    expect(turn.toolCalls.map((t) => [t.name, t.isError])).toEqual([
+      ["end_call", true],
+      ["end_call", false],
+    ]);
+    expect(turn.ended).toBe(true);
+    const refusal = session.messages[2]!.content as Anthropic.Beta.BetaToolResultBlockParam[];
+    expect(String(refusal[0]!.content)).toContain("callback");
+    expect(requests).toHaveLength(2);
+  });
+
+  it("does not refuse end_call after a callback was scheduled", async () => {
+    const { callId, callSid } = await newCall();
+    const { client } = fakeClient([
+      message(
+        [
+          toolUse("schedule_callback", {
+            date: "2031-05-13",
+            window: "morning",
+            target_role: "attorney",
+          }),
+        ],
+        "tool_use",
+      ),
+      message([text(firm.closingLine), toolUse("end_call", {})], "tool_use"),
+    ]);
+    const session = new CallSession({
+      db: db(),
+      callId,
+      callSid,
+      callerNumber: null,
+      client,
+      log,
+      now: () => new Date("2031-05-12T14:00:00Z"),
+    });
+    const turn = await session.handleCallerTurn("That's everything.");
+    expect(turn.toolCalls.map((t) => [t.name, t.isError])).toEqual([
+      ["schedule_callback", false],
+      ["end_call", false],
+    ]);
+    expect(turn.ended).toBe(true);
   });
 
   it("returns invalid tool input to the model as an error instead of running it", async () => {

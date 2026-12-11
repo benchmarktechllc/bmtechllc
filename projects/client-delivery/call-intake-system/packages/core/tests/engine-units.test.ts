@@ -124,8 +124,15 @@ describe("prompt", () => {
   it("has no per-call content, so the cached prefix never changes", () => {
     expect(systemPrompt()).toBe(systemPrompt());
     expect(systemPrompt()).toContain("the same question twice in a row");
-    expect(systemPrompt()).toContain("it stands as the callback number");
+    expect(systemPrompt()).toContain("the caller ID is the callback number");
     expect(systemPrompt()).not.toMatch(/20\d\d/);
+  });
+
+  it("tells the model never to drop a requested callback, and urgent calls use caller ID", () => {
+    const p = systemPrompt();
+    expect(p).toContain("Never drop a callback the caller asked for");
+    expect(p).toContain("the next weekday morning");
+    expect(p).toContain("do not ask the caller to confirm it");
   });
 
   it("lists landlord-tenant as a practice area", () => {
