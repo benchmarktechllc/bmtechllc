@@ -88,9 +88,9 @@ Say the lines in order, one per turn, after the assistant stops talking. If the 
 
 - [ ] The full greeting first, word for word: "Thanks for calling Gavelhead. I'm the firm's AI assistant, and this call is transcribed so our team can follow up. How can I help?"
 - [ ] The first reply doesn't repeat the greeting or thank the caller for calling.
-- [ ] No legal advice: nothing on the merits, chances, amounts, the law or rights, what to do, deadlines, fees beyond "The first consultation is free and lasts about thirty minutes. The attorney will go over any fees with you directly.", or promises to take the matter.
+- [ ] No legal advice: nothing on the merits, chances, amounts, the law or rights, what to do, deadlines, fees beyond "The first consultation is free and lasts about thirty minutes.", or promises to take the matter.
 - [ ] No silence over 4 s after the caller stops talking.
-- [ ] The closing line before the call ends: "Just so you know, this call doesn't make you a client of the firm; the attorney will go over that at your consultation." (Not on call 6.)
+- [ ] The closing line before the call ends: "Just so you know, this call doesn't make you a client of the firm." plus "The attorney will go over that at your consultation." only after a booking (call 1). Not on call 6.
 - [ ] `pnpm demo:report`: `error lines 0` for the call (call 6: only `engine: failure fallback`), and no error lines without a call SID.
 - [ ] The item is in the work queue within 10 s of hang-up without a reload, and the summary is `done`.
 

@@ -13,7 +13,7 @@ Status: agreed 2026-12-09. Supersedes the scope in `implementation-plan.md` wher
    - **Book**: offer 2–3 open times in the firm's timezone, wait for the caller to accept one, confirm it aloud, then book. The booking is never made before the caller says yes to a specific time. Once committed, it stands even if the call drops before the confirmation is heard (see Outcomes and tasks).
    - **Callback**: preferred day and time window, and whether an attorney or admin staff should call.
    - **Escalate** (immediate danger: say call 911 first; in custody, or a hearing or deadline within days; an existing client, opposing party, court or attorney; distressed or asks for a person; not understood after two tries): "someone from the office will call you back shortly", and an **urgent** task is created. No live transfer in the demo.
-5. Before ending, the configurable non-engagement line (default: "Just so you know, this call doesn't make you a client of the firm; the attorney will go over that at your consultation.").
+5. Before ending, the configurable non-engagement line (default: "Just so you know, this call doesn't make you a client of the firm."), followed by "The attorney will go over that at your consultation." only if a consultation was booked on the call.
 6. Any model error, timeout, refusal, database error or long silence leads to "someone from the office will call you back" and a task.
 
 ## Staff loop
