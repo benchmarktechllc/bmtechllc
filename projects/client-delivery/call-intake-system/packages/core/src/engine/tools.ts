@@ -156,7 +156,8 @@ export const defaultHandlers: ToolHandlers = {
         saved: true,
         still_missing: result.missing,
         ...(result.invalidPhone && {
-          phone_problem: "Not a 10-digit US number. Ask the caller to repeat it.",
+          phone_problem:
+            "Not a valid 10-digit US number, and not the caller ID. Ask the caller to repeat it, or for a US number.",
         }),
       }),
     };

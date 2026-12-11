@@ -136,4 +136,19 @@ describe.skipIf(!url)("save_intake and repeat callers (Postgres)", () => {
     expect(r.missing).toContain("phone");
     expect(r.lead).toBe("none");
   });
+
+  it("stores a confirmed international caller ID, but not another non-US number", async () => {
+    // Fictional UK drama range. Demo run 1: a non-US local number was saved as +1 plus its digits.
+    const intl = `+4420794601${suffix}`;
+    const callId = await newCall(intl);
+    const other = await saveIntake(db(), callId, { name: "Harper Abroad", phone: "0900000101" });
+    expect(other.invalidPhone).toBe(true);
+    expect(other.lead).toBe("none");
+    const r = await saveIntake(db(), callId, { phone: intl.slice(1) });
+    expect(r.invalidPhone).toBe(false);
+    expect(r.lead).toBe("new");
+    expect(await lead(r.leadId)).toMatchObject({ name: "Harper Abroad", phone: intl });
+    await db().delete(schema.calls).where(eq(schema.calls.id, callId));
+    await db().delete(schema.leads).where(eq(schema.leads.phone, intl));
+  });
 });

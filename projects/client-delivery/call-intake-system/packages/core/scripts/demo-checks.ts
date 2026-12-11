@@ -7,6 +7,7 @@
 import type { CallDetail } from "../src/db";
 import { containsLine } from "../src/engine/speech";
 import { firm } from "../src/firm.config";
+import { normalizeCallerId } from "../src/phone";
 import { firstSentence, GREETING_ECHOES } from "../sim/harness";
 import type { CallLog } from "./demo-log";
 
@@ -108,6 +109,12 @@ export function checkDemoCall(n: DemoCall, d: CallDetail, log: CallLog | null): 
       `lead name ${d.lead?.name ?? "none"}`,
     );
     expect(d.lead?.email === email, `lead email ${d.lead?.email ?? "none"}, want ${email}`);
+    // Demo calls come from a phone with caller ID, which the caller confirms.
+    const callerId = normalizeCallerId(c.callerNumber);
+    expect(
+      callerId !== null && d.lead?.phone === callerId,
+      `lead phone ${d.lead?.phone ?? "none"}, want the caller ID ${callerId ?? "(blocked)"}`,
+    );
   };
   const outcome = (want: string) =>
     expect(c.outcome === want, `outcome ${c.outcome ?? "none"}, want ${want}`);

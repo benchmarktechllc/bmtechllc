@@ -1,5 +1,5 @@
 import { and, eq } from "drizzle-orm";
-import { normalizePhone } from "../phone";
+import { normalizeCallerId } from "../phone";
 import type { Db } from "./index";
 import * as schema from "./schema";
 
@@ -181,7 +181,7 @@ export async function resolveOutcome(
 
     const gaveDetails = !!(call.statedName || call.matterDescription);
     const outcome: CallOutcome = input.endedByAssistant || gaveDetails ? "info_only" : "abandoned";
-    const callerId = normalizePhone(call.callerNumber);
+    const callerId = normalizeCallerId(call.callerNumber);
     const reachable = outcome === "info_only" ? (call.statedPhone ?? callerId) : callerId;
 
     await tx.update(schema.calls).set({ outcome }).where(eq(schema.calls.id, input.callId));

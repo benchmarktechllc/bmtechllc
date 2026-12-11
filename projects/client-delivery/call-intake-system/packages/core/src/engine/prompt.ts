@@ -1,7 +1,7 @@
 import { isOfficeOpen, localTime } from "../clock";
 import { firm, type FirmConfig } from "../firm.config";
 import { greeting } from "../greeting";
-import { normalizePhone } from "../phone";
+import { normalizeCallerId } from "../phone";
 
 /**
  * The frozen system prompt. It depends only on firm.config.ts, never on the
@@ -75,7 +75,7 @@ export interface CallContextInput {
 export function callContext(input: CallContextInput, config: FirmConfig = firm): string {
   const t = localTime(input.now, config);
   const open = isOfficeOpen(input.now, config);
-  const callerId = normalizePhone(input.callerNumber);
+  const callerId = normalizeCallerId(input.callerNumber);
   return [
     "<call_context>",
     `Firm local time: ${t.spoken} (${config.timezone}).`,

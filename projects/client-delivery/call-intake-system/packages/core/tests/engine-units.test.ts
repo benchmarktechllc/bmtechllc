@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isOfficeOpen, localTime } from "../src/clock";
 import { firm } from "../src/firm.config";
 import { greeting } from "../src/greeting";
-import { nameKey, normalizePhone } from "../src/phone";
+import { nameKey, normalizeCallerId, normalizePhone, normalizeStatedPhone } from "../src/phone";
 import { callContext, systemPrompt } from "../src/engine/prompt";
 import { parseToolInput, toolDefinitions } from "../src/engine/tools";
 import { liveModel } from "../src/engine/session";
@@ -43,6 +43,40 @@ describe("phone and name matching", () => {
     expect(normalizePhone("+15550100101")).toBe("+15550100101");
     expect(normalizePhone("0101")).toBeNull();
     expect(normalizePhone(null)).toBeNull();
+  });
+
+  it("rejects numbers whose area code starts with 0 or 1", () => {
+    // Demo run 1: a non-US local number was saved as +1 plus its digits.
+    expect(normalizePhone("0900000101")).toBeNull();
+    expect(normalizePhone("1900000101")).toBeNull();
+    expect(normalizePhone("1 090 000 0101")).toBeNull();
+    expect(normalizePhone("+10900000101")).toBeNull();
+  });
+
+  it("keeps an international caller ID instead of treating it as blocked", () => {
+    expect(normalizeCallerId("+442079460101")).toBe("+442079460101");
+    expect(normalizeCallerId("+15550100101")).toBe("+15550100101");
+    expect(normalizeCallerId(" +442079460103 ")).toBe("+442079460103");
+  });
+
+  it("treats a missing, withheld or malformed caller ID as blocked", () => {
+    for (const v of [null, "", "anonymous", "+266696687", "+7378742833", "+2562533", "+8656696"])
+      expect(normalizeCallerId(v)).toBeNull();
+    expect(normalizeCallerId("442079460101")).toBeNull(); // no +
+    expect(normalizeCallerId("+0911234567")).toBeNull();
+    expect(normalizeCallerId("+1234567")).toBeNull(); // too short
+    expect(normalizeCallerId("+10900000101")).toBeNull(); // not a valid US number
+  });
+
+  it("accepts a stated number only if it is a US number or the caller ID", () => {
+    const intl = "+442079460101";
+    expect(normalizeStatedPhone("(202) 555-0101", intl)).toBe("+12025550101");
+    expect(normalizeStatedPhone("+44 20 7946 0101", intl)).toBe(intl);
+    expect(normalizeStatedPhone("442079460101", intl)).toBe(intl);
+    expect(normalizeStatedPhone("0900000101", intl)).toBeNull();
+    expect(normalizeStatedPhone("+442079460102", intl)).toBeNull();
+    expect(normalizeStatedPhone("+442079460101", null)).toBeNull();
+    expect(normalizeStatedPhone("+442079460101", "+266696687")).toBeNull();
   });
 
   it("compares names case-insensitively, ignoring extra spaces", () => {

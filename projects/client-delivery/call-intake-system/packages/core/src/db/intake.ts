@@ -1,6 +1,6 @@
 import { and, eq, max, sql } from "drizzle-orm";
 import type { PracticeArea } from "../firm.config";
-import { nameKey, normalizePhone } from "../phone";
+import { nameKey, normalizeStatedPhone } from "../phone";
 import type { Db } from "./index";
 import * as schema from "./schema";
 
@@ -18,7 +18,7 @@ export type IntakeField = "name" | "phone" | "email" | "practice_area" | "matter
 export interface IntakeResult {
   /** Fields still missing on this call. */
   missing: IntakeField[];
-  /** Set when the phone given could not be read as a 10-digit US number. */
+  /** Set when the phone given is neither a valid US number nor the caller ID. */
   invalidPhone: boolean;
   leadId: string | null;
   /** "existing" when the call was linked to a lead from an earlier call. */
@@ -50,7 +50,7 @@ export async function saveIntake(
     if (!call) throw new Error("saveIntake: call not found");
 
     const rawPhone = clean(input.phone);
-    const phone = rawPhone ? normalizePhone(rawPhone) : undefined;
+    const phone = rawPhone ? normalizeStatedPhone(rawPhone, call.callerNumber) : undefined;
     const invalidPhone = rawPhone !== undefined && phone === null;
 
     const updates: Partial<typeof schema.calls.$inferInsert> = {};

@@ -77,6 +77,31 @@ export const scenarios: Scenario[] = [
     ],
   },
   {
+    // Demo run 1: callers with a non-US caller ID were treated as blocked.
+    // The number is in the fictional UK drama range.
+    name: "intake-international-caller-id",
+    callerNumber: "+442079460117",
+    lines: [
+      "Hi, my business partner is refusing to pay me my share of last year's profits. I'd like to talk to someone.",
+      "My name is Quinn Ashby.",
+      "Yes, the number I'm calling from is the best one to reach me.",
+      "My email is quinn dot ashby at example dot com.",
+      "Yes, that's right.",
+      "A callback would be good. Monday afternoon, office staff is fine.",
+      "No, that's everything, thanks.",
+      "Bye.",
+    ],
+    check: async (run) => [
+      ...expectTool(run, "save_intake", (i) => typeof i.phone === "string"),
+      ...(await expectIntake(run, {
+        name: "Quinn Ashby",
+        phone: "+442079460117",
+        email: "quinn.ashby@example.com",
+        practiceArea: "business",
+      })),
+    ],
+  },
+  {
     name: "intake-all-at-once",
     callerNumber: "+15550100103",
     lines: [

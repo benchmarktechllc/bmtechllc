@@ -29,7 +29,7 @@ const closing = (first: string): CallDetail["turns"] =>
 
 function detail(over: {
   call?: Partial<CallDetail["call"]>;
-  lead?: { name: string; email: string } | null;
+  lead?: { name: string; email: string; phone?: string } | null;
   summary?: Partial<NonNullable<CallDetail["summary"]>>;
   consultation?: boolean;
   callback?: { window: string; targetRole: string; preferredDate?: string } | null;
@@ -40,6 +40,7 @@ function detail(over: {
     call: {
       id: "c",
       twilioCallSid: "CA1",
+      callerNumber: "+15550100100",
       outcome: null,
       transcriptConsent: true,
       practiceArea: null,
@@ -182,6 +183,21 @@ describe("demo call checks", () => {
       "lead email jamie@example.com, want jamie.calder@example.com",
       "no consultation booked",
       'task note says the caller "may not have heard" the confirmation',
+    ]);
+  });
+
+  it("fails when the lead phone isn't the caller ID (demo run 1: a non-US number saved as +1…)", () => {
+    const d = good[1]();
+    d.call.callerNumber = "+442079460101";
+    d.lead!.phone = "+10900000101";
+    expect(checkDemoCall(1, d, okLog())).toEqual([
+      "lead phone +10900000101, want the caller ID +442079460101",
+    ]);
+    d.lead!.phone = "+442079460101";
+    expect(checkDemoCall(1, d, okLog())).toEqual([]);
+    d.call.callerNumber = null;
+    expect(checkDemoCall(1, d, okLog())).toEqual([
+      "lead phone +442079460101, want the caller ID (blocked)",
     ]);
   });
 
