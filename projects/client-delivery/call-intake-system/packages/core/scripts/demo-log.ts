@@ -57,12 +57,3 @@ export function percentile(values: readonly number[], p: number): number | null 
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.max(1, Math.ceil((p / 100) * sorted.length)) - 1]!;
 }
-
-/**
- * Error lines the model-failure demo call is expected to log: the simulated
- * model error and the fallback it triggers. Anything else is a failed call.
- */
-export const EXPECTED_FAULT_ERRORS = [
-  "engine: model_error (SimulatedModelFailure)",
-  "engine: failure fallback",
-];

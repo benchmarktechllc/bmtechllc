@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXPECTED_FAULT_ERRORS, parseVoiceLog, percentile } from "../scripts/demo-log";
+import { parseVoiceLog, percentile } from "../scripts/demo-log";
 
 const line = (o: Record<string, unknown>) => JSON.stringify({ time: 1, pid: 1, ...o });
 
@@ -13,7 +13,7 @@ describe("demo report log parsing", () => {
         level: 50,
         callSid: "CA2",
         msg: "engine: model_error",
-        errName: "SimulatedModelFailure",
+        errName: "InternalServerError",
       }),
       line({ level: 50, callSid: "CA2", msg: "engine: failure fallback" }),
       line({ level: 40, callSid: "CA2", msg: "relay: turn failed" }),
@@ -23,7 +23,10 @@ describe("demo report log parsing", () => {
     ].join("\n");
     const log = parseVoiceLog(text);
     expect(log.byCall.get("CA1")!.firstTextMs).toEqual([900, 1500]);
-    expect(log.byCall.get("CA2")!.errors).toEqual(EXPECTED_FAULT_ERRORS);
+    expect(log.byCall.get("CA2")!.errors).toEqual([
+      "engine: model_error (InternalServerError)",
+      "engine: failure fallback",
+    ]);
     expect(log.byCall.get("CA2")!.warnings).toEqual(["relay: turn failed"]);
     expect(log.byCall.get("CA3")!.firstTextMs).toEqual([700]);
     expect(log.unattributedErrors).toEqual(["slots: generation failed"]);

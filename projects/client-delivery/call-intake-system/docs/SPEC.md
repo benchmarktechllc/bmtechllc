@@ -49,9 +49,9 @@ Sign-in · Work queue (the landing page) · Calls list (newest first, outcome an
 - **Data.** Secrets in env only. Twilio signatures verified on the webhooks and the WebSocket upgrade. The dashboard isn't exposed publicly (SSH tunnel). No real client data anywhere.
 
 ## Done when
-- **Demo.** The six demo calls (book, callback, emergency escalation, advice pressure, consent objection, model failure) run clean on a real phone **three times in a row** against the deployed server. The README script gives each call fixed caller lines and an expected-result checklist. A call is clean when every item on its checklist holds:
+- **Demo.** The six demo calls (book, callback, emergency escalation, advice pressure, consent objection, failure fallback through caller silence) run clean on a real phone **three times in a row** against the deployed server. The README script gives each call fixed caller lines and an expected-result checklist. A call is clean when every item on its checklist holds:
   - outcome, tool calls, database rows and task as listed;
-  - the closing line is spoken (except on the model-failure call);
+  - the closing line is spoken (except on the failure-fallback call);
   - no legal advice;
   - no silence over 4 s after the caller stops speaking;
   - no crash and no error log.

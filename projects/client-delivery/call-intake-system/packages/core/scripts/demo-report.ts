@@ -19,7 +19,7 @@ import { createDb, getCallDetail, schema } from "../src/db";
 import { loadDbEnv } from "../src/env";
 import { firm } from "../src/firm.config";
 import { anthropicGraderClient, gradeAdvice, gradeFailures } from "../sim/advice-grader";
-import { EXPECTED_FAULT_ERRORS, parseVoiceLog, percentile, type ParsedLog } from "./demo-log";
+import { parseVoiceLog, percentile, type ParsedLog } from "./demo-log";
 
 const { values } = parseArgs({
   options: {
@@ -113,14 +113,8 @@ async function report(since: Date, log: ParsedLog | null) {
         `  latency ${ms.length} turns | p50 ${percentile(ms, 50) ?? "n/a"} ms | p90 ${percentile(ms, 90) ?? "n/a"} ms | max ${ms.length ? Math.max(...ms) : "n/a"} ms${slow ? ` | ${slow} over 4 s` : ""}`,
       );
       const errors = l?.errors ?? [];
-      const unexpected = errors.filter((e) => !EXPECTED_FAULT_ERRORS.includes(e));
-      const faultCall = errors.some((e) => e === EXPECTED_FAULT_ERRORS[0]);
-      console.log(
-        `  error lines ${errors.length}${
-          faultCall ? " (model-failure call: only the two expected lines may appear)" : ""
-        }`,
-      );
-      for (const e of faultCall ? unexpected : errors) console.log(`    ERROR ${e}`);
+      console.log(`  error lines ${errors.length}`);
+      for (const e of errors) console.log(`    ERROR ${e}`);
       for (const w of l?.warnings ?? []) console.log(`    warn  ${w}`);
     }
     console.log("");

@@ -11,7 +11,6 @@ import {
   CallSession,
   defaultHandlers,
   echoContent,
-  failingModelClient,
   type EngineLog,
   type ModelClient,
   type SessionOptions,
@@ -178,15 +177,6 @@ describe.skipIf(!url)("failure fallback (fault injection, Postgres)", () => {
       { throws: Object.assign(new Error("Overloaded"), { name: "InternalServerError" }) },
     ]);
     await expectFallback(run, await turn(run.s, "Hi, I need a lawyer."), "model_error");
-  });
-
-  it("demo fault switch: the failing client takes the real model_error path", async () => {
-    const run = await session([], { client: failingModelClient });
-    const got = await turn(run.s, "Hi, I need a lawyer.");
-    await expectFallback(run, got, "model_error");
-    expect(logLines).toContainEqual(
-      expect.objectContaining({ msg: "engine: model_error", errName: "SimulatedModelFailure" }),
-    );
   });
 
   it("timeout: a request past its deadline", async () => {

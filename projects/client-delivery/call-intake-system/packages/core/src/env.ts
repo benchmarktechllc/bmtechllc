@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { normalizePhone } from "./phone";
 
 const emptyToUndefined = (v: unknown) => (v === "" ? undefined : v);
 
@@ -26,17 +25,6 @@ const voiceSchema = dbSchema.extend({
   FALLBACK_TASKS_FILE: z.preprocess(
     emptyToUndefined,
     z.string().default("data/fallback-tasks.jsonl"),
-  ),
-  /**
-   * Demo only: calls from this US number get a simulated model error on their
-   * first turn (the model-failure demo call). Off unless set; remove after the demo.
-   */
-  FAULT_MODEL_FAILURE_FROM: z.preprocess(
-    emptyToUndefined,
-    z
-      .string()
-      .refine((n) => normalizePhone(n) !== null, "FAULT_MODEL_FAILURE_FROM must be a US number")
-      .optional(),
   ),
 });
 

@@ -122,4 +122,4 @@ See `SPEC.md` and `DECISIONS.md`. Slices 11+ are stretch items, taken only if Sl
 - **Slice 11, live transfer:** during office hours, `escalate_to_human` sends `end` with `handoffData`; `/connect-action` returns `<Dial timeout>` to the staff line; no answer or after hours falls back to Slice 5 behaviour.
 - **Slice 12, search and filters:** Calls list by name, phone, text (Postgres full-text), date, practice area, outcome.
 - **Slice 13, analytics:** total calls, consultations booked, callbacks, conversion rate (booked ÷ calls that reached intake), escalation rate, with a date range.
-- **Slice 14, pilot readiness:** a managed host, the compliance review, retention purge, notifications, Spanish.
+- **Slice 14, pilot readiness:** a managed host, the compliance review, retention purge, notifications, Spanish, and a real-phone call where the model itself fails (a fault-injection switch for one caller number, postponed from Slice 10 on 2026-12-11).

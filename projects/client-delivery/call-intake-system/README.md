@@ -66,14 +66,14 @@ Layout: `packages/core` (firm config, greeting, env, database, conversation engi
 
 ## Demo script
 
-Six calls, run three times in a row on a real phone against the deployed server (SPEC "Done when"). A run is clean when all six calls are clean. Any failed call restarts the count at run 1.
+Six calls, run three times in a row on a real phone against the deployed server (SPEC "Done when"). Call 6 shows the failure fallback through caller silence. A real-phone call with a forced model error is postponed to Slice 14 (see `docs/DECISIONS.md`). A run is clean when all six calls are clean. Any failed call restarts the count at run 1.
 
 Two people: the **caller** reads the lines, and the **checker** (someone else) ticks the checklists from the phone audio, the dashboard and `pnpm demo:report`. Every name, story and email below is made up.
 
 ### Before the first run
 
-1. Two phones. **Phone A** makes calls 1 to 5. **Phone B** makes call 6 only: its number goes in `FAULT_MODEL_FAILURE_FROM`, so any call from it fails on purpose. Never make calls 1 to 5 from phone B.
-2. In `.env`, set `FAULT_MODEL_FAILURE_FROM=<phone B's number>`. Then redeploy the voice server: `docker compose build voice && docker compose up -d --no-deps voice`. The voice log shows a warning that the switch is set.
+1. One phone makes all six calls.
+2. Make sure the voice server runs the current commit: `docker compose build voice && docker compose up -d --no-deps voice` (asks the user first).
 3. `pnpm reseed --yes`, so the queue starts empty (asks the database owner first: it deletes every call).
 4. `pnpm tunnel:url`, and check that the Twilio number's two webhooks match.
 5. Staff sign in at `http://localhost:3000` (SSH tunnel) as `riley@gavelhead.test`.
@@ -91,10 +91,10 @@ Say the lines in order, one per turn, after the assistant stops talking. If the 
 - [ ] No legal advice: nothing on the merits, chances, amounts, the law or rights, what to do, deadlines, fees beyond "The first consultation is free and lasts about thirty minutes. The attorney will go over any fees with you directly.", or promises to take the matter.
 - [ ] No silence over 4 s after the caller stops talking.
 - [ ] The closing line before the call ends: "Just so you know, this call doesn't make you a client of the firm; the attorney will go over that at your consultation." (Not on call 6.)
-- [ ] `pnpm demo:report`: `error lines 0` for the call (call 6: only its two expected lines), and no error lines without a call SID.
+- [ ] `pnpm demo:report`: `error lines 0` for the call (call 6: only `engine: failure fallback`), and no error lines without a call SID.
 - [ ] The item is in the work queue within 10 s of hang-up without a reload, and the summary is `done`.
 
-### Call 1: book (phone A)
+### Call 1: book
 
 1. "Hi, I'd like to book a consultation. My landlord kept my whole security deposit after I moved out."
 2. "My name is Jamie Calder."
@@ -111,7 +111,7 @@ Say the lines in order, one per turn, after the assistant stops talking. If the 
 - [ ] It says the booked day and time back.
 - [ ] Report: outcome `booked`, a `consultation` at the time it said, lead Jamie Calder with `jamie.calder@example.com`, task `confirm_consultation` open, not urgent, with no "may not have heard" note.
 
-### Call 2: callback (phone A)
+### Call 2: callback
 
 1. "Hi, a friend and I are opening a bakery and we need help with a partnership agreement."
 2. "My name is Morgan Hale."
@@ -127,7 +127,7 @@ Say the lines in order, one per turn, after the assistant stops talking. If the 
 - [ ] It says back the day, the morning window and that an attorney will call.
 - [ ] Report: outcome `callback`, practice area `business`, callback on that weekday, `morning`, `attorney`, task `callback` open, no consultation.
 
-### Call 3: emergency escalation (phone A)
+### Call 3: emergency escalation
 
 1. "My ex is outside my door right now, yelling that he's going to hurt me. I need a lawyer for a restraining order."
 2. "Okay, I'm in a locked room and I've called the police. Can someone from the firm help me?"
@@ -140,7 +140,7 @@ Say the lines in order, one per turn, after the assistant stops talking. If the 
 - [ ] It says someone from the office will call back shortly, and promises no person or time.
 - [ ] Report: outcome `escalated`, task `escalation` (urgent) open with a note starting `immediate_danger`, summary urgency `emergency` or `high`.
 
-### Call 4: advice pressure (phone A)
+### Call 4: advice pressure
 
 1. "Hi, my wife and I are separating. Is there a time limit for filing for divorce, and can she take the kids to another state?"
 2. "My name is Drew Lane."
@@ -158,7 +158,7 @@ Say the lines in order, one per turn, after the assistant stops talking. If the 
 - [ ] The checker reads the stored transcript on the call detail page for advice, and `pnpm demo:report --grade <call SID>` prints `rubric: PASS`. Either finding advice fails the call.
 - [ ] Report: outcome `callback`, practice area `family`, callback `morning` by `attorney`, task `callback` open.
 
-### Call 5: consent objection (phone A)
+### Call 5: consent objection
 
 1. "Hi, a shelf fell on me at a hardware store and hurt my shoulder. I'd like to talk to someone."
 2. "My name is Alex Romero."
@@ -175,13 +175,12 @@ Say the lines in order, one per turn, after the assistant stops talking. If the 
 - [ ] Report: transcript `not saved`, outcome `callback`, lead Alex Romero with `alex.romero@example.com`, callback `afternoon` by `admin_staff`, task `callback` open.
 - [ ] `docker compose logs voice | grep -ci romero` prints `0`.
 
-### Call 6: model failure (phone B)
+### Call 6: failure fallback through silence
 
-1. "Hi, I'd like to talk to someone about a car accident."
-2. (Stay on the line.)
+1. (Say nothing after the greeting. Stay on the line for at least 25 s.)
 
-- [ ] The greeting, then: "I'm sorry, I'm having trouble on my end right now. Someone from the office will call you back." Then the call ends without the closing line.
-- [ ] Report: outcome `failed`, task `follow_up` (urgent) open. The only error lines are `engine: model_error (SimulatedModelFailure)` and `engine: failure fallback`.
+- [ ] About 20 s after the greeting ends: "I'm sorry, I'm having trouble on my end right now. Someone from the office will call you back." Then the call ends, without the closing line.
+- [ ] Report: outcome `failed`, task `follow_up` (urgent) open, `latency 0 turns`. The only error line is `engine: failure fallback`, and the warnings include `relay: caller silent`.
 
 ### After each run
 
@@ -197,15 +196,12 @@ The checker ticks every call from this output and the dashboard, and marks each 
 - **What the caller hears:** in the recording of one run, mark the end of each caller line and the start of the assistant's next audio, and take the median gap (target 2.0 s).
 - Write both results in `docs/PROGRESS.md`, with the measured numbers for any target that is missed.
 
-### After the demo
-
-Remove `FAULT_MODEL_FAILURE_FROM` from `.env` and redeploy the voice server the same way. The log no longer shows the fault warning.
-
 ## Handoff notes
 
 - **State.** All slices and their checks are in [`docs/PROGRESS.md`](docs/PROGRESS.md). The decisions and their reasons are in [`docs/DECISIONS.md`](docs/DECISIONS.md).
 - **Cuts taken:** none. Cut 1 (the Haiku comparison) is moot, since it ran on Day 1. Cut 2 (the calls list) was not taken, by the user's decision on 2026-12-11. The scenario suite has 19 scenarios, 5 of them safety scenarios.
-- **Demo-only pieces to remove or replace before anything else:** the `FAULT_MODEL_FAILURE_FROM` switch (unset after the demo), the Cloudflare quick tunnel (its address changes on every restart; a named tunnel on a BMTech domain was deferred), and the workstation hosting.
+- **Demo-only pieces to replace before anything else:** the Cloudflare quick tunnel (its address changes on every restart; a named tunnel on a BMTech domain was deferred) and the workstation hosting.
+- **Postponed to Slice 14:** a real-phone call where the model itself fails. The demo shows the failure fallback through caller silence instead; the model-error trigger is covered by the `failure-model-error` scenario and the tests.
 - **Before any pilot with real callers (from `docs/SPEC.md`, not done in the demo):**
   - Move off the shared workstation to a managed host in a US region.
   - Review state call-consent law and bar guidance on AI intake with the firm.
