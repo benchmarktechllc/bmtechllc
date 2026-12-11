@@ -17,7 +17,11 @@
     "dev:voice": "pnpm --filter @intake/voice dev",
     "dev:web": "pnpm --filter @intake/web dev",
     "tunnel:url": "sh scripts/tunnel-url.sh",
+    "tunnel:url:web": "sh scripts/tunnel-url.sh cloudflared-web",
     "seed:staff": "pnpm --filter @intake/core seed:staff",
+    "staff:add": "pnpm --filter @intake/core staff:add",
+    "staff:list": "pnpm --filter @intake/core staff:list",
+    "staff:remove": "pnpm --filter @intake/core staff:remove",
     "reseed": "pnpm --filter @intake/core reseed",
     "demo:report": "pnpm --filter @intake/core demo:report"
   },

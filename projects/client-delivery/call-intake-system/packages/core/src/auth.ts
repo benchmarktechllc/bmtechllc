@@ -2,6 +2,7 @@ import { betterAuth, type BetterAuthPlugin } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { Db } from "./db";
 import { schema } from "./db";
+import { MIN_PASSWORD_LENGTH } from "./db/staff";
 
 export interface StaffAuthOptions {
   secret: string;
@@ -12,15 +13,39 @@ export interface StaffAuthOptions {
   plugins?: BetterAuthPlugin[];
 }
 
+/** Better Auth endpoints staff never use: switched off (404) so they can't be probed. */
+const DISABLED_PATHS = [
+  "/sign-up/email",
+  "/request-password-reset",
+  "/reset-password",
+  "/forget-password",
+  "/send-verification-email",
+  "/verify-email",
+  "/change-email",
+  "/update-user",
+  "/delete-user",
+];
+
 /**
  * Staff sign-in: email and password only. Sign-up is off, so the only accounts
- * are the ones the seed script creates. Telemetry is off (no outside calls).
+ * are the ones the seed and staff scripts create. Telemetry is off (no outside
+ * calls).
+ *
+ * Public exposure: the built-in limiter is on (in memory) and finds the client
+ * from `cf-connecting-ip`, which Cloudflare sets and the dashboard's host port
+ * is bound to localhost so nothing else can forge it. The limiter only guards
+ * the HTTP handler; the sign-in form calls `api.signInEmail` directly and has
+ * its own limiter (apps/web/lib/rate-limit.ts). The base URL's origin is always
+ * trusted, so BETTER_AUTH_URL is the only way a public origin gets in.
  */
 export function createStaffAuth(db: Db, options: StaffAuthOptions) {
   return betterAuth({
     secret: options.secret,
     baseURL: options.baseURL,
-    trustedOrigins: options.trustedOrigins ?? [],
+    trustedOrigins: [new URL(options.baseURL).origin, ...(options.trustedOrigins ?? [])],
+    rateLimit: { enabled: true, storage: "memory" },
+    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
+    disabledPaths: DISABLED_PATHS,
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: {
@@ -30,7 +55,11 @@ export function createStaffAuth(db: Db, options: StaffAuthOptions) {
         verification: schema.staffVerifications,
       },
     }),
-    emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 12 },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: MIN_PASSWORD_LENGTH,
+    },
     session: { expiresIn: 60 * 60 * 12, updateAge: 60 * 60 },
     telemetry: { enabled: false },
     plugins: options.plugins ?? [],

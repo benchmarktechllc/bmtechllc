@@ -20,6 +20,9 @@
     "sim": "node --env-file-if-exists=../../.env --import tsx sim/cli.ts",
     "scenarios": "node --env-file-if-exists=../../.env --import tsx sim/run-scenarios.ts",
     "seed:staff": "node --env-file-if-exists=../../.env --import tsx scripts/seed-staff.ts",
+    "staff:add": "node --env-file-if-exists=../../.env --import tsx scripts/staff-user.ts add",
+    "staff:list": "node --env-file-if-exists=../../.env --import tsx scripts/staff-user.ts list",
+    "staff:remove": "node --env-file-if-exists=../../.env --import tsx scripts/staff-user.ts remove",
     "reseed": "node --env-file-if-exists=../../.env --import tsx scripts/reseed.ts",
     "demo:report": "node --env-file-if-exists=../../.env --import tsx scripts/demo-report.ts"
   },

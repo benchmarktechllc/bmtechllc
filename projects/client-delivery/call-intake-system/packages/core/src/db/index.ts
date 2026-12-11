@@ -81,7 +81,15 @@ export {
 export type { CallRecord, SummaryContent, SummarySource, SummaryUrgency } from "./summaries";
 export { callbackDue, getCallDetail, listCalls, listOpenTasks, markTaskDone } from "./dashboard";
 export type { CallDetail, CallListItem, QueueItem, TaskType, Urgency } from "./dashboard";
-export { DEMO_STAFF, seedStaff } from "./staff";
-export type { StaffSeed } from "./staff";
+export {
+  addStaff,
+  DEMO_STAFF,
+  listStaff,
+  MIN_PASSWORD_LENGTH,
+  removeStaff,
+  seedStaff,
+  StaffExistsError,
+} from "./staff";
+export type { StaffListItem, StaffSeed } from "./staff";
 export { countDemoData, resetDemoData } from "./reset";
 export type { DemoDataCounts } from "./reset";
