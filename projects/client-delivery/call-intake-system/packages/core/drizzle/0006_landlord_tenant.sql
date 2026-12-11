@@ -1,0 +1,1 @@
+ALTER TYPE "public"."practice_area" ADD VALUE 'landlord_tenant' BEFORE 'other';

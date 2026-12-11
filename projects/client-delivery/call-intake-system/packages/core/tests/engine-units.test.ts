@@ -115,6 +115,7 @@ describe("tool list", () => {
     expect(parseToolInput("save_intake", { name: "A" }).ok).toBe(true);
     expect(parseToolInput("save_intake", { practice_area: "tax" }).ok).toBe(false);
     expect(parseToolInput("save_intake", { extra: 1 }).ok).toBe(false);
+    expect(parseToolInput("save_intake", { practice_area: "landlord_tenant" }).ok).toBe(true);
     expect(parseToolInput("no_such_tool", {}).ok).toBe(false);
   });
 });
@@ -123,6 +124,10 @@ describe("prompt", () => {
   it("has no per-call content, so the cached prefix never changes", () => {
     expect(systemPrompt()).toBe(systemPrompt());
     expect(systemPrompt()).not.toMatch(/20\d\d/);
+  });
+
+  it("lists landlord-tenant as a practice area", () => {
+    expect(systemPrompt()).toMatch(/landlord-tenant \([^)]*security deposits/);
   });
 
   it("takes firm text from the config", () => {

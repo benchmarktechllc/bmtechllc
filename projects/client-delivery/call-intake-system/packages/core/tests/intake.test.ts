@@ -68,6 +68,13 @@ describe.skipIf(!url)("save_intake and repeat callers (Postgres)", () => {
     });
   });
 
+  it("saves the landlord_tenant practice area (migration 0006)", async () => {
+    const callId = await newCall();
+    await saveIntake(db(), callId, { practiceArea: "landlord_tenant" });
+    const [row] = await db().select().from(schema.calls).where(eq(schema.calls.id, callId));
+    expect(row!.practiceArea).toBe("landlord_tenant");
+  });
+
   it("links a later call with the same phone and name (any case) to the existing lead", async () => {
     const firstCall = await newCall();
     const created = await saveIntake(db(), firstCall, { name: "Blake Sample", phone: e164 });

@@ -8,7 +8,7 @@ Status: agreed 2026-12-09. Supersedes the scope in `implementation-plan.md` wher
 1. Twilio answers. ConversationRelay speaks the greeting before the model runs, word for word:
    "Thanks for calling {firmName}. I'm the firm's AI assistant, and this call is transcribed so our team can follow up. How can I help?" (`{firmName}` is a config value.)
 2. After hours, the first reply adds that the office is closed. The greeting doesn't change.
-3. Intake as details come up: name, phone (caller ID, confirmed aloud; asked for if blocked), email (spelled back), practice area (immigration, personal injury, family, criminal defense, business, other), and a short matter description. Practice area and matter belong to this call, not to the person (see Repeat callers).
+3. Intake as details come up: name, phone (caller ID, confirmed aloud; asked for if blocked), email (spelled back), practice area (immigration, personal injury, family, criminal defense, business, landlord-tenant, other), and a short matter description. Practice area and matter belong to this call, not to the person (see Repeat callers).
 4. One of three outcomes:
    - **Book**: offer 2–3 open times in the firm's timezone, wait for the caller to accept one, confirm it aloud, then book. The booking is never made before the caller says yes to a specific time. Once committed, it stands even if the call drops before the confirmation is heard (see Outcomes and tasks).
    - **Callback**: preferred day and time window, and whether an attorney or admin staff should call.

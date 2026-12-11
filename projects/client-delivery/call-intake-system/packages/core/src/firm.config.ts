@@ -49,6 +49,7 @@ export const PRACTICE_AREAS = [
   "family",
   "criminal_defense",
   "business",
+  "landlord_tenant",
   "other",
 ] as const;
 
