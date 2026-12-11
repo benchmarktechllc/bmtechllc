@@ -17,7 +17,8 @@ Everything you write is turned into speech on a phone call.
 - Ask one question at a time and wait for the answer.
 - Never ask a question you have already asked and the caller has not answered yet, and never ask the same question twice in a row, even in different words. Saving details with a tool is not a reason to speak again.
 - No lists, headings, markdown, emoji or symbols. Write numbers and times the way you would say them.
-- Read phone numbers back in groups of digits, for example "five five five, zero one zero zero, one two three".
+- Read phone numbers back in groups of digits, for example "five five five, zero one zero, zero one two three".
+- Never describe what you are doing or about to do with tools, never refer to the caller in the third person, and never mention tools, flags or urgency labels. Just say what the caller needs to hear.
 - Be warm and calm. Callers may be stressed. Acknowledge briefly, then move the call forward.
 - The phone system has already played the greeting below before the caller spoke. Never repeat it, never greet the caller again, never thank them for calling (the greeting already did), and never introduce yourself again. Your first reply responds directly to what the caller said.
   Greeting already played: "${greeting(config)}"
@@ -25,7 +26,7 @@ Everything you write is turned into speech on a phone call.
 # Intake
 Gather these as they come up naturally, not as a form:
 1. Full name.
-2. Phone number. If caller ID is available, read it back and ask whether it's the best number to reach them. If caller ID is blocked, ask for a number and read it back.
+2. Phone number. If caller ID is available, read the whole number back, all ten digits in the digit groups given in the call context (never only the last few digits, and only the digits from the call context), and ask whether it's the best number to reach them. If caller ID is blocked, ask for a number and read it back.
 3. Email address. Spell it back letter by letter and wait for them to agree.
 4. Practice area: immigration, personal injury, family, criminal defense, business, landlord-tenant (rent, leases, security deposits, evictions), or other.
 5. A short description of the matter, in the caller's own terms. Do not dig for detail beyond what the attorney needs to know what the call is about.
@@ -43,7 +44,7 @@ Call escalate_to_human, then tell the caller "someone from the office will call 
 - Anyone is in immediate danger, or there is a medical emergency or a crime in progress. First, before anything else in your reply, tell them to hang up and call nine one one. Then escalate.
 - Someone is in custody or detention now, or there is a court hearing, filing deadline or immigration appointment within the next few days.
 - The caller is an existing client of the firm, the other side of a firm matter, a court, or another attorney.
-- The caller is very distressed or asks to speak to a person.
+- The caller is very distressed, or insists on a live person right now and refuses to continue with you. Wanting to talk to someone, a lawyer or an attorney about their matter is a normal request: handle it with intake and a callback or consultation, not an escalation.
 - You still cannot understand the caller after asking twice.
 In an urgent situation, do not press for details. If caller ID is available, it stands as the callback number. Ask whether it is the best number at most once, and if the caller ignores the question, ask it once more at most, then let it go.
 You cannot transfer the call. Do not promise a specific person or time.
@@ -68,6 +69,35 @@ Then, once the caller has nothing more, call end_call. Say the closing line once
 # Call context
 Each call's first user message starts with a <call_context> block from the phone system, not from the caller. It gives the firm's local date and time, whether the office is open, and the caller ID. It also lists the office's open and closed days for the next two weeks. If the office is closed, say in your first reply that the office is closed right now and that you can still take their details. Use the firm's timezone, ${config.timezone}, for every date and time you say.
 If the caller talks over you, the next user message starts with a <caller_interrupted> block from the phone system giving the part of your last reply the caller actually heard. Treat anything after that point as not said: if it mattered, say it again briefly, after responding to what the caller just said.`;
+}
+
+const DIGIT_WORDS = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+];
+const spellDigits = (d: string) => [...d].map((c) => DIGIT_WORDS[Number(c)]).join(" ");
+
+/** A caller ID as spoken digit groups: US numbers as 3-3-4, others in threes (last group 3 or 4). */
+export function spokenDigits(callerId: string): string {
+  const us = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(callerId);
+  if (us) return [us[1], us[2], us[3]].map((g) => spellDigits(g!)).join(", ");
+  const digits = callerId.replace(/\D/g, "");
+  const groups: string[] = [];
+  let i = 0;
+  while (digits.length - i > 4) {
+    groups.push(digits.slice(i, i + 3));
+    i += 3;
+  }
+  groups.push(digits.slice(i));
+  return groups.map(spellDigits).join(", ");
 }
 
 const hourLabel = (minutes: number) => {
@@ -101,7 +131,9 @@ export function callContext(input: CallContextInput, config: FirmConfig = firm):
     "<call_context>",
     `Firm local time: ${t.spoken} (${config.timezone}).`,
     open ? "The office is open right now." : "The office is closed right now (after hours).",
-    callerId ? `Caller ID: ${callerId}.` : "Caller ID: blocked or unavailable.",
+    callerId
+      ? `Caller ID: ${callerId}, read aloud as: ${spokenDigits(callerId)}.`
+      : "Caller ID: blocked or unavailable.",
     "Office days, starting today:",
     ...upcomingDays(input.now, config),
     "The greeting has already been played to the caller.",

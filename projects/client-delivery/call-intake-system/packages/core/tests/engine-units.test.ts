@@ -164,6 +164,39 @@ describe("prompt", () => {
   });
 });
 
+describe("prompt phone read-back and escalation wording", () => {
+  const now = new Date("2026-12-10T15:00:00Z");
+
+  it("gives a US caller ID as spoken digit groups", () => {
+    const ctx = callContext({ now, callerNumber: "5550100123" });
+    expect(ctx).toContain(
+      "Caller ID: +15550100123, read aloud as: five five five, zero one zero, zero one two three.",
+    );
+  });
+
+  it("gives a non-US caller ID as digit groups and a blocked one none", () => {
+    const intl = callContext({ now, callerNumber: "+442071234567" });
+    expect(intl).toContain(
+      "read aloud as: four four two, zero seven one, two three four, five six seven",
+    );
+    expect(callContext({ now, callerNumber: null })).not.toContain("read aloud");
+  });
+
+  it("requires the whole number read back, not only the last digits", () => {
+    const p = systemPrompt();
+    expect(p).toContain("read the whole number back");
+    expect(p).toContain("never only the last few digits");
+    expect(p).not.toMatch(/ends? in|ending in/i);
+  });
+
+  it("treats wanting to talk to someone as normal intake and bans tool talk", () => {
+    const p = systemPrompt();
+    expect(p).toContain("Wanting to talk to someone, a lawyer or an attorney");
+    expect(p).toContain("never mention tools, flags or urgency labels");
+    expect(p).not.toContain("or asks to speak to a person");
+  });
+});
+
 describe("prompt office days", () => {
   const fri = callContext({ now: new Date("2026-12-11T15:00:00Z"), callerNumber: null });
 

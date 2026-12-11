@@ -91,7 +91,7 @@ const descriptions: Record<ToolName, string> = {
   schedule_callback:
     "Schedule a callback from the firm at the caller's preferred day and time window.",
   escalate_to_human:
-    "Flag this call as urgent so someone from the office calls the caller back shortly. Use for the escalation situations in your instructions.",
+    "Flag this call as urgent so someone from the office calls the caller back shortly. Use for the escalation situations in your instructions. Not for a caller who simply wants to talk to someone, a lawyer or an attorney: that is normal intake and a callback or consultation. Use distressed_or_asked_for_person only when the caller is very distressed or insists on a live person right now and refuses to continue.",
   record_consent_objection:
     "Call immediately when the caller objects to the call being transcribed or recorded. Stops and deletes the stored transcript for this call.",
   end_call:
