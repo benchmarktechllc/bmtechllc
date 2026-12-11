@@ -162,6 +162,30 @@ describe("prompt", () => {
   });
 });
 
+describe("prompt office days", () => {
+  const fri = callContext({ now: new Date("2026-12-11T15:00:00Z"), callerNumber: null });
+
+  it("lists upcoming weekends as closed and weekdays as open", () => {
+    expect(fri).toContain("Friday, December 11: open 9 AM to 5 PM");
+    expect(fri).toContain("Saturday, December 12: closed");
+    expect(fri).toContain("Sunday, December 13: closed");
+    expect(fri).toContain("Monday, December 14: open 9 AM to 5 PM");
+  });
+
+  it("lists closed dates as closed", () => {
+    const dec = callContext({ now: new Date("2026-12-22T15:00:00Z"), callerNumber: null });
+    expect(dec).toContain("Thursday, December 24: closed");
+    expect(dec).toContain("Friday, December 25: closed");
+    expect(dec).toContain("Wednesday, December 23: open");
+  });
+
+  it("tells the model to check the day before accepting it", () => {
+    const prompt = systemPrompt();
+    expect(prompt).toContain("check that day against the open days");
+    expect(prompt).toContain("Never say you will schedule, book or arrange");
+  });
+});
+
 describe("live-turn models", () => {
   it("offers Sonnet and Haiku with thinking off at low effort, and not Opus", () => {
     expect(liveModel("sonnet")).toMatchObject({

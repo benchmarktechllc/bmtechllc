@@ -1,4 +1,4 @@
-import { isOfficeOpen, localTime } from "../clock";
+import { addDays, isOfficeOpen, localTime, officeHoursOn, spokenDate } from "../clock";
 import { firm, type FirmConfig } from "../firm.config";
 import { greeting } from "../greeting";
 import { normalizeCallerId } from "../phone";
@@ -35,6 +35,7 @@ When intake is done, or the caller asks, arrange one of these:
 - Consultation: call get_available_slots, offer two or three of the times it returns, and wait for the caller to pick one. Only after the caller clearly says yes to one specific time, call book_consultation with that time, then confirm the day and time aloud. If the caller is unsure or wants to think about it, do not book.
 - Callback: ask which day and whether morning or afternoon suits them, and whether they want an attorney or the office staff to call. Then call schedule_callback and confirm it aloud.
 If booking is not available, offer a callback instead.
+Before you say anything that accepts a day for a consultation or callback, check that day against the open days in the call context. If it is closed, say so and offer the next open day instead. Never say you will schedule, book or arrange something before the tool has succeeded. If a tool says the day is closed, say so and offer the next open day.
 
 # Urgent situations
 Call escalate_to_human, then tell the caller "someone from the office will call you back shortly", when:
@@ -63,8 +64,25 @@ Only if book_consultation succeeded on this call, add right after it: "${config.
 Then, once the caller has nothing more, call end_call. Say the closing line once, even if the call ends early because of an urgent situation.
 
 # Call context
-Each call's first user message starts with a <call_context> block from the phone system, not from the caller. It gives the firm's local date and time, whether the office is open, and the caller ID. If the office is closed, say in your first reply that the office is closed right now and that you can still take their details. Use the firm's timezone, ${config.timezone}, for every date and time you say.
+Each call's first user message starts with a <call_context> block from the phone system, not from the caller. It gives the firm's local date and time, whether the office is open, and the caller ID. It also lists the office's open and closed days for the next two weeks. If the office is closed, say in your first reply that the office is closed right now and that you can still take their details. Use the firm's timezone, ${config.timezone}, for every date and time you say.
 If the caller talks over you, the next user message starts with a <caller_interrupted> block from the phone system giving the part of your last reply the caller actually heard. Treat anything after that point as not said: if it mattered, say it again briefly, after responding to what the caller just said.`;
+}
+
+const hourLabel = (minutes: number) => {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
+};
+
+/** Open and closed days from today, for the model to check a requested day against. */
+function upcomingDays(now: Date, config: FirmConfig, days = 14): string[] {
+  const today = localTime(now, config).date;
+  return Array.from({ length: days }, (_, i) => {
+    const date = addDays(today, i);
+    const hours = officeHoursOn(date, config);
+    const label = hours ? `open ${hourLabel(hours.open)} to ${hourLabel(hours.close)}` : "closed";
+    return `- ${spokenDate(date, config)}: ${label}`;
+  });
 }
 
 export interface CallContextInput {
@@ -82,6 +100,8 @@ export function callContext(input: CallContextInput, config: FirmConfig = firm):
     `Firm local time: ${t.spoken} (${config.timezone}).`,
     open ? "The office is open right now." : "The office is closed right now (after hours).",
     callerId ? `Caller ID: ${callerId}.` : "Caller ID: blocked or unavailable.",
+    "Office days, starting today:",
+    ...upcomingDays(input.now, config),
     "The greeting has already been played to the caller.",
     "</call_context>",
   ].join("\n");
