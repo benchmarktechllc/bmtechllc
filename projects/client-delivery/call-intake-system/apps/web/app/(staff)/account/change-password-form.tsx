@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "../../../components/ui/button";
-import { Input } from "../../../components/ui/input";
+import { PasswordInput } from "../../../components/ui/password-input";
 import { Label } from "../../../components/ui/label";
 import { changePassword, type ChangePasswordState } from "./actions";
 
@@ -15,20 +15,18 @@ export function ChangePasswordForm() {
     <form action={action} className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="currentPassword">Current password</Label>
-        <Input
+        <PasswordInput
           id="currentPassword"
           name="currentPassword"
-          type="password"
           autoComplete="current-password"
           required
         />
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="newPassword">New password (at least 12 characters)</Label>
-        <Input
+        <PasswordInput
           id="newPassword"
           name="newPassword"
-          type="password"
           autoComplete="new-password"
           minLength={12}
           required
@@ -36,10 +34,9 @@ export function ChangePasswordForm() {
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="confirmPassword">Repeat the new password</Label>
-        <Input
+        <PasswordInput
           id="confirmPassword"
           name="confirmPassword"
-          type="password"
           autoComplete="new-password"
           minLength={12}
           required

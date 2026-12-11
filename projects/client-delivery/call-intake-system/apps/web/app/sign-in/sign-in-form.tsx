@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
+import { PasswordInput } from "../../components/ui/password-input";
 import { Label } from "../../components/ui/label";
 import { signIn, type SignInState } from "./actions";
 
@@ -17,13 +18,7 @@ export function SignInForm({ next }: { next: string }) {
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="password">Password</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
+        <PasswordInput id="password" name="password" autoComplete="current-password" required />
       </div>
       {state.error && (
         <p role="alert" className="text-sm text-red-700">
