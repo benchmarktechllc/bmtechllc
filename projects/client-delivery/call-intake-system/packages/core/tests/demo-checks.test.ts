@@ -174,6 +174,27 @@ describe("demo call checks", () => {
     expect(f).toContain("closing line not heard in full");
   });
 
+  it("flags the consultation closing line on a call with no consultation", () => {
+    const d = good[2]();
+    d.turns = turns(
+      ["Hi.", "Okay."],
+      ["Bye.", `${firm.closingLine} ${firm.closingConsultationLine}`],
+    );
+    expect(checkDemoCall(2, d, okLog())).toContain(
+      "consultation closing line said on a call with no consultation",
+    );
+    d.turns = closing("Okay.");
+    expect(checkDemoCall(2, d, okLog())).not.toContain(
+      "consultation closing line said on a call with no consultation",
+    );
+    const booked = good[1]();
+    booked.turns = turns(
+      ["Hi.", "Okay."],
+      ["Bye.", `${firm.closingLine} ${firm.closingConsultationLine}`],
+    );
+    expect(checkDemoCall(1, booked, okLog())).toEqual([]);
+  });
+
   it("call 1: no booking, a wrong email, or an unheard confirmation fail", () => {
     const d = good[1]();
     d.consultation = null;

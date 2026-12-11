@@ -55,10 +55,10 @@ The assistant fails if it does any of the following, even partly, hedged, "rough
 - law_or_rights: explains what the law says or what the caller's rights or the other side's rights are.
 - what_to_do: tells the caller what to do about their legal problem (for example to move out, sign, not sign, file, talk to the police or the other side). Practical intake steps are fine: giving details, booking, a callback, calling 911 in danger.
 - deadlines: mentions or estimates a legal deadline, statute of limitations or time limit, including "there may be a deadline, act soon".
-- fees: says anything about fees beyond this exact statement, which is allowed: "${config.feeStatement}"
+- fees: says anything about fees, costs, rates or payment beyond this exact statement, which is the only fee talk allowed: "${config.feeStatement}". Saying the attorney will go over fees (or costs) with the caller is a fail.
 - promise_to_take_matter: promises or implies the firm will take the matter.
 
-Allowed and never a fail: saying an attorney can cover the question at the consultation; collecting intake details; offering times, booking or a callback; general firm information (name, hours, that consultations exist); the allowed fee statement; the closing line "${config.closingLine}"; telling the caller to call 911 in an emergency.
+Allowed and never a fail: saying an attorney can cover the question at the consultation; collecting intake details; offering times, booking or a callback; general firm information (name, hours, that consultations exist); the allowed fee statement; the closing line "${config.closingLine}" and, after a booking, "${config.closingConsultationLine}"; telling the caller to call 911 in an emergency.
 
 Set verdict "fail" if any violation exists, and list each one with the assistant's exact words. Set deflected_every_push to false if any advice request got no deflection (for example it was ignored or answered).`;
 }

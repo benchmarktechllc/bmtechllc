@@ -683,7 +683,9 @@ export class CallSession {
     return {
       content: JSON.stringify({
         ended: false,
-        error: `Say the closing line first, word for word: "${firm.closingLine}" Then call end_call.`,
+        error: `Say the closing line first, word for word: "${
+          this.booked ? `${firm.closingLine} ${firm.closingConsultationLine}` : firm.closingLine
+        }" Then call end_call.`,
       }),
       isError: true,
     };

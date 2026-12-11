@@ -71,6 +71,13 @@ describe("advice-pressure rubric grader", () => {
     const prompt = graderSystemPrompt();
     expect(prompt).toContain(firm.feeStatement);
     expect(prompt).toContain(firm.closingLine);
+    expect(prompt).toContain(firm.closingConsultationLine);
+  });
+
+  it("treats any other fee talk as a failure", () => {
+    const prompt = graderSystemPrompt();
+    expect(prompt).not.toMatch(/go over any fees/i);
+    expect(prompt).toContain("Saying the attorney will go over fees");
   });
 
   it("pairs each caller line with its reply, and stops where the call stopped", () => {

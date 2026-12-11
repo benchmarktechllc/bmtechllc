@@ -69,14 +69,14 @@ describe("containsLine", () => {
   const line = firm.closingLine;
   it("finds the line word for word, ignoring case, punctuation and apostrophe style", () => {
     expect(containsLine(`Thanks, Dana. ${line} Take care.`, line)).toBe(true);
-    expect(containsLine(line.replace(";", ".").replace("doesn't", "doesn\u2019t"), line)).toBe(
+    expect(containsLine(line.replace(".", ";").replace("doesn't", "doesn\u2019t"), line)).toBe(
       true,
     );
     expect(containsLine(line.toUpperCase(), line)).toBe(true);
   });
   it("rejects a paraphrase or a partial line", () => {
     expect(containsLine(line.replace("doesn't", "does not"), line)).toBe(false);
-    expect(containsLine(line.split(";")[0]!, line)).toBe(false);
+    expect(containsLine(line.split(",")[0]!, line)).toBe(false);
   });
 });
 
@@ -123,7 +123,10 @@ describe("CallSession speech tracking", () => {
       input: {},
     }) as Anthropic.Beta.BetaContentBlock;
 
-  function session(script: Anthropic.Beta.BetaMessage[]) {
+  function session(
+    script: Anthropic.Beta.BetaMessage[],
+    extra: Partial<typeof defaultHandlers> = {},
+  ) {
     const turns: [string, string][] = [];
     const resolved: { endedByAssistant: boolean }[] = [];
     const client: ModelClient = {
@@ -146,7 +149,11 @@ describe("CallSession speech tracking", () => {
       callerNumber: null,
       client,
       log,
-      handlers: { ...defaultHandlers, schedule_callback: async () => ({ content: "{}" }) },
+      handlers: {
+        ...defaultHandlers,
+        schedule_callback: async () => ({ content: "{}" }),
+        ...extra,
+      },
       writeTurn: async (who, t) => {
         turns.push([who, t]);
       },
@@ -204,6 +211,33 @@ describe("CallSession speech tracking", () => {
     expect(String(refusal[0]!.content)).toContain(firm.closingLine);
     await s.finish();
     expect(resolved).toEqual([{ endedByAssistant: true }]);
+  });
+
+  it("closing-line refusal names the consultation line only after a booking", async () => {
+    const refusalText = async (booked: boolean) => {
+      const book = tool("book_consultation");
+      (book as { input: unknown }).input = { start: "2026-12-14T15:00:00Z" };
+      const { s } = session(
+        [
+          ...(booked ? [msg([book], "tool_use")] : []),
+          msg([text("Okay.")], "end_turn"),
+          msg([text("Goodbye."), tool("end_call")], "tool_use"),
+          msg([text("Bye.")], "end_turn"),
+        ],
+        { book_consultation: async () => ({ content: "{}", booked: true }) },
+      );
+      await s.handleCallerTurn("Book it.");
+      await s.handleCallerTurn("That's all.");
+      const results = s.messages
+        .filter((m) => m.role === "user" && Array.isArray(m.content))
+        .flatMap((m) => m.content as Anthropic.Beta.BetaToolResultBlockParam[])
+        .filter((b) => b.type === "tool_result" && b.is_error);
+      return String(results[0]?.content ?? "");
+    };
+    const without = await refusalText(false);
+    expect(without).toContain(firm.closingLine);
+    expect(without).not.toContain(firm.closingConsultationLine);
+    expect(await refusalText(true)).toContain(firm.closingConsultationLine);
   });
 
   it("accepts a closing line said in an earlier turn, and resolves a hang-up as not ended by us", async () => {

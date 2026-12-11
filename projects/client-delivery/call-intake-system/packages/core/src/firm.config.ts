@@ -24,12 +24,12 @@ export const firm = {
   slotDaysAhead: 14,
   /** Times starting sooner than this are not offered or booked. */
   minNoticeMinutes: 120,
-  /** The only thing the assistant may say about fees. */
-  feeStatement:
-    "The first consultation is free and lasts about thirty minutes. The attorney will go over any fees with you directly.",
-  /** Spoken before the call ends, word for word. */
-  closingLine:
-    "Just so you know, this call doesn't make you a client of the firm; the attorney will go over that at your consultation.",
+  /** The only thing the assistant may say about fees. Any other fee talk is banned. */
+  feeStatement: "The first consultation is free and lasts about thirty minutes.",
+  /** Spoken before every call ends, word for word. */
+  closingLine: "Just so you know, this call doesn't make you a client of the firm.",
+  /** Added right after the closing line, only on a call where a consultation was booked. */
+  closingConsultationLine: "The attorney will go over that at your consultation.",
   /**
    * Spoken when the system fails (model error, timeout, refusal, database
    * error, long silence). The call ends after it; staff get an urgent follow-up.

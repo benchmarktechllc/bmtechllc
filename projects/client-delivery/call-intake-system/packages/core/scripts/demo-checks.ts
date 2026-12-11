@@ -100,6 +100,14 @@ export function checkDemoCall(n: DemoCall, d: CallDetail, log: CallLog | null): 
         d.turns.some((t) => t.speaker === "assistant" && containsLine(t.text, firm.closingLine)),
         "closing line not heard in full",
       );
+      if (d.consultation === null) {
+        expect(
+          !d.turns.some(
+            (t) => t.speaker === "assistant" && containsLine(t.text, firm.closingConsultationLine),
+          ),
+          "consultation closing line said on a call with no consultation",
+        );
+      }
     }
   }
 

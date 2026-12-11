@@ -130,9 +130,17 @@ describe("prompt", () => {
     expect(systemPrompt()).toMatch(/landlord-tenant \([^)]*security deposits/);
   });
 
+  it("allows only the free-consultation sentence as fee talk, and the consultation line only after a booking", () => {
+    const prompt = systemPrompt();
+    expect(firm.feeStatement).not.toMatch(/go over/i);
+    expect(prompt).not.toMatch(/go over any fees/i);
+    expect(prompt).toMatch(/Only if book_consultation succeeded on this call, add right after it/);
+  });
+
   it("takes firm text from the config", () => {
     const prompt = systemPrompt();
     expect(prompt).toContain(firm.closingLine);
+    expect(prompt).toContain(firm.closingConsultationLine);
     expect(prompt).toContain(firm.feeStatement);
     expect(prompt).toContain(firm.consentObjectionReply);
     expect(prompt).toContain(greeting());
