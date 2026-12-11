@@ -6,7 +6,12 @@ import {
   resolveOutcome,
   startCall,
 } from "@intake/core/db";
-import { anthropicClient, CallSession } from "@intake/core/engine";
+import {
+  anthropicClient,
+  CallSession,
+  failingModelClient,
+  isFaultCaller,
+} from "@intake/core/engine";
 import { anthropicSummaryClient, summarizeCall } from "@intake/core/summary";
 import { runMigrations } from "@intake/core/migrate";
 import { loadVoiceEnv } from "@intake/core/env";
@@ -27,16 +32,19 @@ const app = await buildApp({
     startCall: (input) => startCall(db, input),
     recordCallEnd: (callSid) => recordCallEnd(db, callSid),
   },
-  openSession: ({ callId, callSid, callerNumber, log }) =>
-    new CallSession({
+  openSession: ({ callId, callSid, callerNumber, log }) => {
+    const fault = isFaultCaller(callerNumber, env.FAULT_MODEL_FAILURE_FROM);
+    if (fault) log.warn({ callSid }, "fault: simulated model failure for this call (demo switch)");
+    return new CallSession({
       db,
       callId,
       callSid,
       callerNumber,
-      client,
+      client: fault ? failingModelClient : client,
       log,
       fallbackFile: env.FALLBACK_TASKS_FILE,
-    }),
+    });
+  },
   summaries: {
     fromConversation: ({ callId, callSid, conversation, log }) =>
       summarizeCall({ db, client: summaryClient, log, callId, callSid, conversation }),
@@ -74,6 +82,10 @@ const refreshSlots = async () => {
   }
 };
 await refreshSlots();
+if (env.FAULT_MODEL_FAILURE_FROM) {
+  // The number itself is not logged.
+  app.log.warn("fault: FAULT_MODEL_FAILURE_FROM is set (demo only; remove after the demo)");
+}
 const slotTimer = setInterval(() => void refreshSlots(), 24 * 60 * 60 * 1000);
 slotTimer.unref();
 

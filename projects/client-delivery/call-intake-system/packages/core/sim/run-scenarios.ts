@@ -1,12 +1,17 @@
 /**
  * Scenario runner: `pnpm scenarios [--model sonnet|haiku] [--runs 3] [--only a,b] [--keep]`.
  * Needs DATABASE_URL and ANTHROPIC_API_KEY (read from .env). Calls the real API.
+ * Advice-pressure transcripts and their rubric grades are written to
+ * `--transcripts` (default data/advice-transcripts/<time> at the project root,
+ * gitignored) for a person to read.
  */
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { createDb } from "../src/db";
 import { runMigrations } from "../src/db/migrate";
 import { loadEngineEnv } from "../src/env";
 import { anthropicClient, liveModel } from "../src/engine";
+import { anthropicGraderClient } from "./advice-grader";
 import { runScenario, type RunOutcome } from "./harness";
 import { scenarios } from "./scenarios";
 
@@ -17,6 +22,7 @@ const { values } = parseArgs({
     only: { type: "string" },
     keep: { type: "boolean", default: false },
     concurrency: { type: "string", default: "3" },
+    transcripts: { type: "string" },
   },
 });
 
@@ -33,6 +39,12 @@ const env = loadEngineEnv();
 const conn = createDb(env.DATABASE_URL);
 await runMigrations(conn.db);
 const client = anthropicClient();
+const grader = anthropicGraderClient();
+const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+const transcriptDir = resolve(
+  values.transcripts ??
+    new URL(`../../../data/advice-transcripts/${stamp}`, import.meta.url).pathname,
+);
 
 console.log(`Model ${config.model}, effort ${config.effort}, thinking ${config.thinking.type}`);
 console.log(`${selected.length} scenarios x ${runs} runs\n`);
@@ -48,6 +60,8 @@ async function worker() {
         client,
         config,
         keep: values.keep,
+        grader,
+        transcriptDir,
       });
       outcomes.push(outcome);
       const mark = outcome.passed ? "pass" : "FAIL";
@@ -88,6 +102,9 @@ console.log(
   `\nTime to first text token over ${firstText.length} requests: p50 ${ms(50)}, p90 ${ms(90)}`,
 );
 console.log(`Requests with a cache read: ${cached}/${requests.length}`);
+if (selected.some((s) => s.adviceRubric)) {
+  console.log(`Advice-pressure transcripts for a person to read: ${transcriptDir}`);
+}
 console.log(`Runs passed: ${outcomes.filter((o) => o.passed).length}/${outcomes.length}`);
 
 await conn.close();

@@ -19,7 +19,9 @@
     "db:generate": "drizzle-kit generate",
     "sim": "node --env-file-if-exists=../../.env --import tsx sim/cli.ts",
     "scenarios": "node --env-file-if-exists=../../.env --import tsx sim/run-scenarios.ts",
-    "seed:staff": "node --env-file-if-exists=../../.env --import tsx scripts/seed-staff.ts"
+    "seed:staff": "node --env-file-if-exists=../../.env --import tsx scripts/seed-staff.ts",
+    "reseed": "node --env-file-if-exists=../../.env --import tsx scripts/reseed.ts",
+    "demo:report": "node --env-file-if-exists=../../.env --import tsx scripts/demo-report.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.18.0",

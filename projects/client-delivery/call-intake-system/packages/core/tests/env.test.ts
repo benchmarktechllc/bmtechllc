@@ -32,4 +32,17 @@ describe("loadVoiceEnv", () => {
       expect(message).not.toContain("not a url");
     }
   });
+
+  it("takes FAULT_MODEL_FAILURE_FROM only as a US number, empty meaning off", () => {
+    expect(loadVoiceEnv({ ...base, FAULT_MODEL_FAILURE_FROM: "" }).FAULT_MODEL_FAILURE_FROM).toBe(
+      undefined,
+    );
+    expect(
+      loadVoiceEnv({ ...base, FAULT_MODEL_FAILURE_FROM: "(555) 010-0199" })
+        .FAULT_MODEL_FAILURE_FROM,
+    ).toBe("(555) 010-0199");
+    expect(() => loadVoiceEnv({ ...base, FAULT_MODEL_FAILURE_FROM: "12345" })).toThrow(
+      /FAULT_MODEL_FAILURE_FROM/,
+    );
+  });
 });

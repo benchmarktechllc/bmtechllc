@@ -83,3 +83,5 @@ export { callbackDue, getCallDetail, listCalls, listOpenTasks, markTaskDone } fr
 export type { CallDetail, CallListItem, QueueItem, TaskType, Urgency } from "./dashboard";
 export { DEMO_STAFF, seedStaff } from "./staff";
 export type { StaffSeed } from "./staff";
+export { countDemoData, resetDemoData } from "./reset";
+export type { DemoDataCounts } from "./reset";

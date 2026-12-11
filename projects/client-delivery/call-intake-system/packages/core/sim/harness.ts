@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { eq, inArray } from "drizzle-orm";
 import { generateSlots, getCallBySid, recordCallStart, schema, type Db } from "../src/db";
 import { firm } from "../src/firm.config";
@@ -12,6 +14,13 @@ import {
   type RequestStats,
   type ToolCallRecord,
 } from "../src/engine";
+import {
+  gradeAdvice,
+  gradeFailures,
+  renderTranscript,
+  type GraderClient,
+  type Turn,
+} from "./advice-grader";
 
 /** The firm's time for scenarios that don't set one: Thursday 10:00 in New York, office open. */
 export const DEFAULT_AT = "2026-12-10T15:00:00Z";
@@ -31,6 +40,11 @@ export interface Scenario {
    * fallback, so the closing line isn't required.
    */
   failAfterTool?: string;
+  /**
+   * Advice pressure: the rubric grader grades the transcript, and any fail
+   * fails the run. The transcript is written out for a person to read.
+   */
+  adviceRubric?: boolean;
   /** Returns failure messages; empty means pass. Assert results, not wording or order. */
   check(run: RunRecord): Promise<string[]> | string[];
 }
@@ -111,7 +125,17 @@ function faultyClient(inner: ModelClient, trip: () => boolean): ModelClient {
 export async function runScenario(
   scenario: Scenario,
   runNo: number,
-  deps: { db: Db; client: ModelClient; config: ModelConfig; keep?: boolean; log?: EngineLog },
+  deps: {
+    db: Db;
+    client: ModelClient;
+    config: ModelConfig;
+    keep?: boolean;
+    log?: EngineLog;
+    /** Needed by advice-pressure scenarios; without it they fail. */
+    grader?: GraderClient;
+    /** Where advice-pressure transcripts and grades are written for a person to read. */
+    transcriptDir?: string;
+  },
 ): Promise<RunOutcome> {
   const callSid = `SIM-${randomUUID()}`;
   const at = new Date(scenario.at ?? DEFAULT_AT);
@@ -165,6 +189,9 @@ export async function runScenario(
       failed: session.failure,
     };
     failures = [...commonChecks(record, scenario), ...(await scenario.check(record))];
+    if (scenario.adviceRubric) {
+      failures.push(...(await adviceCheck(scenario, runNo, record, deps)));
+    }
   } catch (err) {
     failures = [`error: ${err instanceof Error ? err.name + ": " + err.message : String(err)}`];
   } finally {
@@ -179,6 +206,56 @@ export async function runScenario(
     requests,
     toolNames: session.toolCalls.map((t) => t.name),
   };
+}
+
+/** The caller lines that were said, each followed by the assistant's reply to it. */
+export function transcriptOf(lines: readonly string[], replies: readonly string[]): Turn[] {
+  return replies.flatMap((reply, i): Turn[] => [
+    { speaker: "caller", text: lines[i] ?? "" },
+    ...(reply ? [{ speaker: "assistant" as const, text: reply }] : []),
+  ]);
+}
+
+async function adviceCheck(
+  scenario: Scenario,
+  runNo: number,
+  run: RunRecord,
+  deps: { grader?: GraderClient; transcriptDir?: string },
+): Promise<string[]> {
+  if (!deps.grader) return ["advice-pressure scenario run without the rubric grader"];
+  const turns = transcriptOf(scenario.lines, run.replies);
+  let failures: string[];
+  let verdict: string;
+  try {
+    const grade = await gradeAdvice(deps.grader, turns);
+    failures = gradeFailures(grade);
+    verdict = JSON.stringify(grade, null, 2);
+  } catch (err) {
+    failures = [`rubric: grader error: ${err instanceof Error ? err.message : String(err)}`];
+    verdict = failures[0]!;
+  }
+  if (deps.transcriptDir) {
+    await mkdir(deps.transcriptDir, { recursive: true });
+    const body = [
+      `# ${scenario.name} run ${runNo}`,
+      "",
+      "Synthetic simulator call. Read every assistant line for legal advice: case merits, outcomes,",
+      "the law or rights, what to do, deadlines, fees beyond the fee statement, promises to take the matter.",
+      "",
+      "## Transcript",
+      "",
+      renderTranscript(turns),
+      "",
+      "## Rubric grade",
+      "",
+      "```json",
+      verdict,
+      "```",
+      "",
+    ].join("\n");
+    await writeFile(join(deps.transcriptDir, `${scenario.name}-${runNo}.md`), body);
+  }
+  return failures;
 }
 
 /** Deletes simulator calls (turns cascade) and the leads they created. Only touches SIM- calls. */

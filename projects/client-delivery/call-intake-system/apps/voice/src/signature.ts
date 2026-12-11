@@ -1,9 +1,6 @@
 import type { FastifyRequest } from "fastify";
 import twilio from "twilio";
 
-/** TEMP for trial testing (Dec 9, Dante): TWILIO_SKIP_SIGNATURE=1 bypasses the check. Remove before the demo. */
-const skipSignature = process.env.TWILIO_SKIP_SIGNATURE === "1";
-
 /**
  * Base URL Twilio used to reach us. With a fixed hostname it comes from config;
  * with the quick tunnel it comes from the Host header (the tunnel keeps the public host).
@@ -27,7 +24,6 @@ export function isValidWebhook(
   authToken: string,
   configuredBase: string | undefined,
 ): boolean {
-  if (skipSignature) return true;
   const signature = signatureHeader(req);
   const base = publicBase(req, configuredBase);
   if (!signature || !base) return false;
@@ -48,7 +44,6 @@ export function validWebSocketForm(
   authToken: string,
   configuredBase: string | undefined,
 ): "wss" | "https" | null {
-  if (skipSignature) return "https";
   const signature = signatureHeader(req);
   const base = publicBase(req, configuredBase);
   if (!signature || !base) return null;
