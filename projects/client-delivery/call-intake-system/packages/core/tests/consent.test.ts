@@ -179,7 +179,7 @@ describe.skipIf(!url)("consent objection (Postgres)", () => {
       client: fakeClient([
         reply(
           [
-            text("I'm sorry to hear that. What's your full name?"),
+            text("I'm sorry to hear that. I'll note it down."),
             toolUse("save_intake", {
               practice_area: "personal_injury",
               matter_description: "Slipped on a wet floor in a store.",

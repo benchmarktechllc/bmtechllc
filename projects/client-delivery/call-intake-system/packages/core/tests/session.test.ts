@@ -94,7 +94,7 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     const { client, requests } = fakeClient([
       message(
         [
-          text("I'm sorry to hear that. Can I get your full name?"),
+          text("I'm sorry to hear that. I'll note that down."),
           toolUse("save_intake", {
             practice_area: "personal_injury",
             matter_description: "Car accident.",
@@ -102,7 +102,7 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
         ],
         "tool_use",
       ),
-      message([text("Thanks.")], "end_turn"),
+      message([text("Can I get your full name?")], "end_turn"),
       message([toolUse("save_intake", { name: "Robin Fake", phone: "+15550100190" })], "tool_use"),
       message([text("Got it, Robin.")], "end_turn"),
     ]);
@@ -121,8 +121,11 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     const t1 = await session.handleCallerTurn("I was in a car accident.", {
       onText: (d) => streamed.push(d),
     });
-    expect(t1.replies).toEqual(["I'm sorry to hear that. Can I get your full name?", "Thanks."]);
-    expect(streamed.join("")).toContain("Can I get your full name?");
+    expect(t1.replies).toEqual([
+      "I'm sorry to hear that. I'll note that down.",
+      "Can I get your full name?",
+    ]);
+    expect(streamed.join("")).toContain("note that down");
     expect(t1.toolCalls.map((t) => t.name)).toEqual(["save_intake"]);
 
     await session.handleCallerTurn("Robin Fake, and this number is fine.");
@@ -171,8 +174,8 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     expect(turns.map((t) => [t.speaker, t.text])).toEqual([
       ["assistant", greeting()],
       ["caller", "I was in a car accident."],
-      ["assistant", "I'm sorry to hear that. Can I get your full name?"],
-      ["assistant", "Thanks."],
+      ["assistant", "I'm sorry to hear that. I'll note that down."],
+      ["assistant", "Can I get your full name?"],
       ["caller", "Robin Fake, and this number is fine."],
       ["assistant", "Got it, Robin."],
     ]);
@@ -187,6 +190,65 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     expect(logged).not.toContain("car accident");
     expect(logged).not.toContain("Robin");
     expect(logged).toContain(callSid);
+  });
+
+  it("ends the turn after a question plus quiet tools, and sends the results with the caller's next words", async () => {
+    const { callId, callSid } = await newCall();
+    const { client, requests } = fakeClient([
+      message(
+        [
+          text("I'm sorry about that. May I have your full name?"),
+          toolUse("save_intake", { practice_area: "personal_injury" }),
+        ],
+        "tool_use",
+      ),
+      message([text("Thanks, Robin.")], "end_turn"),
+    ]);
+    const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
+    const t1 = await session.handleCallerTurn("I hurt my shoulder.");
+    expect(t1.replies).toEqual(["I'm sorry about that. May I have your full name?"]);
+    expect(t1.toolCalls.map((t) => t.name)).toEqual(["save_intake"]);
+    expect(requests).toHaveLength(1);
+    expect(session.messages.at(-1)?.role).toBe("assistant");
+
+    await session.handleCallerTurn("Robin Fake.");
+    expect(requests).toHaveLength(2);
+    const sent = requests[1]!.messages;
+    expect(sent.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    const last = sent[2]!.content as Anthropic.Beta.BetaContentBlockParam[];
+    expect(last.map((b) => b.type)).toEqual(["tool_result", "text"]);
+    const use = (sent[1]!.content as Block[]).find((b) => b.type === "tool_use") as { id: string };
+    expect((last[0] as { tool_use_id: string }).tool_use_id).toBe(use.id);
+    await session.finish();
+  });
+
+  it("still asks the model again when quiet tools fail or the reply is no question", async () => {
+    const { callId, callSid } = await newCall();
+    const { client, requests } = fakeClient([
+      message(
+        [text("Which area is it?"), toolUse("save_intake", { practice_area: "tax law" })],
+        "tool_use",
+      ),
+      message([text("Sorry, one more time?")], "end_turn"),
+    ]);
+    const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
+    const t = await session.handleCallerTurn("Hi.");
+    expect(requests).toHaveLength(2);
+    expect(t.replies).toHaveLength(2);
+  });
+
+  it("still asks the model again after a question with escalate_to_human", async () => {
+    const { callId, callSid } = await newCall();
+    const { client, requests } = fakeClient([
+      message(
+        [text("Call 911 now?"), toolUse("escalate_to_human", { reason: "immediate_danger" })],
+        "tool_use",
+      ),
+      message([text("Someone from the office will call you back shortly.")], "end_turn"),
+    ]);
+    const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
+    await session.handleCallerTurn("He is outside my door.");
+    expect(requests).toHaveLength(2);
   });
 
   it("stops after end_call and ignores later caller turns", async () => {

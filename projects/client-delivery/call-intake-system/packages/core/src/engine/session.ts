@@ -221,6 +221,19 @@ export function echoContent(
   return content.filter((b, i) => i >= boundary || !DROP_BEFORE_FALLBACK.has(b.type));
 }
 
+/** Whether a reply ends by asking the caller something. */
+export function askedQuestion(reply: string): boolean {
+  return /\?["'\u201d\u2019)\s]*$/.test(reply);
+}
+
+/** Only quiet tools (save_intake), all of which succeeded: nothing to tell the model before the caller answers. */
+function quietAndOk(
+  uses: Anthropic.Beta.BetaToolUseBlock[],
+  results: Anthropic.Beta.BetaToolResultBlockParam[],
+): boolean {
+  return uses.every((u) => u.name === "save_intake") && results.every((r) => !r.is_error);
+}
+
 const SYSTEM: Anthropic.Beta.BetaTextBlockParam[] = [
   { type: "text", text: systemPrompt(), cache_control: { type: "ephemeral" } },
 ];
@@ -255,6 +268,12 @@ export class CallSession {
   private unsettled: SpokenReply[] = [];
   /** Set by interrupted(); sent as a note at the start of the next user turn. */
   private heardOnly: string | null = null;
+  /**
+   * Results of quiet tools run after a reply that ended in a question. The
+   * turn ended there instead of asking the model again (it would repeat the
+   * question), so they are sent with the caller's next words.
+   */
+  private heldToolResults: Anthropic.Beta.BetaToolResultBlockParam[] = [];
   private finished = false;
   /** A booking committed on this call. */
   private booked = false;
@@ -304,7 +323,10 @@ export class CallSession {
     this.settle("full");
     this.writeTurn("caller", text);
     if (this.pendingFailure) return this.failTurn(result, hooks, this.pendingFailure);
-    const content: Anthropic.Beta.BetaTextBlockParam[] = [];
+    // Tool results held back from the last turn go first in this user message.
+    const content: (Anthropic.Beta.BetaTextBlockParam | Anthropic.Beta.BetaToolResultBlockParam)[] =
+      this.heldToolResults;
+    this.heldToolResults = [];
     if (this.messages.length === 0) {
       content.push({
         type: "text",
@@ -414,6 +436,10 @@ export class CallSession {
           content: outcome.content,
           ...(outcome.isError && { is_error: true }),
         });
+      }
+      if (askedQuestion(reply) && quietAndOk(toolUses, toolResults)) {
+        this.heldToolResults = toolResults;
+        return result;
       }
       this.messages.push({ role: "user", content: toolResults });
       afterTools = [...(afterTools ?? []), ...toolUses.map((u) => u.name)];

@@ -123,6 +123,8 @@ describe("tool list", () => {
 describe("prompt", () => {
   it("has no per-call content, so the cached prefix never changes", () => {
     expect(systemPrompt()).toBe(systemPrompt());
+    expect(systemPrompt()).toContain("the same question twice in a row");
+    expect(systemPrompt()).toContain("it stands as the callback number");
     expect(systemPrompt()).not.toMatch(/20\d\d/);
   });
 
