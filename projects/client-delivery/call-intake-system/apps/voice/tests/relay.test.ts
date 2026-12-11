@@ -232,26 +232,26 @@ describe("relay with the engine", () => {
   it("aborts the stream on an interrupt mid-reply and keeps the cut-off reply out of the history", async () => {
     const c = await call([
       {
-        content: [text("I'm sorry to hear that. Could you tell me your full name, please?")],
+        content: [text("Oh no. I'm sorry to hear that. Could you tell me your full name, please?")],
         stop: "end_turn",
-        hangAfterTokens: 3,
+        hangAfterTokens: 7,
       },
       { content: [text("Of course, go ahead.")], stop: "end_turn" },
     ]);
 
     c.say({ type: "prompt", voicePrompt: "I was in a car accident.", last: true });
-    // Three tokens streamed; one is held back for `last`, so two reached Twilio.
-    await expect.poll(() => c.inbox.length).toBe(2);
-    c.say({ type: "interrupt", utteranceUntilInterrupt: "I'm sorry to" });
+    // Two sentences were released (text goes out per sentence); one is held back for `last`.
+    await expect.poll(() => c.inbox.length).toBe(1);
+    c.say({ type: "interrupt", utteranceUntilInterrupt: "Oh no." });
     c.say({ type: "prompt", voicePrompt: "Sorry, one more thing.", last: true });
     await expect.poll(() => c.finals().length).toBe(1);
-    expect(c.finals()[0]!.token).toBe("ahead.");
+    expect(c.finals()[0]!.token).toBe("Of course, go ahead.");
     c.ws.close();
     await expect.poll(() => c.mem.ended).toEqual(["CA200"]);
 
     expect(c.turns.filter(([who]) => who === "assistant").map(([, t]) => t)).toEqual([
       greeting(),
-      "I'm sorry to",
+      "Oh no.",
       "Of course, go ahead.",
     ]);
     const [first, second] = c.requests;
@@ -259,7 +259,7 @@ describe("relay with the engine", () => {
     expect(second!.messages).toHaveLength(first!.messages.length + 1);
     expect(second!.messages.slice(0, first!.messages.length)).toEqual(first!.messages);
     const next = userBlocks(second!.messages.at(-1)!);
-    expect(next[0]!.text).toContain('The caller heard only: "I\'m sorry to"');
+    expect(next[0]!.text).toContain('The caller heard only: "Oh no."');
   });
 
   it("speaks a filler before a slow tool, tracks the reply after it, and ends after the closing line", async () => {

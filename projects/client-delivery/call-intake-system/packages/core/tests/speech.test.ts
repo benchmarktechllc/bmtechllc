@@ -255,3 +255,33 @@ describe("CallSession speech tracking", () => {
     expect(hangUp.resolved).toEqual([{ endedByAssistant: false }]);
   });
 });
+
+describe("narration guard", () => {
+  it("flags narration and passes normal speech", async () => {
+    const { isNarration } = await import("../src/engine/speech");
+    for (const bad of [
+      "The caller asked to speak to a person, so I'll flag this as urgent.",
+      "I'll call save_intake now.",
+      "Let me use the escalate_to_human tool.",
+      "<call_context>x</call_context>",
+      "I will escalate this.",
+    ])
+      expect(isNarration(bad), bad).toBe(true);
+    for (const ok of [
+      "Someone from the office will call you back.",
+      "I'll note that down.",
+      "Can you hear me on this line?",
+      "What's the best number to call you back on?",
+    ])
+      expect(isNarration(ok), ok).toBe(false);
+  });
+
+  it("releases text per sentence and holds the unfinished one", async () => {
+    const { SentenceGuard } = await import("../src/engine/speech");
+    const g = new SentenceGuard();
+    expect(g.push("Hello the")).toEqual([]);
+    expect(g.push("re. How are")).toEqual(["Hello there. "]);
+    expect(g.push(" you? Fine")).toEqual(["How are you? "]);
+    expect(g.flush()).toEqual(["Fine"]);
+  });
+});

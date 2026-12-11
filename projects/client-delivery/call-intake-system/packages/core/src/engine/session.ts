@@ -7,7 +7,7 @@ import { appendFallbackTask } from "../fallback-file";
 import { firm } from "../firm.config";
 import { greeting } from "../greeting";
 import { callContext, heardOnlyNote, systemPrompt } from "./prompt";
-import { containsLine, splitHeard } from "./speech";
+import { containsLine, SentenceGuard, splitHeard } from "./speech";
 import {
   defaultHandlers,
   parseToolInput,
@@ -268,12 +268,6 @@ export class CallSession {
   private unsettled: SpokenReply[] = [];
   /** Set by interrupted(); sent as a note at the start of the next user turn. */
   private heardOnly: string | null = null;
-  /**
-   * Results of quiet tools run after a reply that ended in a question. The
-   * turn ended there instead of asking the model again (it would repeat the
-   * question), so they are sent with the caller's next words.
-   */
-  private heldToolResults: Anthropic.Beta.BetaToolResultBlockParam[] = [];
   private finished = false;
   /** A booking committed on this call. */
   private booked = false;
@@ -323,10 +317,7 @@ export class CallSession {
     this.settle("full");
     this.writeTurn("caller", text);
     if (this.pendingFailure) return this.failTurn(result, hooks, this.pendingFailure);
-    // Tool results held back from the last turn go first in this user message.
-    const content: (Anthropic.Beta.BetaTextBlockParam | Anthropic.Beta.BetaToolResultBlockParam)[] =
-      this.heldToolResults;
-    this.heldToolResults = [];
+    const content: Anthropic.Beta.BetaTextBlockParam[] = [];
     if (this.messages.length === 0) {
       content.push({
         type: "text",
@@ -342,25 +333,34 @@ export class CallSession {
 
     const maxRequests = this.opts.maxRequestsPerTurn ?? 8;
     let afterTools: string[] | null = null;
+    // The last response asked a question and ran only save_intake: the follow-up
+    // is buffered, and dropped if it asks again (see below).
+    let bufferFollowUp = false;
     for (let i = 0; i < maxRequests; i++) {
       if (hooks.signal?.aborted) {
         result.interrupted = true;
         return result;
       }
-      let partial = "";
+      // Only what passed the sentence guard (and, when buffering, the question check) is spoken.
+      let spoken = "";
+      const buffering = bufferFollowUp;
+      const guard = new SentenceGuard();
+      const speak = (sentences: string[]) => {
+        for (const sentence of sentences) {
+          spoken += sentence;
+          if (!buffering) hooks.onText?.(sentence);
+        }
+      };
       let response: Awaited<ReturnType<CallSession["request"]>>;
       try {
         response = await this.request({
           ...hooks,
-          onText: (delta) => {
-            partial += delta;
-            hooks.onText?.(delta);
-          },
+          onText: (delta) => speak(guard.push(delta)),
         });
       } catch (err) {
         // Cut off mid-stream. The partial response never enters the history;
         // whatever was already streamed may have been heard.
-        if (partial.trim()) this.pushReply(partial.trim(), afterTools);
+        if (!buffering && spoken.trim()) this.pushReply(spoken.trim(), afterTools);
         if (hooks.signal?.aborted) {
           this.opts.log.info({ callSid: this.opts.callSid }, "engine: response aborted");
           result.interrupted = true;
@@ -375,6 +375,18 @@ export class CallSession {
       }
       const { message, stats } = response;
       result.requests.push(stats);
+      // Only text blocks are ever spoken (never thinking or fallback blocks).
+      const blockText = message.content
+        .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+        .map((b) => b.text)
+        .join("");
+      if (!guard.seen) speak(guard.push(blockText));
+      speak(guard.flush());
+      if (buffering) {
+        // A follow-up that asks again would repeat the question already asked.
+        if (spoken.includes("?")) spoken = "";
+        else if (spoken) hooks.onText?.(spoken);
+      }
       hooks.onResponseEnd?.();
 
       if (message.stop_reason === "refusal") {
@@ -384,18 +396,14 @@ export class CallSession {
           { callSid: this.opts.callSid, category: message.stop_details?.category ?? null },
           "engine: model refused",
         );
-        if (partial.trim()) this.pushReply(partial.trim(), afterTools);
+        if (!buffering && spoken.trim()) this.pushReply(spoken.trim(), afterTools);
         result.refused = true;
         return this.failTurn(result, hooks, "refusal");
       }
 
       const content = echoContent(message.content);
       this.messages.push({ role: "assistant", content });
-      const reply = content
-        .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
-        .map((b) => b.text)
-        .join("")
-        .trim();
+      const reply = spoken.trim();
       if (reply) {
         result.replies.push(reply);
         this.pushReply(reply, afterTools);
@@ -437,10 +445,7 @@ export class CallSession {
           ...(outcome.isError && { is_error: true }),
         });
       }
-      if (askedQuestion(reply) && quietAndOk(toolUses, toolResults)) {
-        this.heldToolResults = toolResults;
-        return result;
-      }
+      bufferFollowUp = askedQuestion(reply) && quietAndOk(toolUses, toolResults);
       this.messages.push({ role: "user", content: toolResults });
       afterTools = [...(afterTools ?? []), ...toolUses.map((u) => u.name)];
 

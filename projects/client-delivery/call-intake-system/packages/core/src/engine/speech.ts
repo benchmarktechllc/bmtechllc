@@ -2,6 +2,8 @@
  * Helpers for speaking engine output on the phone. Pure functions, no I/O.
  */
 
+import { toolSchemas } from "./tools";
+
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 const key = (s: string) => norm(s).toLowerCase();
 
@@ -91,4 +93,62 @@ const words = (s: string) =>
 /** Whether `text` contains `line` word for word (punctuation and case aside). */
 export function containsLine(text: string, line: string): boolean {
   return ` ${words(text)} `.includes(` ${words(line)} `);
+}
+
+/**
+ * Tool names and the other words that mark text as the model's own narration
+ * (about the caller, a tool, or what it is about to do) rather than speech.
+ * Kept tight: "I'll note that down" and "Someone will call you back" pass.
+ */
+const NARRATION = [
+  new RegExp(`\\b(?:${Object.keys(toolSchemas).join("|")})\\b`, "i"),
+  /\b(?:tool|function)s?\b/i,
+  /\b(?:the|this|a) caller\b/i,
+  /\bcaller(?:['\u2019]s| (?:asked|said|wants|wanted|is|has|needs|seems|mentioned))\b/i,
+  /<\/?[a-z_][^>]*>/i,
+  /call_context/i,
+  /\b(?:flag|mark)(?:ing)? (?:this|it|that)(?: call)?(?: as)? urgent\b/i,
+  /\bI(?:['\u2019]ll| will| am going to|['\u2019]m going to) (?:flag|escalate)\b/i,
+  /\blet me (?:use|invoke)\b/i,
+];
+
+/** Whether a sentence is the model's narration and must never be spoken. */
+export function isNarration(sentence: string): boolean {
+  return NARRATION.some((re) => re.test(sentence));
+}
+
+/**
+ * Holds streamed text until a sentence ends (". ", "? ", "! " or a line break)
+ * and passes on only the sentences that are not narration. No model round
+ * trip: the added delay is the time to the first sentence end.
+ */
+export class SentenceGuard {
+  private buf = "";
+
+  /** Whether any text has been pushed. */
+  seen = false;
+
+  /** Adds streamed text; returns the sentences now complete that may be spoken. */
+  push(delta: string): string[] {
+    this.seen = true;
+    this.buf += delta;
+    const out: string[] = [];
+    const re = /[.!?]["'\u201d\u2019)]*\s+|\n\s*/g;
+    let start = 0;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(this.buf))) {
+      const end = m.index + m[0].length;
+      out.push(this.buf.slice(start, end));
+      start = end;
+    }
+    this.buf = this.buf.slice(start);
+    return out.filter((x) => x.trim() && !isNarration(x));
+  }
+
+  /** The end of the response: the last sentence, if it may be spoken. */
+  flush(): string[] {
+    const rest = this.buf;
+    this.buf = "";
+    return rest.trim() && !isNarration(rest) ? [rest] : [];
+  }
 }

@@ -192,7 +192,16 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     expect(logged).toContain(callSid);
   });
 
-  it("ends the turn after a question plus quiet tools, and sends the results with the caller's next words", async () => {
+  /** Every user message with a tool_result block must carry nothing but tool results. */
+  const noToolResultWithCallerText = (messages: StreamParams["messages"]) => {
+    for (const m of messages) {
+      if (m.role !== "user" || typeof m.content === "string") continue;
+      const types = m.content.map((b) => b.type);
+      if (types.includes("tool_result")) expect(new Set(types)).toEqual(new Set(["tool_result"]));
+    }
+  };
+
+  it("sends tool results in their own message and speaks a follow-up that asks nothing", async () => {
     const { callId, callSid } = await newCall();
     const { client, requests } = fakeClient([
       message(
@@ -205,20 +214,130 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
       message([text("Thanks, Robin.")], "end_turn"),
     ]);
     const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
-    const t1 = await session.handleCallerTurn("I hurt my shoulder.");
+    const spoken: string[] = [];
+    const t1 = await session.handleCallerTurn("I hurt my shoulder.", {
+      onText: (d) => spoken.push(d),
+    });
+    expect(t1.replies).toEqual([
+      "I'm sorry about that. May I have your full name?",
+      "Thanks, Robin.",
+    ]);
+    expect(spoken.join("")).toContain("Thanks, Robin.");
+    expect(requests).toHaveLength(2);
+    noToolResultWithCallerText(session.messages as StreamParams["messages"]);
+    await session.finish();
+  });
+
+  it("buffers the follow-up after a question and drops it if it asks again", async () => {
+    const { callId, callSid } = await newCall();
+    const { client, requests } = fakeClient([
+      message(
+        [
+          text("I'm sorry about that. May I have your full name?"),
+          toolUse("save_intake", { practice_area: "personal_injury" }),
+        ],
+        "tool_use",
+      ),
+      message([text("Could you tell me your name?")], "end_turn"),
+      message([text("Thanks, Robin.")], "end_turn"),
+    ]);
+    const turns: string[] = [];
+    const session = new CallSession({
+      db: db(),
+      callId,
+      callSid,
+      callerNumber: null,
+      client,
+      log,
+      writeTurn: async (who, t) => void turns.push(`${who}: ${t}`),
+    });
+    const spoken: string[] = [];
+    const t1 = await session.handleCallerTurn("I hurt my shoulder.", {
+      onText: (d) => spoken.push(d),
+    });
     expect(t1.replies).toEqual(["I'm sorry about that. May I have your full name?"]);
-    expect(t1.toolCalls.map((t) => t.name)).toEqual(["save_intake"]);
-    expect(requests).toHaveLength(1);
+    expect(spoken.join("")).not.toContain("Could you tell");
+    // The model's own message stays in the history as is.
     expect(session.messages.at(-1)?.role).toBe("assistant");
+    expect(JSON.stringify(session.messages.at(-1))).toContain("Could you tell me your name?");
 
     await session.handleCallerTurn("Robin Fake.");
-    expect(requests).toHaveLength(2);
-    const sent = requests[1]!.messages;
-    expect(sent.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
-    const last = sent[2]!.content as Anthropic.Beta.BetaContentBlockParam[];
-    expect(last.map((b) => b.type)).toEqual(["tool_result", "text"]);
-    const use = (sent[1]!.content as Block[]).find((b) => b.type === "tool_use") as { id: string };
-    expect((last[0] as { tool_use_id: string }).tool_use_id).toBe(use.id);
+    expect(requests).toHaveLength(3);
+    noToolResultWithCallerText(requests[2]!.messages);
+    await session.finish();
+    expect(turns.filter((t) => t.startsWith("assistant:")).join("|")).not.toContain("Could you");
+  });
+
+  it("makes one model request for a plain reply", async () => {
+    const { callId, callSid } = await newCall();
+    const { client, requests } = fakeClient([message([text("Sure, go ahead.")], "end_turn")]);
+    const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
+    const t = await session.handleCallerTurn("Hello.");
+    expect(requests).toHaveLength(1);
+    expect(t.replies).toEqual(["Sure, go ahead."]);
+    await session.finish();
+  });
+
+  it("never speaks or stores narration sentences", async () => {
+    const { callId, callSid } = await newCall();
+    const { client } = fakeClient([
+      message(
+        [
+          text("The caller asked to speak to a person, so I'll flag this as urgent. "),
+          toolUse("escalate_to_human", { reason: "caller_request" }),
+        ],
+        "tool_use",
+      ),
+      message(
+        [
+          text(
+            "Someone from the office will call you back. I'll note that down. I'll call save_intake now. Is that right?",
+          ),
+        ],
+        "end_turn",
+      ),
+    ]);
+    const turns: string[] = [];
+    const session = new CallSession({
+      db: db(),
+      callId,
+      callSid,
+      callerNumber: null,
+      client,
+      log,
+      writeTurn: async (who, t) => void turns.push(`${who}: ${t}`),
+    });
+    const spoken: string[] = [];
+    const t = await session.handleCallerTurn("Let me talk to a person.", {
+      onText: (d) => spoken.push(d),
+    });
+    expect(t.replies).toEqual([
+      "Someone from the office will call you back. I'll note that down. Is that right?",
+    ]);
+    expect(spoken.join("")).not.toMatch(/caller asked|save_intake|flag this/);
+    await session.finish();
+    const said = turns.filter((x) => x.startsWith("assistant:")).join("|");
+    expect(said).toContain("I'll note that down.");
+    expect(said).not.toMatch(/caller asked|save_intake/);
+  });
+
+  it("speaks only text blocks, never thinking or redacted thinking", async () => {
+    const { callId, callSid } = await newCall();
+    const { client } = fakeClient([
+      message(
+        [
+          { type: "thinking", thinking: "The caller wants a callback.", signature: "sig" } as Block,
+          { type: "redacted_thinking", data: "abc" } as Block,
+          text("Happy to help."),
+        ],
+        "end_turn",
+      ),
+    ]);
+    const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
+    const spoken: string[] = [];
+    const t = await session.handleCallerTurn("Hi.", { onText: (d) => spoken.push(d) });
+    expect(spoken.join("")).toBe("Happy to help.");
+    expect(t.replies).toEqual(["Happy to help."]);
     await session.finish();
   });
 
