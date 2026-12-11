@@ -8,10 +8,11 @@ const PER_IP = 20;
  * The client address Cloudflare saw. Only `cf-connecting-ip` is trusted: the
  * dashboard's host port is bound to localhost, so the quick tunnel is the only
  * way to reach it from outside and it always sets this header. With no header
- * (SSH tunnel, local) every client shares the "local" bucket.
+ * the request came over localhost or the SSH tunnel, and null means "not
+ * limited": local sign-in behaves exactly as it did before the public link.
  */
-export function clientIp(headers: Headers): string {
-  return headers.get("cf-connecting-ip")?.trim() || "local";
+export function clientIp(headers: Headers): string | null {
+  return headers.get("cf-connecting-ip")?.trim() || null;
 }
 
 /**
@@ -27,7 +28,8 @@ export class SignInGuard {
     return email.trim().toLowerCase();
   }
 
-  check(email: string, ip: string): { blocked: boolean; retryAfterSeconds: number } {
+  check(email: string, ip: string | null): { blocked: boolean; retryAfterSeconds: number } {
+    if (ip === null) return { blocked: false, retryAfterSeconds: 0 };
     const a = this.byEmail.check(SignInGuard.email(email));
     const b = this.byIp.check(ip);
     return {
@@ -36,7 +38,8 @@ export class SignInGuard {
     };
   }
 
-  fail(email: string, ip: string): void {
+  fail(email: string, ip: string | null): void {
+    if (ip === null) return;
     this.byEmail.record(SignInGuard.email(email));
     this.byIp.record(ip);
   }

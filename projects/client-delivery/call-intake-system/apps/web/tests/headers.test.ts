@@ -10,9 +10,8 @@ describe("security headers", () => {
     expect(rules).toHaveLength(1);
     expect(rules[0]!.source).toBe("/:path*");
     const h = Object.fromEntries(rules[0]!.headers.map((x) => [x.key.toLowerCase(), x.value]));
-    expect(h["strict-transport-security"]).toMatch(/max-age=\d{7,}/);
-    // The quick-tunnel host is a shared domain: never claim its subdomains.
-    expect(h["strict-transport-security"]).not.toMatch(/includeSubDomains|preload/i);
+    // HSTS is per request (proxy.ts), never in the static headers.
+    expect(h["strict-transport-security"]).toBeUndefined();
     expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
     expect(h["content-security-policy"]).toContain("object-src 'none'");
     expect(h["content-security-policy"]).toContain("base-uri 'self'");

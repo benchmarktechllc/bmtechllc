@@ -4,7 +4,7 @@ import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { getAuth } from "../../../lib/auth";
 import { checkNewPassword } from "../../../lib/password";
-import { passwordChangeLimiter, waitMessage } from "../../../lib/sign-in-guard";
+import { clientIp, passwordChangeLimiter, waitMessage } from "../../../lib/sign-in-guard";
 import { requireStaff } from "../../../lib/session";
 
 export interface ChangePasswordState {
@@ -25,17 +25,20 @@ export async function changePassword(
   if (problem) return { error: problem, done: false };
 
   // The action calls the API directly, so Better Auth's own limiter doesn't see it.
+  // Only for requests that came through the tunnel; localhost behaves as before.
+  const reqHeaders = await headers();
+  const limited = clientIp(reqHeaders) !== null;
   const limiter = passwordChangeLimiter();
-  const gate = limiter.check(staff.id);
+  const gate = limited ? limiter.check(staff.id) : { blocked: false, retryAfterSeconds: 0 };
   if (gate.blocked) return { error: waitMessage(gate.retryAfterSeconds), done: false };
   try {
     await getAuth().api.changePassword({
       body: { currentPassword: current, newPassword: next, revokeOtherSessions: true },
-      headers: await headers(),
+      headers: reqHeaders,
     });
   } catch (err) {
     if (err instanceof APIError) {
-      limiter.record(staff.id);
+      if (limited) limiter.record(staff.id);
       return {
         error: "Your current password is wrong, or the new one isn't allowed.",
         done: false,

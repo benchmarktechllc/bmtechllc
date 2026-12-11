@@ -44,7 +44,12 @@ export function createStaffAuth(db: Db, options: StaffAuthOptions) {
     baseURL: options.baseURL,
     trustedOrigins: [new URL(options.baseURL).origin, ...(options.trustedOrigins ?? [])],
     rateLimit: { enabled: true, storage: "memory" },
-    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
+    advanced: {
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+      // Secure cookies only when the dashboard's address is https. Plain http://localhost keeps
+      // ordinary cookies, so local sign-in works in every browser as before.
+      useSecureCookies: options.baseURL.startsWith("https://"),
+    },
     disabledPaths: DISABLED_PATHS,
     database: drizzleAdapter(db, {
       provider: "pg",

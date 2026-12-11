@@ -31,7 +31,7 @@ Instructions for any coding agent (Claude Code, Codex, or others) working in thi
 - **No legal advice** in prompts, fixtures or the fallback text. See Guardrails in `SPEC.md`.
 - **Conversation history is append-only.** Never edit a turn that has already been sent to Claude. Record interruptions as a "caller heard only: …" note.
 - **Twilio signatures are checked** on every webhook and on the WebSocket upgrade. Don't add a bypass, even for local testing. Use the simulator instead.
-- **Network exposure.** Only `voice.<domain>` goes through the Cloudflare tunnel. The dashboard binds to `127.0.0.1:3000` and is reached over an SSH tunnel. Postgres gets no host port, or `127.0.0.1` on a free port (5432 is already in use on this workstation).
+- **Network exposure.** Only `voice.<domain>` goes through the Cloudflare tunnel. The dashboard binds to `127.0.0.1:3000` and is reached over an SSH tunnel; the only exception is the opt-in `cloudflared-web` service (profile `dashboard-tunnel`, `DECISIONS.md` "Dashboard link"), started only with Dante's direct OK. Postgres gets no host port, or `127.0.0.1` on a free port (5432 is already in use on this workstation).
 - **Shared workstation.** It has 2 vCPU and 3.7 GB RAM and holds other projects. Stay inside this directory. Don't touch other projects' containers, ports or files.
 - **Self-contained project.** Don't copy config or code from sibling projects in this repo. Justify each choice on its own merits.
 - **Ask before** committing, pushing, deploying, starting the public tunnel, placing real calls, buying or changing Twilio or Cloudflare resources, or deleting data.

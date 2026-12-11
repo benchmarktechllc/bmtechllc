@@ -53,3 +53,35 @@ describe("safeNext", () => {
     expect(safeNext(null)).toBe("/");
   });
 });
+
+describe("HSTS", () => {
+  const hsts = (res: Response) => res.headers.get("strict-transport-security");
+
+  it("is not sent on plain http://localhost, signed in or out", () => {
+    for (const path of ["/sign-in", "/calls", "/robots.txt"]) {
+      expect(hsts(proxy(new NextRequest(`http://localhost:3000${path}`)))).toBeNull();
+      expect(hsts(proxy(new NextRequest(`http://127.0.0.1:3000${path}`)))).toBeNull();
+    }
+    const withCookie = new NextRequest("http://localhost:3000/calls", {
+      headers: { cookie: "better-auth.session_token=x.y" },
+    });
+    expect(hsts(proxy(withCookie))).toBeNull();
+  });
+
+  it("is not sent when the tunnel says the request was http", () => {
+    const req = new NextRequest("http://localhost:3000/sign-in", {
+      headers: { "x-forwarded-proto": "http" },
+    });
+    expect(hsts(proxy(req))).toBeNull();
+  });
+
+  it("is sent, without includeSubDomains, for requests that came in over https", () => {
+    const viaTunnel = new NextRequest("http://web:3000/sign-in", {
+      headers: { "x-forwarded-proto": "https" },
+    });
+    expect(hsts(proxy(viaTunnel))).toMatch(/^max-age=\d{7,}$/);
+    expect(hsts(proxy(new NextRequest("https://example-tunnel.trycloudflare.com/calls")))).toMatch(
+      /^max-age=/,
+    );
+  });
+});

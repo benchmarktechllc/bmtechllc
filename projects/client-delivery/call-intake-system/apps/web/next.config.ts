@@ -3,13 +3,12 @@ import type { NextConfig } from "next";
 /**
  * Sent on every response. The dashboard can be reached through a public quick
  * tunnel behind the staff login (docs/DECISIONS.md), so: no framing, no
- * sniffing, no search indexing, HTTPS only. No `includeSubDomains` on HSTS:
- * the quick-tunnel host is a shared domain. The CSP leaves out script-src on
- * purpose (Next's inline hydration scripts would need nonces); it blocks
- * framing, plugins, base-tag and form-target tricks.
+ * sniffing, no search indexing. These are harmless on http://localhost. HSTS is
+ * not here: it is added per request, only on https (proxy.ts, hstsHeader). The
+ * CSP leaves out script-src on purpose (Next's inline hydration scripts would
+ * need nonces); it blocks framing, plugins, base-tag and form-target tricks.
  */
 const securityHeaders = [
-  { key: "Strict-Transport-Security", value: "max-age=31536000" },
   {
     key: "Content-Security-Policy",
     value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",

@@ -34,7 +34,7 @@ export function parseStaffArgs(command: "add" | "list" | "remove", argv: string[
       strict: true,
     }).values;
   } catch (err) {
-    throw new Error(err instanceof Error ? err.message : String(err));
+    throw new Error(err instanceof Error ? err.message : String(err), { cause: err });
   }
   if (command === "list") return {};
   const email = values.email?.trim().toLowerCase();

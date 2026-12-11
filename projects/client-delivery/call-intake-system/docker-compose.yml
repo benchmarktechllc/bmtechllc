@@ -47,7 +47,9 @@ services:
       # Staff sign-in. Pages refuse to load until BETTER_AUTH_SECRET is set in .env.
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
-    # Localhost only; staff reach it over an SSH tunnel. Never routed through cloudflared.
+    # Localhost only; staff reach it over an SSH tunnel. Only the optional `cloudflared-web`
+    # service below (profile `dashboard-tunnel`) can publish it, behind the staff login.
+    # Set BETTER_AUTH_URL to that tunnel's address before sharing the link.
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
@@ -64,6 +66,19 @@ services:
     command: tunnel --no-autoupdate --url http://voice:8080
     depends_on:
       - voice
+    restart: unless-stopped
+
+  # OPTIONAL, off by default: a plain `docker compose up -d` does not start it. A second quick
+  # tunnel that publishes the dashboard (docs/DECISIONS.md, "Dashboard link"). Start only this
+  # service: `docker compose --profile dashboard-tunnel up -d --no-deps cloudflared-web`, then
+  # `pnpm tunnel:url:web`. Its address changes whenever this container restarts. Stop it with
+  # `docker compose --profile dashboard-tunnel stop cloudflared-web`. It never touches `cloudflared`.
+  cloudflared-web:
+    image: cloudflare/cloudflared:2026.11.2
+    command: tunnel --no-autoupdate --url http://web:3000
+    profiles: ["dashboard-tunnel"]
+    depends_on:
+      - web
     restart: unless-stopped
 
 volumes:
