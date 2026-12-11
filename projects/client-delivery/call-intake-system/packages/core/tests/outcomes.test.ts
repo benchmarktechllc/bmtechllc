@@ -57,6 +57,10 @@ describe.skipIf(!url)("outcomes and tasks (Postgres)", () => {
       notes: Object.fromEntries(tasks.map((t) => [t.type, t.note])),
     };
   }
+  async function phoneOf(callId: string) {
+    const [c] = await db().select().from(schema.calls).where(eq(schema.calls.id, callId));
+    return c?.statedPhone ?? null;
+  }
   const byType = (a: { type: string }, b: { type: string }) => a.type.localeCompare(b.type);
   const task = (type: string, urgent = false) => ({ type, urgent });
 
@@ -92,6 +96,27 @@ describe.skipIf(!url)("outcomes and tasks (Postgres)", () => {
   });
 
   // ---- one row at a time ----------------------------------------------
+
+  it("escalation: the caller ID becomes the callback number and the tool says not to ask", async () => {
+    const callId = await newCall("+15550100182");
+    const out = await defaultHandlers.escalate_to_human(
+      { reason: "immediate_danger", summary: "Someone at the door." },
+      { db: db(), callId, now: () => NOW },
+    );
+    const body = JSON.parse(out.content) as { next: string };
+    expect(body.next).toContain("Do not ask");
+    expect(await phoneOf(callId)).toBe("+15550100182");
+  });
+
+  it("escalation with blocked caller ID asks once for a number", async () => {
+    const callId = await newCall(null);
+    const out = await defaultHandlers.escalate_to_human(
+      { reason: "in_custody", summary: "In custody." },
+      { db: db(), callId, now: () => NOW },
+    );
+    expect((JSON.parse(out.content) as { next: string }).next).toContain("ask once");
+    expect(await phoneOf(callId)).toBeNull();
+  });
 
   it("escalated: an urgent escalation task with the reason and summary", async () => {
     const callId = await newCall();

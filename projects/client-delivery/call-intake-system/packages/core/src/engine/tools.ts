@@ -263,7 +263,11 @@ export const defaultHandlers: ToolHandlers = {
     };
   },
   escalate_to_human: async (input, ctx) => {
-    await escalate(ctx.db, { callId: ctx.callId, reason: input.reason, summary: input.summary });
+    const { callbackNumber } = await escalate(ctx.db, {
+      callId: ctx.callId,
+      reason: input.reason,
+      summary: input.summary,
+    });
     return {
       content: json({
         escalated: true,
@@ -271,7 +275,14 @@ export const defaultHandlers: ToolHandlers = {
           first:
             "If you have not said it yet, tell the caller to hang up and call nine one one now.",
         }),
-        next: "Tell the caller someone from the office will call them back shortly. If you don't have their name and a callback number yet, ask for them briefly.",
+        ...(callbackNumber
+          ? {
+              callback_number: "caller ID",
+              next: "The callback number is the caller ID. Do not ask for a number or whether it is the best one. Tell the caller someone from the office will call them back shortly. If you don't have their name yet, ask for it briefly.",
+            }
+          : {
+              next: "Tell the caller someone from the office will call them back shortly. Caller ID is blocked, so ask once for a callback number and their name, briefly.",
+            }),
       }),
     };
   },

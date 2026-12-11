@@ -115,14 +115,24 @@ export type EscalationReason =
 /**
  * Flags the call for an urgent callback: outcome escalated and one urgent
  * "escalation" task, whose note carries the reason and the model's one-line
- * summary for staff. A second escalation on the same call adds nothing.
+ * summary for staff. A second escalation on the same call adds nothing. With
+ * no confirmed phone, the caller ID is stored as the call's phone, and the
+ * callback number is returned (null when caller ID is blocked).
  */
 export async function escalate(
   db: Db,
   input: { callId: string; reason: EscalationReason; summary: string },
-): Promise<void> {
-  await db.transaction(async (tx) => {
-    await lockCall(tx, input.callId);
+): Promise<{ callbackNumber: string | null }> {
+  return db.transaction(async (tx) => {
+    const call = await lockCall(tx, input.callId);
+    // In an urgent call the caller ID stands as the callback number.
+    const callerId = normalizeCallerId(call.callerNumber);
+    if (!call.statedPhone && callerId) {
+      await tx
+        .update(schema.calls)
+        .set({ statedPhone: callerId })
+        .where(eq(schema.calls.id, input.callId));
+    }
     await raiseOutcome(tx, input.callId, "escalated");
     const summary = input.summary.trim();
     await addTaskOnce(tx, {
@@ -131,6 +141,7 @@ export async function escalate(
       urgent: true,
       note: summary ? `${input.reason}: ${summary}` : input.reason,
     });
+    return { callbackNumber: call.statedPhone ?? callerId };
   });
 }
 
