@@ -99,6 +99,11 @@ describe("prompt", () => {
     expect(prompt).toContain(greeting());
   });
 
+  it("says the transcript is 'not saved', never 'not processed'", () => {
+    expect(firm.consentObjectionReply).toContain("not saved");
+    expect(firm.consentObjectionReply).not.toMatch(/not processed/i);
+  });
+
   it("puts time, office status and caller ID in the call context", () => {
     const open = callContext({ now: new Date("2026-12-10T15:00:00Z"), callerNumber: "5550100101" });
     expect(open).toContain("Thursday, December 10, 2026");

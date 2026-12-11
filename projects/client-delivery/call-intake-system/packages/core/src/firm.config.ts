@@ -38,7 +38,7 @@ export const firm = {
     "I'm sorry, I'm having trouble on my end right now. Someone from the office will call you back.",
   /** Said when a caller objects to transcription. Must say "not saved", never "not processed". */
   consentObjectionReply:
-    "Understood. From now on, nothing from this call is saved as a transcript. We can keep going.",
+    "Understood. The transcript of this call is not saved, and what was stored so far has been deleted. We can keep going.",
 } as const;
 
 export type FirmConfig = typeof firm;

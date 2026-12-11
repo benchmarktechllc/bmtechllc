@@ -268,6 +268,8 @@ export class CallSession {
   private failureReason: FailureReason | null = null;
   /** A transcript write failed; the fallback runs at the caller's next turn. */
   private pendingFailure: FailureReason | null = null;
+  /** The caller objected to transcription: turns are no longer written. */
+  private transcriptOff = false;
 
   constructor(private readonly opts: SessionOptions) {
     this.config = opts.config ?? SONNET;
@@ -401,6 +403,7 @@ export class CallSession {
         // The handler threw (a database or system error): the call can't go on safely.
         if ("threw" in outcome && outcome.threw) return this.failTurn(result, hooks, "tool_error");
         if ("endCall" in outcome && outcome.endCall) this.ended = true;
+        if ("transcriptOff" in outcome && outcome.transcriptOff) this.transcriptOff = true;
         if ("booked" in outcome && outcome.booked) {
           this.booked = true;
           this.confirmationDue = true;
@@ -726,15 +729,19 @@ export class CallSession {
   private writeTurn(speaker: "caller" | "assistant", text: string) {
     const write: TurnWriter =
       this.opts.writeTurn ?? ((who, t) => appendTurn(this.opts.db, this.opts.callId, who, t));
+    // Checked when the write runs, so writes queued before an objection are dropped too.
+    // (The database refuses them anyway once consent is off; this also covers other writers.)
     this.writes = this.writes.then(() =>
-      write(speaker, text).catch((err: unknown) => {
-        // The fallback line plays at the caller's next turn (or a task is stored at hang-up).
-        if (!this.failureReason) this.pendingFailure ??= "transcript_write";
-        this.opts.log.error(
-          { callSid: this.opts.callSid, ...errorFields(err) },
-          "engine: failed to store turn",
-        );
-      }),
+      this.transcriptOff
+        ? undefined
+        : write(speaker, text).catch((err: unknown) => {
+            // The fallback line plays at the caller's next turn (or a task is stored at hang-up).
+            if (!this.failureReason) this.pendingFailure ??= "transcript_write";
+            this.opts.log.error(
+              { callSid: this.opts.callSid, ...errorFields(err) },
+              "engine: failed to store turn",
+            );
+          }),
     );
   }
 }

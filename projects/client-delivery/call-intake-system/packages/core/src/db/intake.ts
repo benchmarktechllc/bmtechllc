@@ -162,6 +162,29 @@ export async function appendTurn(
   });
 }
 
+/**
+ * The caller objected to transcription. In one transaction: turns consent off
+ * and deletes every turn stored so far (the greeting included). Taking the
+ * call row's lock first means a turn being written right now either commits
+ * before this (and is deleted) or waits and then sees consent off (and writes
+ * nothing; see appendTurn). Returns how many turns were deleted.
+ */
+export async function recordConsentObjection(db: Db, callId: string): Promise<number> {
+  return db.transaction(async (tx) => {
+    const updated = await tx
+      .update(schema.calls)
+      .set({ transcriptConsent: false })
+      .where(eq(schema.calls.id, callId))
+      .returning({ id: schema.calls.id });
+    if (updated.length === 0) throw new Error("call not found");
+    const deleted = await tx
+      .delete(schema.callTurns)
+      .where(eq(schema.callTurns.callId, callId))
+      .returning({ id: schema.callTurns.id });
+    return deleted.length;
+  });
+}
+
 export async function getCallBySid(db: Db, callSid: string) {
   const [call] = await db
     .select()

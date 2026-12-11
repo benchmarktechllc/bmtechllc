@@ -302,6 +302,8 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
         }
       } finally {
         if (callSid) deps.live?.delete(callSid);
+        // The in-memory conversation is dropped once the summary has used it (SPEC "Consent").
+        session = null;
       }
     }, "call end");
   });

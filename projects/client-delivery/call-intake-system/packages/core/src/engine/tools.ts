@@ -4,7 +4,7 @@ import { addDays, localTime, officeHoursOn, spokenDate } from "../clock";
 import { firm, PRACTICE_AREAS } from "../firm.config";
 import type { Db } from "../db";
 import { bookConsultation, openTimes, type OpenTime } from "../db/booking";
-import { saveIntake } from "../db/intake";
+import { recordConsentObjection, saveIntake } from "../db/intake";
 import { escalate, scheduleCallback } from "../db/outcomes";
 
 /**
@@ -129,6 +129,8 @@ export interface ToolOutcome {
   endCall?: boolean;
   /** A consultation was booked; the reply after this result is the confirmation. */
   booked?: boolean;
+  /** The caller objected to transcription: no more turns are written for this call. */
+  transcriptOff?: boolean;
 }
 
 type Handler<N extends ToolName> = (
@@ -272,8 +274,17 @@ export const defaultHandlers: ToolHandlers = {
       }),
     };
   },
-  // Stub until Slice 6: consent is not changed yet.
-  record_consent_objection: async () => ({ content: json({ transcript_saving: "stopped" }) }),
+  record_consent_objection: async (_input, ctx) => {
+    await recordConsentObjection(ctx.db, ctx.callId);
+    return {
+      content: json({
+        transcript_saving: "stopped",
+        stored_transcript: "deleted",
+        next: `Say: "${firm.consentObjectionReply}" Say the transcript is not saved, never that it is "not processed". Then carry on with the call.`,
+      }),
+      transcriptOff: true,
+    };
+  },
   end_call: async () => ({ content: json({ ended: true }), endCall: true }),
 };
 

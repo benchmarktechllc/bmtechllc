@@ -106,6 +106,10 @@ describe("relay with the engine", () => {
     ...defaultHandlers,
     save_intake: async () => ({ content: JSON.stringify({ saved: true, still_missing: [] }) }),
     get_available_slots: async () => ({ content: JSON.stringify({ times: [] }) }),
+    record_consent_objection: async () => ({
+      content: JSON.stringify({ transcript_saving: "stopped" }),
+      transcriptOff: true,
+    }),
   };
 
   async function call(script: Step[], opts: { silenceMs?: number } = {}) {
@@ -328,5 +332,73 @@ describe("relay with the engine", () => {
       true,
     );
     c.ws.close();
+  });
+
+  it("writes no turns after a consent objection, and logs no transcript text anywhere in the call", async () => {
+    const callerLines = [
+      "My landlord kept my whole security deposit.",
+      "Wait, I don't want this call transcribed.",
+      "Quinn Marlowe, at quinn dot marlowe at example dot com.",
+      "No, that's all.",
+    ];
+    const replies = [
+      "I'm sorry about the deposit. May I have your full name?",
+      firm.consentObjectionReply,
+      "Thank you, Quinn.",
+    ];
+    const c = await call([
+      { content: [text(replies[0]!)], stop: "end_turn" },
+      { content: [toolUse("record_consent_objection", {})], stop: "tool_use" },
+      { content: [text(replies[1]!)], stop: "end_turn" },
+      {
+        content: [
+          toolUse("save_intake", { name: "Quinn Marlowe", email: "quinn.marlowe@example.com" }),
+        ],
+        stop: "tool_use",
+      },
+      { content: [text(replies[2]!)], stop: "end_turn" },
+      { content: [text(firm.closingLine), toolUse("end_call", {})], stop: "tool_use" },
+    ]);
+
+    c.say({ type: "prompt", voicePrompt: callerLines[0], last: true });
+    await expect.poll(() => c.finals().length).toBe(1);
+    c.say({
+      type: "interrupt",
+      utteranceUntilInterrupt: "I'm sorry about the",
+      durationUntilInterruptMs: 900,
+    });
+    c.say({ type: "prompt", voicePrompt: callerLines[1], last: true });
+    await expect.poll(() => c.finals().length).toBe(2);
+    await c.sessions[0]!.flush();
+    const before = c.turns.length;
+    c.say({ type: "prompt", voicePrompt: callerLines[2], last: true });
+    await expect.poll(() => c.finals().length).toBe(3);
+    c.say({ type: "prompt", voicePrompt: callerLines[3], last: true });
+    await expect.poll(() => c.inbox.some((m) => m.type === "end")).toBe(true);
+    c.ws.close();
+    await expect.poll(() => c.mem.ended).toEqual(["CA200"]);
+
+    // Nothing written after the objection; the database deletes the earlier turns
+    // (packages/core/tests/consent.test.ts).
+    expect(c.turns.length).toBe(before);
+    expect(c.turns.map(([, t]) => t)).not.toContain(firm.consentObjectionReply);
+
+    // Every log line of the call, from the relay and the engine.
+    expect(c.logs.lines.length).toBeGreaterThan(10);
+    expect(c.logs.lines.some((l) => l.callSid === "CA200")).toBe(true);
+    const logged = JSON.stringify(c.logs.lines);
+    for (const said of [...callerLines, ...replies, firm.closingLine, greeting()]) {
+      expect(logged).not.toContain(said);
+    }
+    for (const word of [
+      "landlord",
+      "deposit",
+      "transcribed",
+      "Quinn",
+      "Marlowe",
+      "quinn.marlowe",
+    ]) {
+      expect(logged).not.toContain(word);
+    }
   });
 });
