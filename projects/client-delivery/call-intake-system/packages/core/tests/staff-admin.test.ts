@@ -198,6 +198,38 @@ describe.skipIf(!url)("staff accounts (Postgres)", () => {
     expect(await removeStaff(db(), other)).toBe(false);
   });
 
+  it("lets a signed-in person change their own password, ending their other sessions", async () => {
+    const first = await signIn(email, "another-password-22");
+    const cookie = (first.headers.get("set-cookie") ?? "").split(";")[0]!;
+    const second = await signIn(email, "another-password-22");
+    const otherCookie = (second.headers.get("set-cookie") ?? "").split(";")[0]!;
+    await auth().api.changePassword({
+      body: {
+        currentPassword: "another-password-22",
+        newPassword: "changed-password-333",
+        revokeOtherSessions: true,
+      },
+      headers: new Headers({ cookie }),
+    });
+    expect((await signIn(email, "another-password-22")).status).toBe(401);
+    expect((await signIn(email, "changed-password-333")).status).toBe(200);
+    expect(
+      await auth().api.getSession({ headers: new Headers({ cookie: otherCookie }) }),
+    ).toBeNull();
+    await expect(
+      auth().api.changePassword({
+        body: { currentPassword: "wrong-password-0000", newPassword: "changed-password-444" },
+        headers: new Headers({ cookie }),
+      }),
+    ).rejects.toThrow();
+    await addStaff(db(), {
+      name: "Ann Lee",
+      email,
+      password: "another-password-22",
+      resetPassword: true,
+    });
+  });
+
   it("re-seeding the demo users leaves other staff alone", async () => {
     await seedStaff(db(), DEMO_STAFF, "demo-password-12345");
     expect((await signIn(email, "another-password-22")).status).toBe(200);

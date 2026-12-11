@@ -19,6 +19,9 @@ export default async function StaffLayout({ children }: { children: ReactNode })
             <Link href="/calls" className="text-zinc-600 hover:text-zinc-900">
               Calls
             </Link>
+            <Link href="/account" className="text-zinc-600 hover:text-zinc-900">
+              Account
+            </Link>
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="text-zinc-500">{staff.name}</span>

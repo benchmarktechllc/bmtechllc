@@ -25,7 +25,12 @@ describe("proxy: signed-out requests", () => {
   });
 
   it("lets sign-in and the auth API through", () => {
-    for (const path of ["/sign-in", "/api/auth/sign-in/email", "/api/auth/get-session"]) {
+    for (const path of [
+      "/sign-in",
+      "/robots.txt",
+      "/api/auth/sign-in/email",
+      "/api/auth/get-session",
+    ]) {
       const res = proxy(new NextRequest(`${BASE}${path}`));
       expect(res.headers.get("x-middleware-next")).toBe("1");
     }
