@@ -43,7 +43,10 @@ export function createStaffAuth(db: Db, options: StaffAuthOptions) {
     secret: options.secret,
     baseURL: options.baseURL,
     trustedOrigins: [new URL(options.baseURL).origin, ...(options.trustedOrigins ?? [])],
-    rateLimit: { enabled: true, storage: "memory" },
+    // Better Auth's own limiter is off: the live test behind the tunnel saw no 429 from it,
+    // and without a client IP it lumps every caller into one shared bucket. The sign-in
+    // endpoint is limited instead by apps/web/lib/auth-rate-limit.ts, per cf-connecting-ip.
+    rateLimit: { enabled: false },
     advanced: {
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
       // Secure cookies only when the dashboard's address is https. Plain http://localhost keeps

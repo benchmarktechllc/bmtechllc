@@ -12,9 +12,9 @@ const make = (baseURL: string, trustedOrigins?: string[]) =>
   });
 
 describe("staff auth hardening", () => {
-  it("turns the built-in rate limiter on and reads the client IP from cf-connecting-ip", async () => {
+  it("leaves Better Auth's own limiter off (the web route limits sign-in instead) and reads the client IP from cf-connecting-ip", async () => {
     const ctx = await make("https://example-tunnel.trycloudflare.com").$context;
-    expect(ctx.rateLimit.enabled).toBe(true);
+    expect(ctx.rateLimit.enabled).toBe(false);
     expect(ctx.options.advanced?.ipAddress?.ipAddressHeaders).toEqual(["cf-connecting-ip"]);
   });
 
