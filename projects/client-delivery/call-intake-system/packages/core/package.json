@@ -11,16 +11,19 @@
     "./engine": "./src/engine/index.ts",
     "./summary": "./src/summary/index.ts",
     "./clock": "./src/clock.ts",
-    "./phone": "./src/phone.ts"
+    "./phone": "./src/phone.ts",
+    "./auth": "./src/auth.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "db:generate": "drizzle-kit generate",
     "sim": "node --env-file-if-exists=../../.env --import tsx sim/cli.ts",
-    "scenarios": "node --env-file-if-exists=../../.env --import tsx sim/run-scenarios.ts"
+    "scenarios": "node --env-file-if-exists=../../.env --import tsx sim/run-scenarios.ts",
+    "seed:staff": "node --env-file-if-exists=../../.env --import tsx scripts/seed-staff.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.18.0",
+    "better-auth": "1.7.30",
     "drizzle-orm": "0.45.4",
     "postgres": "4.2.0",
     "zod": "4.6.7"

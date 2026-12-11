@@ -44,6 +44,9 @@ services:
       dockerfile: apps/web/Dockerfile
     environment:
       DATABASE_URL: postgres://intake:${POSTGRES_PASSWORD}@postgres:5432/intake
+      # Staff sign-in. Pages refuse to load until BETTER_AUTH_SECRET is set in .env.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
     # Localhost only; staff reach it over an SSH tunnel. Never routed through cloudflared.
     ports:
       - "127.0.0.1:3000:3000"

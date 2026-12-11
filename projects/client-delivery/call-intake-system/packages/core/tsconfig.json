@@ -1,4 +1,4 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "tests", "sim", "drizzle.config.ts"]
+  "include": ["src", "tests", "sim", "scripts", "drizzle.config.ts"]
 }

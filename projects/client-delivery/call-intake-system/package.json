@@ -16,7 +16,8 @@
     "db:generate": "pnpm --filter @intake/core db:generate",
     "dev:voice": "pnpm --filter @intake/voice dev",
     "dev:web": "pnpm --filter @intake/web dev",
-    "tunnel:url": "sh scripts/tunnel-url.sh"
+    "tunnel:url": "sh scripts/tunnel-url.sh",
+    "seed:staff": "pnpm --filter @intake/core seed:staff"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

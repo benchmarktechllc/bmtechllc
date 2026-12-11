@@ -33,6 +33,21 @@ const engineSchema = dbSchema.extend({
   ANTHROPIC_API_KEY: z.string().min(1, "ANTHROPIC_API_KEY is required"),
 });
 
+/** The dashboard: a database and Better Auth. */
+const webSchema = dbSchema.extend({
+  BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
+  /** Where staff open the dashboard (over the SSH tunnel). */
+  BETTER_AUTH_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().default("http://localhost:3000"),
+  ),
+});
+
+/** The staff seed script. */
+const seedSchema = dbSchema.extend({
+  STAFF_SEED_PASSWORD: z.string().min(12, "STAFF_SEED_PASSWORD must be at least 12 characters"),
+});
+
 export type DbEnv = z.infer<typeof dbSchema>;
 export type VoiceEnv = z.infer<typeof voiceSchema>;
 
@@ -47,5 +62,7 @@ function parse<T extends z.ZodType>(schema: T, source: NodeJS.ProcessEnv): z.inf
 }
 
 export const loadDbEnv = (source = process.env): DbEnv => parse(dbSchema, source);
+export const loadWebEnv = (source = process.env) => parse(webSchema, source);
+export const loadSeedEnv = (source = process.env) => parse(seedSchema, source);
 export const loadEngineEnv = (source = process.env) => parse(engineSchema, source);
 export const loadVoiceEnv = (source = process.env): VoiceEnv => parse(voiceSchema, source);

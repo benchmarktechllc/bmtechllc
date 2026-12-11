@@ -79,3 +79,7 @@ export {
   loadCallRecord,
 } from "./summaries";
 export type { CallRecord, SummaryContent, SummarySource, SummaryUrgency } from "./summaries";
+export { callbackDue, getCallDetail, listCalls, listOpenTasks, markTaskDone } from "./dashboard";
+export type { CallDetail, CallListItem, QueueItem, TaskType, Urgency } from "./dashboard";
+export { DEMO_STAFF, seedStaff } from "./staff";
+export type { StaffSeed } from "./staff";
