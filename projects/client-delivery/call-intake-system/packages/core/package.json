@@ -1,0 +1,37 @@
+{
+  "name": "@intake/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./firm": "./src/firm.config.ts",
+    "./greeting": "./src/greeting.ts",
+    "./env": "./src/env.ts",
+    "./db": "./src/db/index.ts",
+    "./migrate": "./src/db/migrate.ts",
+    "./engine": "./src/engine/index.ts",
+    "./summary": "./src/summary/index.ts",
+    "./clock": "./src/clock.ts",
+    "./phone": "./src/phone.ts",
+    "./auth": "./src/auth.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "db:generate": "drizzle-kit generate",
+    "sim": "node --env-file-if-exists=../../.env --import tsx sim/cli.ts",
+    "scenarios": "node --env-file-if-exists=../../.env --import tsx sim/run-scenarios.ts",
+    "seed:staff": "node --env-file-if-exists=../../.env --import tsx scripts/seed-staff.ts",
+    "reseed": "node --env-file-if-exists=../../.env --import tsx scripts/reseed.ts",
+    "demo:report": "node --env-file-if-exists=../../.env --import tsx scripts/demo-report.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.18.0",
+    "better-auth": "1.7.30",
+    "drizzle-orm": "0.45.4",
+    "postgres": "4.2.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.11",
+    "tsx": "4.23.15"
+  }
+}
