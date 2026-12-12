@@ -24,7 +24,7 @@ Say one line per turn, after the assistant stops. If it asks for something a lat
 
 "Hi, I'd like to book a consultation. My landlord kept my whole security deposit after I moved out." · "My name is Jamie Calder." · "Yes, this number is the best one." · "It's jamie dot calder at example dot com." · "Yes, that's right." · "What times do you have?" · "The first one you said works. Please book it." · "No, that's all. Thanks." · "Bye."
 
-- [ ] Confirms the number aloud and spells the email back.
+- [ ] Confirms the number aloud, digit by digit in 3-3-4 groups with the full number, and spells the email back letter by letter once; the email is saved only after your "yes" (otherwise left empty).
 - [ ] Offers 2–3 times, books only after you pick one, and says the day and time back.
 - [ ] Report: `booked`, consultation at that time, `confirm_consultation` task.
 
