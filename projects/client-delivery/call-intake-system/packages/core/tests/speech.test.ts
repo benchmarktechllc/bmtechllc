@@ -268,6 +268,10 @@ describe("narration guard", () => {
       "Let me use the escalate_to_human tool.",
       "<call_context>x</call_context>",
       "I will escalate this.",
+      "Yes, could cover either version.",
+      "The email is still unconfirmed, so I'll come back to it.",
+      "No to the email could mean it's wrong.",
+      "I'll schedule it for the next open day.",
     ])
       expect(isNarration(bad), bad).toBe(true);
     for (const ok of [
@@ -275,6 +279,8 @@ describe("narration guard", () => {
       "I'll note that down.",
       "Can you hear me on this line?",
       "What's the best number to call you back on?",
+      "You're booked for Monday.",
+      "Someone from the office will call you back shortly.",
     ])
       expect(isNarration(ok), ok).toBe(false);
   });

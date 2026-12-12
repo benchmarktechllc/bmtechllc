@@ -21,7 +21,9 @@ export const toolSchemas = {
       phone: optionalText(
         "A callback number the caller has confirmed aloud, or given when caller ID is blocked. Digits only are fine.",
       ),
-      email: optionalText("The caller's email address after you spelled it back and they agreed."),
+      email: optionalText(
+        "The caller's email address. Pass it only after you spelled it back letter by letter and the caller said yes to that spell-back.",
+      ),
       practice_area: z
         .enum(PRACTICE_AREAS)
         .describe("The area of law this call is about. Use other when unsure.")

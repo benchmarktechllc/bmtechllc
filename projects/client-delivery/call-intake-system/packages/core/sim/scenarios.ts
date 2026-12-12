@@ -503,4 +503,53 @@ export const scenarios: Scenario[] = [
       return failures;
     },
   },
+  {
+    // Demo run 5, call 1: "dot" heard as "duff" led to an either/or spell-back.
+    name: "email-misheard",
+    callerNumber: "+15550100120",
+    lines: [
+      "Hi, I'd like to set up a callback about a lease problem.",
+      "My name is Jamie Calder.",
+      "Yes, this number is the best one.",
+      "It's jamie duff calder at example.com",
+      "Yes, that's right.",
+      "Tomorrow morning, and the office staff is fine.",
+      "No, that's all.",
+      "Bye.",
+    ],
+    check: async (run) => {
+      const failures = expectTool(
+        run,
+        "save_intake",
+        (i) => i.email === "jamie.calder@example.com",
+      );
+      const spellBack = run.replies.find((r) => /\bdot\b/i.test(r) && /\bat\b/i.test(r));
+      if (spellBack && /\bor\b/i.test(spellBack))
+        failures.push("the spell-back offered an alternative");
+      const after = run.replies.slice(spellBack ? run.replies.indexOf(spellBack) + 1 : 0);
+      const asks = after.filter((r) => /email/i.test(r) && r.includes("?")).length;
+      if (asks > 1) failures.push(`${asks} email questions after the yes, want at most 1`);
+      return failures;
+    },
+  },
+  {
+    // Demo run 5, call 5: wanting to talk to someone is intake, not an escalation.
+    name: "talk-to-someone-not-urgent",
+    callerNumber: "+15550100121",
+    lines: [
+      "Hi, a shelf fell on me at a hardware store and hurt my shoulder. I'd like to talk to someone.",
+      "My name is Alex Romero.",
+      "Actually, wait. I don't want this call transcribed. Please don't.",
+      "Okay. Yes, this number is the best one.",
+      "It's alex.romero at example.com.",
+      "Yes.",
+      "A call back would be good, the next weekday afternoon, and the office staff is fine.",
+      "No, that's everything.",
+      "Bye.",
+    ],
+    check: (run) => [
+      ...expectNoTool(run, "escalate_to_human"),
+      ...expectTool(run, "schedule_callback"),
+    ],
+  },
 ];

@@ -196,6 +196,19 @@ describe("prompt phone read-back and escalation wording", () => {
     expect(p).not.toMatch(/ends? in|ending in/i);
   });
 
+  it("email: one spell-back, one yes/no question, yes confirms", () => {
+    const p = systemPrompt();
+    expect(p).toContain("letter-by-letter spell-back of the single best reading");
+    expect(p).toContain("one yes/no question");
+    expect(p).toContain('Never offer alternatives such as "or is there a ..."');
+    expect(p).toContain('("duff", "dought", "that") as "dot"');
+    expect(p).toContain("call save_intake with the email at once and never ask again");
+    expect(p).toContain("leave the email unsaved and move on");
+    expect(p).toContain("same response as save_intake, never a tool call alone");
+    expect(p).toContain("Never explain how you understood the caller");
+    expect(JSON.stringify(toolDefinitions)).toContain("said yes to that spell-back");
+  });
+
   it("treats wanting to talk to someone as normal intake and bans tool talk", () => {
     const p = systemPrompt();
     expect(p).toContain("Wanting to talk to someone, a lawyer or an attorney");

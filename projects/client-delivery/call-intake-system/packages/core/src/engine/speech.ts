@@ -110,6 +110,10 @@ const NARRATION = [
   /\b(?:flag|mark)(?:ing)? (?:this|it|that)(?: call)?(?: as)? urgent\b/i,
   /\bI(?:['\u2019]ll| will| am going to|['\u2019]m going to) (?:flag|escalate)\b/i,
   /\blet me (?:use|invoke)\b/i,
+  /\bcould (?:mean|cover)\b/i,
+  /\bis still unconfirmed\b/i,
+  /\bso I(?:['\u2019]ll| will) (?:book|schedule|come back)\b/i,
+  /\bI(?:['\u2019]ll| will) (?:schedule|book) (?:it|that)\b/i,
 ];
 
 /** Whether a sentence is the model's narration and must never be spoken. */
