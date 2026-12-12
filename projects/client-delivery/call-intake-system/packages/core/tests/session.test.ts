@@ -4,7 +4,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asc, eq, inArray } from "drizzle-orm";
 import { createDb, getCallBySid, recordCallStart, schema } from "../src/db";
 import { runMigrations } from "../src/db/migrate";
-import { CallSession, type EngineLog, type ModelClient, type StreamParams } from "../src/engine";
+import {
+  CallSession,
+  fillerFor,
+  type EngineLog,
+  type ModelClient,
+  type StreamParams,
+} from "../src/engine";
 import { firm } from "../src/firm.config";
 import { greeting } from "../src/greeting";
 
@@ -460,6 +466,65 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
     await session.handleCallerTurn("He is outside my door.");
     expect(requests).toHaveLength(2);
+  });
+
+  it("tail sentence is spoken before the tool input finishes", async () => {
+    const { callId, callSid } = await newCall();
+    const msg = message(
+      [
+        text("Thanks, Drew. Can I get your phone number?"),
+        toolUse("save_intake", { statedName: "Drew Lane" }),
+      ],
+      "tool_use",
+    );
+    const events: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const client: ModelClient = {
+      stream() {
+        const text: ((d: string) => void)[] = [];
+        const blockEnd: (() => void)[] = [];
+        return {
+          on: (_e: "text", l: (d: string) => void) => text.push(l),
+          onTextBlockEnd: (l: () => void) => void blockEnd.push(l),
+          finalMessage: async () => {
+            text.forEach((l) => l("Thanks, Drew. Can I get "));
+            text.forEach((l) => l("your phone number?"));
+            blockEnd.forEach((l) => l());
+            // The tool input is still streaming: nothing resolves until released.
+            await gate;
+            events.push("final");
+            return msg;
+          },
+        };
+      },
+    };
+    const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
+    const turn = session.handleCallerTurn("Drew Lane.", {
+      onText: (d) => events.push(`say:${d}`),
+    });
+    await expect.poll(() => events.length).toBe(2);
+    expect(events).toEqual(["say:Thanks, Drew. ", "say:Can I get your phone number?"]);
+    release();
+    await turn.catch(() => undefined);
+    expect(events.indexOf("final")).toBe(2);
+  });
+
+  it("no filler before the 911 line", async () => {
+    const { callId, callSid } = await newCall();
+    const { client } = fakeClient([
+      message([toolUse("escalate_to_human", { reason: "immediate_danger" })], "tool_use"),
+      message([text("Please hang up and call 911 now.")], "end_turn"),
+    ]);
+    const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
+    const order: string[] = [];
+    await session.handleCallerTurn("He is outside my door.", {
+      onText: (d) => order.push(`say:${d}`),
+      onBeforeTools: (tools, spoke) => order.push(`filler:${fillerFor(tools, spoke)}`),
+    });
+    expect(order[0]).toBe("filler:null");
+    expect(order.some((o) => o.startsWith("say:Please hang up"))).toBe(true);
+    expect(order.filter((o) => o === "filler:Okay.")).toEqual([]);
   });
 
   it("stops after end_call and ignores later caller turns", async () => {

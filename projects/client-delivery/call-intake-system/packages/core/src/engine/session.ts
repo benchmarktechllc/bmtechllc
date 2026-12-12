@@ -62,6 +62,8 @@ export type StreamParams = Parameters<Anthropic["beta"]["messages"]["stream"]>[0
 /** What the engine needs from a message stream; the SDK's BetaMessageStream fits. */
 export interface StreamLike {
   on(event: "text", listener: (delta: string) => void): unknown;
+  /** Calls `listener` when a text content block has finished (optional; fakes may omit it). */
+  onTextBlockEnd?(listener: () => void): void;
   finalMessage(): Promise<Anthropic.Beta.BetaMessage>;
 }
 
@@ -70,7 +72,20 @@ export interface ModelClient {
 }
 
 export function anthropicClient(client = new Anthropic()): ModelClient {
-  return { stream: (params, options) => client.beta.messages.stream(params, options) };
+  return {
+    stream: (params, options) => {
+      const stream = client.beta.messages.stream(params, options);
+      return {
+        on: (event, listener) => stream.on(event, listener),
+        finalMessage: () => stream.finalMessage(),
+        // The SDK emits "contentBlock" with each finished block (on content_block_stop).
+        onTextBlockEnd: (listener) =>
+          void stream.on("contentBlock", (block) => {
+            if (block.type === "text") listener();
+          }),
+      };
+    },
+  };
 }
 
 /** Logger shape shared by pino and the simulator. Never pass transcript text to it. */
@@ -369,6 +384,8 @@ export class CallSession {
         response = await this.request({
           ...hooks,
           onText: (delta) => speak(guard.push(delta)),
+          // The text is complete: speak the tail now, not after the tool input has streamed.
+          onTextBlockEnd: () => speak(guard.flush()),
         });
       } catch (err) {
         // Cut off mid-stream. The partial response never enters the history;
@@ -662,7 +679,11 @@ export class CallSession {
     this.unsettled = [];
   }
 
-  private async request(hooks: { onText?: (delta: string) => void; signal?: AbortSignal }) {
+  private async request(hooks: {
+    onText?: (delta: string) => void;
+    onTextBlockEnd?: () => void;
+    signal?: AbortSignal;
+  }) {
     const started = performance.now();
     let firstTextMs: number | null = null;
     // Our own deadline on top of the caller's abort: the SDK's default timeout is minutes.
@@ -701,6 +722,8 @@ export class CallSession {
         if (firstTextMs === null) firstTextMs = performance.now() - started;
         hooks.onText?.(delta);
       });
+      // Fakes may not offer this; the flush after finalMessage() covers them.
+      stream.onTextBlockEnd?.(() => hooks.onTextBlockEnd?.());
       message = await stream.finalMessage();
     } catch (err) {
       if (timedOut && !hooks.signal?.aborted)
