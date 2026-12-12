@@ -2,6 +2,7 @@ import { addDays, isOfficeOpen, localTime, officeHoursOn, spokenDate } from "../
 import { firm, type FirmConfig } from "../firm.config";
 import { greeting } from "../greeting";
 import { normalizeCallerId } from "../phone";
+import { spokenDigits } from "./speech";
 
 /**
  * The frozen system prompt. It depends only on firm.config.ts, never on the
@@ -69,35 +70,6 @@ Then, once the caller has nothing more, call end_call. Say the closing line once
 # Call context
 Each call's first user message starts with a <call_context> block from the phone system, not from the caller. It gives the firm's local date and time, whether the office is open, and the caller ID. It also lists the office's open and closed days for the next two weeks. If the office is closed, say in your first reply that the office is closed right now and that you can still take their details. Use the firm's timezone, ${config.timezone}, for every date and time you say.
 If the caller talks over you, the next user message starts with a <caller_interrupted> block from the phone system giving the part of your last reply the caller actually heard. Treat anything after that point as not said: if it mattered, say it again briefly, after responding to what the caller just said.`;
-}
-
-const DIGIT_WORDS = [
-  "zero",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-];
-const spellDigits = (d: string) => [...d].map((c) => DIGIT_WORDS[Number(c)]).join(" ");
-
-/** A caller ID as spoken digit groups: US numbers as 3-3-4, others in threes (last group 3 or 4). */
-export function spokenDigits(callerId: string): string {
-  const us = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(callerId);
-  if (us) return [us[1], us[2], us[3]].map((g) => spellDigits(g!)).join(", ");
-  const digits = callerId.replace(/\D/g, "");
-  const groups: string[] = [];
-  let i = 0;
-  while (digits.length - i > 4) {
-    groups.push(digits.slice(i, i + 3));
-    i += 3;
-  }
-  groups.push(digits.slice(i));
-  return groups.map(spellDigits).join(", ");
 }
 
 const hourLabel = (minutes: number) => {

@@ -6,8 +6,9 @@ import { recordFailure, resolveOutcome } from "../db/outcomes";
 import { appendFallbackTask } from "../fallback-file";
 import { firm } from "../firm.config";
 import { greeting } from "../greeting";
+import { normalizeCallerId } from "../phone";
 import { callContext, heardOnlyNote, systemPrompt } from "./prompt";
-import { containsLine, SentenceGuard, splitHeard } from "./speech";
+import { containsLine, SentenceGuard, speakPhones, splitHeard } from "./speech";
 import {
   defaultHandlers,
   parseToolInput,
@@ -349,8 +350,10 @@ export class CallSession {
       let spoken = "";
       const buffering = bufferFollowUp;
       const guard = new SentenceGuard();
+      const callerId = normalizeCallerId(this.opts.callerNumber);
       const speak = (sentences: string[]) => {
-        for (const sentence of sentences) {
+        for (const raw of sentences) {
+          const sentence = speakPhones(raw, callerId);
           spoken += sentence;
           if (!buffering) hooks.onText?.(sentence);
         }

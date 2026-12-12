@@ -14,6 +14,7 @@ import {
   type ModelClient,
 } from "../src/engine";
 import { systemPrompt } from "../src/engine/prompt";
+import { speakPhones, spokenDigits } from "../src/engine/speech";
 import { firm } from "../src/firm.config";
 
 describe("splitHeard", () => {
@@ -285,5 +286,70 @@ describe("narration guard", () => {
     expect(g.push("re. How are")).toEqual(["Hello there. "]);
     expect(g.push(" you? Fine")).toEqual(["How are you? "]);
     expect(g.flush()).toEqual(["Fine"]);
+  });
+});
+
+describe("speakPhones", () => {
+  const id = "+15550100123";
+  const spoken = "five five five, zero one zero, zero one two three";
+
+  it("spells a dashed number digit by digit in 3-3-4 groups", () => {
+    expect(speakPhones("Is it 555-010-0123?", null)).toBe(`Is it ${spoken}?`);
+  });
+
+  it("handles parentheses, spaces, dots and a country code", () => {
+    expect(speakPhones("(555) 010 0123.", null)).toBe(`${spoken}.`);
+    expect(speakPhones("555.010.0123", null)).toBe(spoken);
+    expect(speakPhones("+1 555 010 0123", null)).toBe(`one, ${spoken}`);
+    expect(speakPhones("+15550100123", null)).toBe(`one, ${spoken}`);
+  });
+
+  it("regroups digit words and mixed digits", () => {
+    expect(speakPhones("five five five zero one zero zero one two three", null)).toBe(spoken);
+    expect(speakPhones("5 5 5, zero one 0, 0123", null)).toBe(spoken);
+  });
+
+  it("turns 'ending in' or 'last four' into the whole caller ID", () => {
+    expect(speakPhones("Is that the number ending in 0-1-2-3?", id)).toBe(
+      `Is that the number ${spoken}?`,
+    );
+    expect(speakPhones("The last four are 0123.", id)).toBe(`The ${spoken}.`);
+  });
+
+  it("leaves 'ending in' alone when it doesn't match or no caller ID is known", () => {
+    expect(speakPhones("ending in 9999", id)).toBe("ending in 9999");
+    expect(speakPhones("ending in 0123", null)).toBe("ending in 0123");
+  });
+
+  it("reads a stated number in full when the caller ID is blocked", () => {
+    expect(speakPhones("So that's 555-010-0188, correct?", null)).toBe(
+      "So that's five five five, zero one zero, zero one eight eight, correct?",
+    );
+  });
+
+  it("leaves times, dates, money and counts untouched", () => {
+    for (const s of [
+      "December 14th at 9:30.",
+      "How about 2.30pm on 12/14/2026?",
+      "It takes 30 minutes.",
+      "The fee is $1,500 for 2 hours.",
+      "That's one or two days, maybe three.",
+      "Nine thirty on Thursday, December 17.",
+    ])
+      expect(speakPhones(s, id)).toBe(s);
+  });
+
+  it("is stable when applied twice", () => {
+    const once = speakPhones("Call 555-010-0123", null);
+    expect(speakPhones(once, null)).toBe(once);
+  });
+});
+
+describe("spokenDigits", () => {
+  it("speaks US caller IDs as 3-3-4 and others in threes", () => {
+    expect(spokenDigits("+15550100123")).toBe("five five five, zero one zero, zero one two three");
+    expect(spokenDigits("+442071234567")).toBe(
+      "four four two, zero seven one, two three four, five six seven",
+    );
   });
 });

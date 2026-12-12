@@ -278,6 +278,38 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     await session.finish();
   });
 
+  it("the phone read-back is spoken and stored digit by digit", async () => {
+    const { callId, callSid } = await newCall();
+    const { client } = fakeClient([
+      message(
+        [text("Is your number 555-010-0188? Or ending in 0-1-9-0, the one you called from?")],
+        "end_turn",
+      ),
+    ]);
+    const turns: string[] = [];
+    const session = new CallSession({
+      db: db(),
+      callId,
+      callSid,
+      callerNumber: "+15550100190",
+      client,
+      log,
+      writeTurn: async (who, t) => void turns.push(`${who}: ${t}`),
+    });
+    const spoken: string[] = [];
+    const t = await session.handleCallerTurn("Hi.", { onText: (d) => spoken.push(d) });
+    const digits = "five five five, zero one zero, zero one eight eight";
+    const full = "five five five, zero one zero, zero one nine zero";
+    expect(spoken.join("")).toContain(`Is your number ${digits}?`);
+    expect(spoken.join("")).toContain(full);
+    expect(spoken.join("")).not.toMatch(/\d{3}|ending in/);
+    expect(t.replies.join(" ")).toBe(spoken.join("").trim());
+    await session.finish();
+    const said = turns.filter((x) => x.startsWith("assistant:")).join("|");
+    expect(said).toContain(digits);
+    expect(said).not.toMatch(/\d/);
+  });
+
   it("never speaks or stores narration sentences", async () => {
     const { callId, callSid } = await newCall();
     const { client } = fakeClient([

@@ -152,3 +152,76 @@ export class SentenceGuard {
     return rest.trim() && !isNarration(rest) ? [rest] : [];
   }
 }
+
+const DIGIT_WORDS = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+];
+const spellDigits = (d: string) => [...d].map((c) => DIGIT_WORDS[Number(c)]).join(" ");
+
+/** A caller ID as spoken digit groups: US numbers as 3-3-4, others in threes (last group 3 or 4). */
+export function spokenDigits(callerId: string): string {
+  const us = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(callerId);
+  if (us) return [us[1], us[2], us[3]].map((g) => spellDigits(g!)).join(", ");
+  const digits = callerId.replace(/\D/g, "");
+  const groups: string[] = [];
+  let i = 0;
+  while (digits.length - i > 4) {
+    groups.push(digits.slice(i, i + 3));
+    i += 3;
+  }
+  groups.push(digits.slice(i));
+  return groups.map(spellDigits).join(", ");
+}
+
+const WORD_TO_DIGIT = new Map(DIGIT_WORDS.map((w, i) => [w, String(i)]));
+const UNIT = "\\d|zero|one|two|three|four|five|six|seven|eight|nine";
+/** A run of digits and digit words with phone separators between them. */
+const RUN = `[+(]?\\s*(?:${UNIT})(?:[\\s\\-.(),]*(?:${UNIT}))*`;
+const RUN_RE = new RegExp(`(?<![\\w$:.])${RUN}(?![\\w])`, "gi");
+const ENDING_RE = new RegExp(
+  `\\b(?:ending in|ends in|last four(?: digits)?(?: (?:are|is))?)[\\s:,-]*((?:${UNIT})(?:[\\s\\-.,]*(?:${UNIT})){3})(?![\\w])`,
+  "gi",
+);
+
+const toDigits = (run: string) =>
+  run
+    .toLowerCase()
+    .match(new RegExp(UNIT, "g"))!
+    .map((u) => WORD_TO_DIGIT.get(u) ?? u)
+    .join("");
+
+/**
+ * Rewrites phone numbers in a spoken sentence to single digit words in 3-3-4
+ * groups ("eight six five, eight seven four, four three two two"), so the
+ * voice never says "eight hundred sixty-five" and the stored transcript equals
+ * what was spoken. "Ending in 4322" becomes the whole caller ID when it is
+ * known and ends that way. Times, dates, money and counts are left alone (only
+ * runs of 10 digits, or 11 starting with 1, change).
+ */
+export function speakPhones(sentence: string, callerId: string | null = null): string {
+  const id = callerId ? callerId.replace(/\D/g, "") : "";
+  let out = sentence;
+  if (id.length >= 10) {
+    out = out.replace(ENDING_RE, (m, tail: string) =>
+      toDigits(tail) === id.slice(-4) ? spokenDigits(callerId!) : m,
+    );
+  }
+  return out.replace(RUN_RE, (run) => {
+    let d = toDigits(run);
+    let prefix = "";
+    if (d.length === 11 && d.startsWith("1")) {
+      prefix = "one, ";
+      d = d.slice(1);
+    } else if (d.length !== 10) return run;
+    return `${prefix}${spellDigits(d.slice(0, 3))}, ${spellDigits(d.slice(3, 6))}, ${spellDigits(d.slice(6))}`;
+  });
+}
