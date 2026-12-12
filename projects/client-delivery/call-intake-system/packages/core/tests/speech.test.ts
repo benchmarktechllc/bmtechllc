@@ -59,7 +59,10 @@ describe("fillerFor", () => {
     expect(fillerFor(["get_available_slots"], false)).toBe("Let me check the calendar.");
     expect(fillerFor(["book_consultation"], false)).toBe("One moment, please.");
     expect(fillerFor(["book_consultation"], true)).toBeNull();
-    expect(fillerFor(["save_intake"], false)).toBeNull();
+    expect(fillerFor(["save_intake"], false)).toBe("Okay.");
+    expect(fillerFor(["save_intake"], true)).toBeNull();
+    expect(fillerFor(["save_intake", "escalate_to_human"], false)).toBeNull();
+    expect(fillerFor(["save_intake", "book_consultation"], false)).toBe("One moment, please.");
     expect(fillerFor(["end_call"], false)).toBeNull();
     // Nothing may come before the 911 line in an emergency.
     expect(fillerFor(["escalate_to_human"], false)).toBeNull();

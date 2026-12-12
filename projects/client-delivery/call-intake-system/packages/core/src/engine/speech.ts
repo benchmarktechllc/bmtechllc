@@ -64,10 +64,12 @@ const SLOW_TOOLS = new Set(["get_available_slots", "book_consultation", "schedul
 /**
  * A filler line to speak before running `tools`, or null. Only when the model
  * said nothing in that response, and only for tools the caller would notice
- * waiting on (save_intake runs quietly behind the model's own words).
+ * waiting on (save_intake alone, with no text, gets a bare "Okay.").
  */
 export function fillerFor(tools: string[], spokeText: boolean): string | null {
   if (spokeText) return null;
+  // A text-less save_intake means a second model request before any audio.
+  if (tools.length > 0 && tools.every((t) => t === "save_intake")) return "Okay.";
   if (tools.some((t) => t === "get_available_slots")) return "Let me check the calendar.";
   if (tools.some((t) => SLOW_TOOLS.has(t))) return "One moment, please.";
   return null;
