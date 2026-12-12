@@ -255,11 +255,65 @@ describe("relay with the engine", () => {
       "Of course, go ahead.",
     ]);
     const [first, second] = c.requests;
-    // Only the new user turn was added: the aborted response was never part of the history.
-    expect(second!.messages).toHaveLength(first!.messages.length + 1);
+    // What was already spoken before the cut-off is kept (as an assistant turn), then the new user turn.
+    expect(second!.messages).toHaveLength(first!.messages.length + 2);
     expect(second!.messages.slice(0, first!.messages.length)).toEqual(first!.messages);
+    expect(second!.messages.at(-2)!.role).toBe("assistant");
     const next = userBlocks(second!.messages.at(-1)!);
     expect(next[0]!.text).toContain('The caller heard only: "Oh no."');
+  });
+
+  it("second prompt before any text: one merged turn, one reply", async () => {
+    const c = await call([
+      { content: [text("Wrong answer to the first half.")], stop: "end_turn", hangAfterTokens: 0 },
+      { content: [text("Of course. I can help with both.")], stop: "end_turn" },
+    ]);
+
+    c.say({ type: "prompt", voicePrompt: "I was in a car accident", last: true });
+    await expect.poll(() => c.requests.length).toBe(1);
+    c.say({ type: "prompt", voicePrompt: "and I need to talk to someone", last: true });
+    await expect.poll(() => c.finals().length).toBe(1);
+    // One reply only: nothing from the aborted first response was sent.
+    expect(
+      c.inbox
+        .filter((m) => m.type === "text")
+        .map((m) => m.token)
+        .join(""),
+    ).toBe("Of course. I can help with both.");
+    const second = c.requests[1]!;
+    // Both caller messages reach the model, with no continued note; one assistant reply follows.
+    const users = second.messages.filter((m) => m.role === "user");
+    expect(users.slice(-2).map((m) => userBlocks(m).at(-1)!.text)).toEqual([
+      "I was in a car accident",
+      "and I need to talk to someone",
+    ]);
+    expect(JSON.stringify(second.messages)).not.toContain("caller_continued");
+    c.ws.close();
+  });
+
+  it("second prompt after text: turn flagged continued", async () => {
+    const c = await call([
+      {
+        content: [text("Oh no. I'm sorry to hear that. Could you tell me your full name, please?")],
+        stop: "end_turn",
+        hangAfterTokens: 7,
+      },
+      { content: [text("Thanks, I'll pass that on.")], stop: "end_turn" },
+    ]);
+
+    c.say({ type: "prompt", voicePrompt: "I was in a car accident", last: true });
+    await expect.poll(() => c.inbox.length).toBe(1);
+    c.say({ type: "prompt", voicePrompt: "and I need to talk to someone", last: true });
+    await expect.poll(() => c.finals().length).toBe(1);
+    const [, second] = c.requests;
+    const last = userBlocks(second!.messages.at(-1)!);
+    expect(last[0]!.text).toContain("<caller_continued>");
+    expect(last[0]!.text).toContain("Oh no.");
+    expect(last.at(-1)!.text).toBe("and I need to talk to someone");
+    // What was spoken is in the history, right before the new user turn.
+    const before = second!.messages.at(-2)!;
+    expect(before.role).toBe("assistant");
+    c.ws.close();
   });
 
   it("speaks a filler before a slow tool, tracks the reply after it, and ends after the closing line", async () => {

@@ -105,7 +105,9 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
   let log = baseLog;
   let session: PhoneSession | null = null;
   let queue: Promise<unknown> = Promise.resolve();
-  let current: AbortController | null = null;
+  let current: { abort: AbortController; sent: boolean } | null = null;
+  /** The next turn follows one that was cut off after text had already gone out. */
+  let continuedNext = false;
   let endTimer: NodeJS.Timeout | null = null;
   let closed = false;
   const firstTextMs: number[] = [];
@@ -147,7 +149,10 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
   async function runTurn(text: string, receivedAt: number) {
     if (!session || session.ended || closed) return;
     const abort = new AbortController();
-    current = abort;
+    const turn = { abort, sent: false };
+    current = turn;
+    const continued = continuedNext;
+    continuedNext = false;
     let firstAt: number | null = null;
     let firstWasFiller = false;
     let held: string | null = null;
@@ -158,12 +163,14 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
     const sendText = (token: string, last: boolean, extra: Record<string, unknown> = {}) => {
       if (abort.signal.aborted) return;
       if (firstAt === null) firstAt = performance.now();
+      turn.sent = true;
       send({ type: "text", token, last, ...extra });
     };
 
     try {
       const result = await session.handleCallerTurn(text, {
         signal: abort.signal,
+        ...(continued && { continued }),
         onText: (delta) => {
           if (held === null) {
             replyStartedAt = performance.now();
@@ -196,11 +203,11 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
       if (result.failed) log.warn({ reason: result.failed }, "relay: turn failed");
       if (result.ended && !closed) {
         endAfter(replyText, replyStartedAt, result.failed ? "fallback line" : "closing reply");
-      } else if (!result.interrupted && current === abort) {
+      } else if (!result.interrupted && current === turn) {
         armSilence(turnText);
       }
     } finally {
-      if (current === abort) current = null;
+      if (current === turn) current = null;
     }
   }
 
@@ -241,7 +248,11 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
         clearSilence();
         log.info({ promptChars: prompt.voicePrompt.length }, "relay: prompt");
         // The caller spoke again before we answered: drop the unfinished answer.
-        current?.abort();
+        // Nothing sent yet: the next turn simply answers both parts (the engine takes
+        // consecutive caller messages). Text already sent still plays, so the next
+        // turn is flagged `continued` and must not repeat it.
+        if (current && !current.abort.signal.aborted && current.sent) continuedNext = true;
+        current?.abort.abort();
         enqueue(() => runTurn(prompt.voicePrompt, receivedAt), "turn");
         break;
       }
@@ -251,7 +262,7 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
           { durationUntilInterruptMs: interrupt.durationUntilInterruptMs ?? null },
           "relay: interrupt",
         );
-        current?.abort();
+        current?.abort.abort();
         // The caller is talking; if no prompt follows, the clock starts again from now.
         armSilence("");
         const heard = interrupt.utteranceUntilInterrupt ?? "";
@@ -270,7 +281,7 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
     closed = true;
     if (endTimer) clearTimeout(endTimer);
     clearSilence();
-    current?.abort();
+    current?.abort.abort();
     log.info("relay: closed");
     enqueue(async () => {
       try {
