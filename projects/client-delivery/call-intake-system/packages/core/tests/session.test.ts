@@ -201,7 +201,7 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     }
   };
 
-  it("sends tool results in their own message and speaks a follow-up that asks nothing", async () => {
+  it("a follow-up after a question is never spoken", async () => {
     const { callId, callSid } = await newCall();
     const { client, requests } = fakeClient([
       message(
@@ -218,13 +218,73 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     const t1 = await session.handleCallerTurn("I hurt my shoulder.", {
       onText: (d) => spoken.push(d),
     });
-    expect(t1.replies).toEqual([
-      "I'm sorry about that. May I have your full name?",
-      "Thanks, Robin.",
-    ]);
-    expect(spoken.join("")).toContain("Thanks, Robin.");
+    expect(t1.replies).toEqual(["I'm sorry about that. May I have your full name?"]);
+    expect(spoken.join("")).not.toContain("Thanks, Robin.");
     expect(requests).toHaveLength(2);
     noToolResultWithCallerText(session.messages as StreamParams["messages"]);
+    await session.finish();
+  });
+
+  /** First request streams one sentence, then hangs until aborted; later ones reply normally. */
+  function abortableClient(reply: string) {
+    const requests: StreamParams[] = [];
+    const client: ModelClient = {
+      stream(params, options) {
+        requests.push(structuredClone(params));
+        const first = requests.length === 1;
+        const listeners: ((d: string) => void)[] = [];
+        return {
+          on: (_e: "text", l: (d: string) => void) => listeners.push(l),
+          finalMessage: async () => {
+            if (first) {
+              listeners.forEach((l) => l("The office is closed right now. "));
+              await new Promise<void>((resolve) =>
+                options?.signal?.addEventListener("abort", () => resolve()),
+              );
+              throw Object.assign(new Error("aborted"), { name: "AbortError" });
+            }
+            listeners.forEach((l) => l(reply));
+            return message([text(reply)], "end_turn");
+          },
+        };
+      },
+    };
+    return { client, requests };
+  }
+
+  async function abortedFirstTurn(reply: string) {
+    const { callId, callSid } = await newCall();
+    const { client, requests } = abortableClient(reply);
+    const session = new CallSession({ db: db(), callId, callSid, callerNumber: null, client, log });
+    const ctrl = new AbortController();
+    const t1 = session.handleCallerTurn("I need a lawyer", {
+      signal: ctrl.signal,
+      onText: () => setTimeout(() => ctrl.abort(), 0),
+    });
+    expect((await t1).interrupted).toBe(true);
+    return { session, requests };
+  }
+
+  it("aborted turn keeps what was spoken in history", async () => {
+    const { session, requests } = await abortedFirstTurn("Anything else?");
+    const last = session.messages.at(-1)!;
+    expect(last.role).toBe("assistant");
+    expect(JSON.stringify(last)).toContain("The office is closed right now.");
+    await session.handleCallerTurn("and on Monday?");
+    const roles = (requests[1]!.messages as { role: string }[]).map((m) => m.role);
+    expect(roles).toEqual(["user", "assistant", "user"]);
+    await session.finish();
+  });
+
+  it("continued turn carries the note", async () => {
+    const { session, requests } = await abortedFirstTurn("Monday works.");
+    await session.handleCallerTurn("and on Monday?", { continued: true });
+    const blocks = JSON.stringify(requests[1]!.messages.at(-1));
+    expect(blocks).toContain("<caller_continued>");
+    expect(blocks).toContain("The office is closed right now.");
+    // The note is for one turn only.
+    await session.handleCallerTurn("thanks");
+    expect(JSON.stringify(requests.at(-1)!.messages.at(-1))).not.toContain("caller_continued");
     await session.finish();
   });
 

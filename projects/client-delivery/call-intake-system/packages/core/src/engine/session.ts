@@ -7,7 +7,7 @@ import { appendFallbackTask } from "../fallback-file";
 import { firm } from "../firm.config";
 import { greeting } from "../greeting";
 import { normalizeCallerId } from "../phone";
-import { callContext, heardOnlyNote, systemPrompt } from "./prompt";
+import { callContext, continuedNote, heardOnlyNote, systemPrompt } from "./prompt";
 import { containsLine, SentenceGuard, speakPhones, splitHeard } from "./speech";
 import {
   defaultHandlers,
@@ -138,6 +138,8 @@ export interface TurnHooks {
   onBeforeTools?: (tools: string[], spokeText: boolean) => void;
   /** Aborts the model stream; tools already started still finish so history stays well formed. */
   signal?: AbortSignal;
+  /** The caller was still talking when the previous turn was cut off after it had spoken. */
+  continued?: boolean;
 }
 
 /**
@@ -269,6 +271,8 @@ export class CallSession {
   private unsettled: SpokenReply[] = [];
   /** Set by interrupted(); sent as a note at the start of the next user turn. */
   private heardOnly: string | null = null;
+  /** What the last aborted turn had already spoken (for the `continued` note). */
+  private abortedSpoken = "";
   private finished = false;
   /** A booking committed on this call. */
   private booked = false;
@@ -333,6 +337,8 @@ export class CallSession {
       content.push({ type: "text", text: heardOnlyNote(this.heardOnly) });
       this.heardOnly = null;
     }
+    if (hooks.continued) content.push({ type: "text", text: continuedNote(this.abortedSpoken) });
+    this.abortedSpoken = "";
     content.push({ type: "text", text });
     this.messages.push({ role: "user", content });
 
@@ -370,6 +376,15 @@ export class CallSession {
         if (!buffering && spoken.trim()) this.pushReply(spoken.trim(), afterTools);
         if (hooks.signal?.aborted) {
           this.opts.log.info({ callSid: this.opts.callSid }, "engine: response aborted");
+          // What was already spoken never entered the history: append it, so the
+          // model knows what it said. The last message is a user turn here.
+          if (!buffering && spoken.trim()) {
+            this.messages.push({
+              role: "assistant",
+              content: [{ type: "text", text: spoken.trim() }],
+            });
+            this.abortedSpoken = spoken.trim();
+          }
           result.interrupted = true;
           return result;
         }
@@ -391,8 +406,8 @@ export class CallSession {
       speak(guard.flush());
       if (buffering) {
         // A follow-up that asks again would repeat the question already asked.
-        if (spoken.includes("?")) spoken = "";
-        else if (spoken) hooks.onText?.(spoken);
+        // A follow-up that asks nothing is dropped too: it is where stray statements come from.
+        spoken = "";
       }
       hooks.onResponseEnd?.();
 

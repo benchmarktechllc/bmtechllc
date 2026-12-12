@@ -124,3 +124,15 @@ export function heardOnlyNote(heard: string): string {
     "</caller_interrupted>",
   ].join("\n");
 }
+
+/** The note for a turn that follows a cut-off turn: the caller was still finishing their sentence. */
+export function continuedNote(said: string): string {
+  const spoken = said.trim();
+  return [
+    "<caller_continued>",
+    "The caller was still finishing their sentence when you replied, and this is the rest of it.",
+    spoken ? `You already said: "${spoken}"` : "You had not said anything yet.",
+    "Do not repeat it or ask again what you asked. Answer only what is new.",
+    "</caller_continued>",
+  ].join("\n");
+}
