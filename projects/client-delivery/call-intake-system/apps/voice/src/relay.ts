@@ -48,6 +48,8 @@ export interface RelayDeps {
   speechMs?: (text: string) => number;
   /** Caller silence, after our last words have had time to play, that ends the call. */
   silenceMs?: number;
+  /** How long a held token waits for a successor before it is sent (last: false). */
+  holdMs?: number;
   /** Post-call summary, run when the socket closes. */
   summaries?: SummaryJobs;
   /**
@@ -56,6 +58,9 @@ export interface RelayDeps {
    */
   live?: Set<string>;
 }
+
+/** Default wait before a held token is sent without its successor. */
+export const HOLD_MS = 150;
 
 /** Default caller silence before the failure fallback ends the call. */
 export const SILENCE_MS = 20_000;
@@ -99,6 +104,7 @@ export function percentile(values: number[], p: number): number {
 export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: FastifyBaseLogger) {
   const speechMs = deps.speechMs ?? estimateSpeechMs;
   const silenceMs = deps.silenceMs ?? SILENCE_MS;
+  const holdMs = deps.holdMs ?? HOLD_MS;
   let silenceTimer: NodeJS.Timeout | null = null;
   let callSid: string | null = null;
   let callId: string | null = null;
@@ -156,7 +162,14 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
     let firstAt: number | null = null;
     let firstWasFiller = false;
     let held: string | null = null;
+    let holdTimer: NodeJS.Timeout | null = null;
+    const clearHold = () => {
+      if (holdTimer) clearTimeout(holdTimer);
+      holdTimer = null;
+    };
     let replyStartedAt = 0;
+    /** Tokens of the current reply have gone out, so it still needs its `last: true`. */
+    let started = false;
     let replyText = "";
     let turnText = "";
 
@@ -172,19 +185,31 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
         signal: abort.signal,
         ...(continued && { continued }),
         onText: (delta) => {
-          if (held === null) {
+          clearHold();
+          if (!started) {
+            started = true;
             replyStartedAt = performance.now();
             replyText = "";
-          } else {
-            sendText(held, false);
           }
+          if (held !== null) sendText(held, false);
           held = delta;
+          // Twilio needs `last` on the final token, so one is held back. If nothing
+          // follows soon, send it anyway rather than let the caller wait on the next one.
+          holdTimer = setTimeout(() => {
+            holdTimer = null;
+            if (held !== null) sendText(held, false);
+            held = null;
+          }, holdMs);
           replyText += delta;
           turnText += delta;
         },
         onResponseEnd: () => {
+          clearHold();
+          // Nothing held (the last token already went out): close the reply with a blank.
           if (held !== null) sendText(held, true);
+          else if (started) sendText(" ", true);
           held = null;
+          started = false;
         },
         onBeforeTools: (tools, spokeText) => {
           const filler = fillerFor(tools, spokeText);
@@ -207,6 +232,7 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
         armSilence(turnText);
       }
     } finally {
+      clearHold();
       if (current === turn) current = null;
     }
   }

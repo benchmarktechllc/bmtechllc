@@ -6,6 +6,7 @@ import { CallSession, defaultHandlers, type ToolHandlers } from "@intake/core/en
 import { firm } from "@intake/core/firm";
 import { greeting } from "@intake/core/greeting";
 import { fakeModel, text, toolUse, type Step } from "./fake-model";
+import type { SessionFactory } from "../src/relay";
 import { logCapture, memoryStore, sign, testApp } from "./helpers";
 
 type App = Awaited<ReturnType<typeof testApp>>;
@@ -16,8 +17,8 @@ afterEach(async () => {
   app = undefined;
 });
 
-async function start(store = memoryStore()) {
-  app = await testApp(store.store);
+async function start(store = memoryStore(), opts: Parameters<typeof testApp>[1] = {}) {
+  app = await testApp(store.store, opts);
   await app.listen({ port: 0, host: "127.0.0.1" });
   const { port } = app.server.address() as AddressInfo;
   return { host: `127.0.0.1:${port}`, store };
@@ -86,6 +87,104 @@ describe("GET /relay (WebSocket)", () => {
 
     ws.close();
     await expect.poll(() => mem.ended).toEqual(["CA123"]);
+  });
+
+  /** A session whose reply is the given tokens, `gapMs` apart. */
+  const slowReply =
+    (tokens: string[], gapMs: number): SessionFactory =>
+    () => ({
+      ended: false,
+      messages: [],
+      start: async () => {},
+      handleCallerTurn: async (_text, hooks) => {
+        for (const [i, t] of tokens.entries()) {
+          if (i > 0) await new Promise((r) => setTimeout(r, gapMs));
+          hooks.onText?.(t);
+        }
+        hooks.onResponseEnd?.();
+        return {
+          replies: [tokens.join("")],
+          toolCalls: [],
+          requests: [],
+          ended: false,
+          refused: false,
+          interrupted: false,
+          failed: null,
+        };
+      },
+      interrupted: () => {},
+      fail: () => null,
+      finish: async () => {},
+    });
+
+  it("first sentence is sent without waiting for the second", async () => {
+    const { host } = await start(memoryStore(), {
+      openSession: slowReply(["One. ", "Two."], 600),
+      holdMs: 30,
+    });
+    const ws = connect(host, { "x-twilio-signature": sign(`wss://${host}/relay`) });
+    await opened(ws);
+    const inbox = collect(ws);
+    ws.send(JSON.stringify({ type: "setup", callSid: "CA124" }));
+    ws.send(JSON.stringify({ type: "prompt", voicePrompt: "hi", last: true }));
+    // Well before the second token (600 ms): the first is already out, not last.
+    await expect.poll(() => inbox.length, { timeout: 400 }).toBe(1);
+    expect(inbox[0]).toEqual({ type: "text", token: "One. ", last: false });
+    // The second is held, then sent at once when the reply ends, as the last token.
+    await expect.poll(() => inbox.length).toBe(2);
+    expect(inbox[1]).toEqual({ type: "text", token: "Two.", last: true });
+    ws.close();
+  });
+
+  it("closes the reply with a single space and last: true when nothing is held", async () => {
+    const { host } = await start(memoryStore(), {
+      openSession: slowReply(["Only one."], 0),
+      holdMs: 10,
+    });
+    const ws = connect(host, { "x-twilio-signature": sign(`wss://${host}/relay`) });
+    await opened(ws);
+    const inbox = collect(ws);
+    ws.send(JSON.stringify({ type: "setup", callSid: "CA125" }));
+    ws.send(JSON.stringify({ type: "prompt", voicePrompt: "hi", last: true }));
+    await expect.poll(() => inbox.length).toBe(1);
+    // Sent by the hold timer only if the reply outlives it; here it ends first.
+    expect(inbox[0]).toEqual({ type: "text", token: "Only one.", last: true });
+    ws.close();
+  });
+
+  it("sends a held token on the timer, then closes with a blank last token", async () => {
+    const { host } = await start(memoryStore(), {
+      openSession: () => {
+        const s = slowReply(["Held."], 0)({} as never);
+        s.handleCallerTurn = async (_t, hooks) => {
+          hooks.onText?.("Held.");
+          await new Promise((r) => setTimeout(r, 200));
+          hooks.onResponseEnd?.();
+          return {
+            replies: ["Held."],
+            toolCalls: [],
+            requests: [],
+            ended: false,
+            refused: false,
+            interrupted: false,
+            failed: null,
+          };
+        };
+        return s;
+      },
+      holdMs: 30,
+    });
+    const ws = connect(host, { "x-twilio-signature": sign(`wss://${host}/relay`) });
+    await opened(ws);
+    const inbox = collect(ws);
+    ws.send(JSON.stringify({ type: "setup", callSid: "CA126" }));
+    ws.send(JSON.stringify({ type: "prompt", voicePrompt: "hi", last: true }));
+    await expect.poll(() => inbox.length).toBe(2);
+    expect(inbox).toEqual([
+      { type: "text", token: "Held.", last: false },
+      { type: "text", token: " ", last: true },
+    ]);
+    ws.close();
   });
 
   it("stores a blocked caller ID as null", async () => {
@@ -428,7 +527,8 @@ describe("relay with the engine", () => {
     await c.sessions[0]!.flush();
     const before = c.turns.length;
     c.say({ type: "prompt", voicePrompt: callerLines[2], last: true });
-    await expect.poll(() => c.finals().length).toBe(3);
+    // A text-less save_intake gets the "Okay." filler first, then the reply.
+    await expect.poll(() => c.finals().length).toBe(4);
     c.say({ type: "prompt", voicePrompt: callerLines[3], last: true });
     await expect.poll(() => c.inbox.some((m) => m.type === "end")).toBe(true);
     c.ws.close();

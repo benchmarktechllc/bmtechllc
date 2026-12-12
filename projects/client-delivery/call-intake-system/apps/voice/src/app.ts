@@ -35,6 +35,8 @@ export interface AppOptions {
   speechMs?: (text: string) => number;
   /** Caller silence that ends the call with the fallback line (default SILENCE_MS). */
   silenceMs?: number;
+  /** Test hook: how long a held token waits for a successor (default HOLD_MS). */
+  holdMs?: number;
   summaries?: SummaryJobs;
   logger?: FastifyServerOptions["logger"];
 }
@@ -129,6 +131,7 @@ export async function buildApp(opts: AppOptions) {
           openSession: opts.openSession,
           speechMs: opts.speechMs,
           silenceMs: opts.silenceMs,
+          holdMs: opts.holdMs,
           summaries: opts.summaries,
           live,
         },
