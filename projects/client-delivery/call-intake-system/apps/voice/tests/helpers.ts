@@ -71,6 +71,7 @@ export async function testApp(
     speechMs?: (text: string) => number;
     silenceMs?: number;
     holdMs?: number;
+    rescueMs?: number;
     summaries?: SummaryJobs;
     logger?: ReturnType<typeof logCapture>["logger"];
   } = {},
@@ -84,6 +85,7 @@ export async function testApp(
     // Long by default so ordinary tests never hit it.
     silenceMs: opts.silenceMs ?? 60_000,
     holdMs: opts.holdMs,
+    rescueMs: opts.rescueMs,
     summaries: opts.summaries,
     logger: opts.logger,
   });

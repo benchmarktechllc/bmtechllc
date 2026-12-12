@@ -294,6 +294,18 @@ describe.skipIf(!url)("CallSession (fake model, Postgres)", () => {
     await session.finish();
   });
 
+  it("a resumed turn re-answers the last caller line without adding a caller turn", async () => {
+    const { session, requests } = await abortedFirstTurn("Monday works.");
+    const before = session.messages.length;
+    await session.handleCallerTurn("", { resume: true });
+    const last = JSON.stringify(requests.at(-1)!.messages.at(-1));
+    expect(last).toContain("<reply_lost>");
+    // One new user message (the note), then the reply; the caller's words are not repeated or rewritten.
+    expect(session.messages.length).toBe(before + 2);
+    expect(JSON.stringify(session.messages)).not.toContain('"text":""');
+    await session.finish();
+  });
+
   it("buffers the follow-up after a question and drops it if it asks again", async () => {
     const { callId, callSid } = await newCall();
     const { client, requests } = fakeClient([

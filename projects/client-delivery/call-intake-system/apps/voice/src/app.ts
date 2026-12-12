@@ -37,6 +37,7 @@ export interface AppOptions {
   silenceMs?: number;
   /** Test hook: how long a held token waits for a successor (default HOLD_MS). */
   holdMs?: number;
+  rescueMs?: number;
   summaries?: SummaryJobs;
   logger?: FastifyServerOptions["logger"];
 }
@@ -132,6 +133,7 @@ export async function buildApp(opts: AppOptions) {
           speechMs: opts.speechMs,
           silenceMs: opts.silenceMs,
           holdMs: opts.holdMs,
+          rescueMs: opts.rescueMs,
           summaries: opts.summaries,
           live,
         },

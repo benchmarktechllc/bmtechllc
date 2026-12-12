@@ -21,6 +21,8 @@ export interface Step {
   stop: NonNullable<Message["stop_reason"]>;
   /** Stream only this many tokens of the text, then wait until the request is aborted. */
   hangAfterTokens?: number;
+  /** Wait this long (until aborted) before streaming anything, like a slow first token. */
+  delayMs?: number;
 }
 
 function message(step: Step): Message {
@@ -60,6 +62,15 @@ export function fakeModel(script: Step[]) {
         on: (_e: "text", l: (d: string) => void) => listeners.push(l),
         finalMessage: async () => {
           let sent = 0;
+          if (step.delayMs) {
+            await new Promise<void>((resolve) => {
+              const t = setTimeout(resolve, step.delayMs);
+              signal?.addEventListener("abort", () => {
+                clearTimeout(t);
+                resolve();
+              });
+            });
+          }
           for (const block of step.content) {
             if (block.type !== "text") continue;
             for (const tok of tokens(block.text)) {

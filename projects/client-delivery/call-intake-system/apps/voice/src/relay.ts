@@ -50,6 +50,8 @@ export interface RelayDeps {
   silenceMs?: number;
   /** How long a held token waits for a successor before it is sent (last: false). */
   holdMs?: number;
+  /** How long after a stale-looking interrupt cut a fresh reply the relay waits for a prompt before answering again. */
+  rescueMs?: number;
   /** Post-call summary, run when the socket closes. */
   summaries?: SummaryJobs;
   /**
@@ -61,6 +63,15 @@ export interface RelayDeps {
 
 /** Default wait before a held token is sent without its successor. */
 export const HOLD_MS = 150;
+
+/** Default wait for a prompt after an interrupt cut a reply that had only just started. */
+export const RESCUE_MS = 1500;
+
+/**
+ * An interrupt that arrives within this long of a reply's first text, with nothing
+ * heard, most likely belongs to the caller line that reply is already answering.
+ */
+export const FRESH_REPLY_MS = 1000;
 
 /** Default caller silence before the failure fallback ends the call. */
 export const SILENCE_MS = 20_000;
@@ -105,13 +116,22 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
   const speechMs = deps.speechMs ?? estimateSpeechMs;
   const silenceMs = deps.silenceMs ?? SILENCE_MS;
   const holdMs = deps.holdMs ?? HOLD_MS;
+  const rescueMs = deps.rescueMs ?? RESCUE_MS;
   let silenceTimer: NodeJS.Timeout | null = null;
   let callSid: string | null = null;
   let callId: string | null = null;
   let log = baseLog;
   let session: PhoneSession | null = null;
   let queue: Promise<unknown> = Promise.resolve();
-  let current: { abort: AbortController; sent: boolean } | null = null;
+  let current: { abort: AbortController; sent: boolean; firstSentAt: number | null } | null = null;
+  /** Prompts queued or running whose turn hasn't started yet. */
+  let pendingTurns = 0;
+  /** Answers the caller again when a stale interrupt killed the reply and no prompt follows. */
+  let rescueTimer: NodeJS.Timeout | null = null;
+  const clearRescue = () => {
+    if (rescueTimer) clearTimeout(rescueTimer);
+    rescueTimer = null;
+  };
   /** The next turn follows one that was cut off after text had already gone out. */
   let continuedNext = false;
   let endTimer: NodeJS.Timeout | null = null;
@@ -152,10 +172,11 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
     endAfter(line, performance.now(), "fallback line");
   }
 
-  async function runTurn(text: string, receivedAt: number) {
+  async function runTurn(text: string, receivedAt: number, resume = false) {
+    if (!resume) pendingTurns = Math.max(0, pendingTurns - 1);
     if (!session || session.ended || closed) return;
     const abort = new AbortController();
-    const turn = { abort, sent: false };
+    const turn: NonNullable<typeof current> = { abort, sent: false, firstSentAt: null };
     current = turn;
     const continued = continuedNext;
     continuedNext = false;
@@ -177,6 +198,7 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
       if (abort.signal.aborted) return;
       if (firstAt === null) firstAt = performance.now();
       turn.sent = true;
+      turn.firstSentAt ??= performance.now();
       send({ type: "text", token, last, ...extra });
     };
 
@@ -184,6 +206,7 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
       const result = await session.handleCallerTurn(text, {
         signal: abort.signal,
         ...(continued && { continued }),
+        ...(resume && { resume }),
         onText: (delta) => {
           clearHold();
           if (!started) {
@@ -272,6 +295,7 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
         if (prompt.last === false) break;
         const receivedAt = performance.now();
         clearSilence();
+        clearRescue();
         log.info({ promptChars: prompt.voicePrompt.length }, "relay: prompt");
         // The caller spoke again before we answered: drop the unfinished answer.
         // Nothing sent yet: the next turn simply answers both parts (the engine takes
@@ -279,20 +303,46 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
         // turn is flagged `continued` and must not repeat it.
         if (current && !current.abort.signal.aborted && current.sent) continuedNext = true;
         current?.abort.abort();
+        pendingTurns++;
         enqueue(() => runTurn(prompt.voicePrompt, receivedAt), "turn");
         break;
       }
       case "interrupt": {
         const interrupt = msg as Extract<Inbound, { type: "interrupt" }>;
+        const heard = interrupt.utteranceUntilInterrupt ?? "";
         log.info(
           { durationUntilInterruptMs: interrupt.durationUntilInterruptMs ?? null },
           "relay: interrupt",
         );
-        current?.abort.abort();
+        const live = current && !current.abort.signal.aborted ? current : null;
+        // An interrupt is about audio that was playing. If a newer prompt is waiting for
+        // its turn, or the running turn has sent no text, there is nothing of the newer
+        // reply for it to cut: it is about an older reply, which a new turn already supersedes.
+        if (pendingTurns > 0 || (live && !live.sent)) {
+          log.info({ pendingTurns }, "relay: stale interrupt ignored");
+          break;
+        }
+        // Text went out only just now and none was heard: the interrupt most likely
+        // belongs to the line this reply already answers. No new prompt will follow it.
+        const fresh =
+          live !== null &&
+          heard.trim() === "" &&
+          live.firstSentAt !== null &&
+          performance.now() - live.firstSentAt < FRESH_REPLY_MS;
+        live?.abort.abort();
         // The caller is talking; if no prompt follows, the clock starts again from now.
         armSilence("");
-        const heard = interrupt.utteranceUntilInterrupt ?? "";
         enqueue(() => session?.interrupted(heard), "interrupt");
+        if (fresh) {
+          clearRescue();
+          rescueTimer = setTimeout(() => {
+            rescueTimer = null;
+            if (closed || !session || session.ended || pendingTurns > 0 || current) return;
+            log.warn("relay: answering again after a stale interrupt");
+            clearSilence();
+            enqueue(() => runTurn("", performance.now(), true), "rescue turn");
+          }, rescueMs);
+        }
         break;
       }
       case "error":
@@ -305,6 +355,7 @@ export function handleRelay(socket: WebSocket, deps: RelayDeps, baseLog: Fastify
 
   socket.on("close", () => {
     closed = true;
+    clearRescue();
     if (endTimer) clearTimeout(endTimer);
     clearSilence();
     current?.abort.abort();

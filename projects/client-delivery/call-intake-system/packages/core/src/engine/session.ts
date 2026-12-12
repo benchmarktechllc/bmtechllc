@@ -7,7 +7,7 @@ import { appendFallbackTask } from "../fallback-file";
 import { firm } from "../firm.config";
 import { greeting } from "../greeting";
 import { normalizeCallerId } from "../phone";
-import { callContext, continuedNote, heardOnlyNote, systemPrompt } from "./prompt";
+import { callContext, continuedNote, heardOnlyNote, resumeNote, systemPrompt } from "./prompt";
 import { containsLine, SentenceGuard, speakPhones, splitHeard } from "./speech";
 import {
   defaultHandlers,
@@ -155,6 +155,11 @@ export interface TurnHooks {
   signal?: AbortSignal;
   /** The caller was still talking when the previous turn was cut off after it had spoken. */
   continued?: boolean;
+  /**
+   * Answer the caller's last message again: the previous reply was cut off before
+   * the caller could hear any of it, and no new caller line came. Adds no caller turn.
+   */
+  resume?: boolean;
 }
 
 /**
@@ -339,7 +344,7 @@ export class CallSession {
 
     // The caller spoke after our last replies without interrupting: they heard them.
     this.settle("full");
-    this.writeTurn("caller", text);
+    if (!hooks.resume) this.writeTurn("caller", text);
     if (this.pendingFailure) return this.failTurn(result, hooks, this.pendingFailure);
     const content: Anthropic.Beta.BetaTextBlockParam[] = [];
     if (this.messages.length === 0) {
@@ -354,7 +359,7 @@ export class CallSession {
     }
     if (hooks.continued) content.push({ type: "text", text: continuedNote(this.abortedSpoken) });
     this.abortedSpoken = "";
-    content.push({ type: "text", text });
+    content.push({ type: "text", text: hooks.resume ? resumeNote() : text });
     this.messages.push({ role: "user", content });
 
     const maxRequests = this.opts.maxRequestsPerTurn ?? 8;
@@ -787,7 +792,7 @@ export class CallSession {
       content: JSON.stringify({
         ended: false,
         error:
-          "Nothing has been arranged on this call. Check whether the caller asked for a callback or a consultation (at any point, even in passing) and arrange it first with what you have: next open day, anytime unless they gave a window, an attorney unless they asked for staff. Then confirm it aloud. If they really asked for nothing, call end_call again.",
+          "Nothing has been arranged on this call. Check whether the caller asked for a callback or a consultation (at any point, even in passing) and arrange it first with what you have: next open day, anytime only if they gave no window (re-read the whole conversation: a stated morning or afternoon counts, even if it came in a line that was cut off), an attorney unless they asked for staff. Then confirm it aloud. If they really asked for nothing, call end_call again.",
       }),
       isError: true,
     };

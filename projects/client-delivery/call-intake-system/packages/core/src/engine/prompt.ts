@@ -127,6 +127,16 @@ export function heardOnlyNote(heard: string): string {
   ].join("\n");
 }
 
+/** The note for a turn that re-answers the caller's last message: the reply to it was lost. */
+export function resumeNote(): string {
+  return [
+    "<reply_lost>",
+    "Your last reply never reached the caller; they heard none of it and have not spoken since.",
+    "Answer their last message now, as if for the first time. Don't mention this note.",
+    "</reply_lost>",
+  ].join("\n");
+}
+
 /** The note for a turn that follows a cut-off turn: the caller was still finishing their sentence. */
 export function continuedNote(said: string): string {
   const spoken = said.trim();

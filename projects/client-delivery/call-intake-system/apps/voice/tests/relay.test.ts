@@ -211,7 +211,7 @@ describe("relay with the engine", () => {
     }),
   };
 
-  async function call(script: Step[], opts: { silenceMs?: number } = {}) {
+  async function call(script: Step[], opts: { silenceMs?: number; rescueMs?: number } = {}) {
     const model = fakeModel(script);
     const turns: [string, string][] = [];
     const sessions: CallSession[] = [];
@@ -223,6 +223,7 @@ describe("relay with the engine", () => {
       logger: logs.logger,
       speechMs: () => 0,
       silenceMs: opts.silenceMs,
+      rescueMs: opts.rescueMs,
       openSession: ({ callId, callSid, callerNumber, log }) => {
         const session = new CallSession({
           db: {} as Db,
@@ -412,6 +413,106 @@ describe("relay with the engine", () => {
     // What was spoken is in the history, right before the new user turn.
     const before = second!.messages.at(-2)!;
     expect(before.role).toBe("assistant");
+    c.ws.close();
+  });
+
+  // r6 call 4: "Okay." started a slow tool, the rest of the line arrived as a second prompt,
+  // and a Twilio interrupt with nothing heard landed right after the new turn began.
+  it("a late interrupt with nothing heard does not kill the reply to a newer prompt", async () => {
+    const c = await call([
+      { content: [toolUse("get_available_slots", {})], stop: "tool_use" },
+      { content: [text("Which day suits you?")], stop: "end_turn", hangAfterTokens: 0 },
+      {
+        content: [text("Monday morning it is. I've set up that callback.")],
+        stop: "end_turn",
+        delayMs: 300,
+      },
+    ]);
+
+    c.say({ type: "prompt", voicePrompt: "Okay.", last: true });
+    await expect.poll(() => c.requests.length).toBe(2);
+    c.say({
+      type: "prompt",
+      voicePrompt: "I'd like an attorney to call me back the next weekday morning.",
+      last: true,
+    });
+    await expect.poll(() => c.requests.length).toBe(3);
+    c.say({ type: "interrupt", utteranceUntilInterrupt: "", durationUntilInterruptMs: 0 });
+    await expect
+      .poll(() =>
+        c
+          .inbox!.filter((m) => m.type === "text")
+          .map((m) => m.token)
+          .join(""),
+      )
+      .toContain("Monday morning it is.");
+    await expect.poll(() => c.finals().length).toBe(2);
+    expect(c.requests).toHaveLength(3);
+    c.ws.close();
+  });
+
+  it("answers again when a stale interrupt cuts a fresh reply and no prompt follows", async () => {
+    const c = await call(
+      [
+        {
+          content: [
+            text("Oh no. I'm sorry to hear that. Could you tell me your full name, please?"),
+          ],
+          stop: "end_turn",
+          hangAfterTokens: 7,
+        },
+        {
+          content: [text("Sorry about that. Could you tell me your full name?")],
+          stop: "end_turn",
+        },
+      ],
+      { rescueMs: 50 },
+    );
+
+    c.say({ type: "prompt", voicePrompt: "I was in a car accident.", last: true });
+    await expect.poll(() => c.inbox.length).toBe(1);
+    c.say({ type: "interrupt", utteranceUntilInterrupt: "", durationUntilInterruptMs: 0 });
+    await expect.poll(() => c.requests.length).toBe(2);
+    await expect.poll(() => c.finals().length).toBe(1);
+    expect(
+      c.inbox
+        .slice(1)
+        .filter((m) => m.type === "text")
+        .map((m) => m.token)
+        .join(""),
+    ).toBe("Sorry about that. Could you tell me your full name?");
+    // The retry adds no caller line: the last user message carries the lost-reply note only.
+    const last = userBlocks(c.requests[1]!.messages.at(-1)!);
+    expect(last.map((b) => b.text).join("\n")).toContain("<reply_lost>");
+    expect(c.turns.filter(([who]) => who === "caller")).toEqual([
+      ["caller", "I was in a car accident."],
+    ]);
+    c.ws.close();
+  });
+
+  it("a prompt that follows the interrupt cancels the retry", async () => {
+    const c = await call(
+      [
+        {
+          content: [
+            text("Oh no. I'm sorry to hear that. Could you tell me your full name, please?"),
+          ],
+          stop: "end_turn",
+          hangAfterTokens: 7,
+        },
+        { content: [text("Go ahead.")], stop: "end_turn" },
+      ],
+      { rescueMs: 150 },
+    );
+
+    c.say({ type: "prompt", voicePrompt: "I was in a car accident.", last: true });
+    await expect.poll(() => c.inbox.length).toBe(1);
+    c.say({ type: "interrupt", utteranceUntilInterrupt: "", durationUntilInterruptMs: 0 });
+    c.say({ type: "prompt", voicePrompt: "Sorry, wait.", last: true });
+    await expect.poll(() => c.finals().length).toBe(1);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(c.requests).toHaveLength(2);
+    expect(c.finals()).toHaveLength(1);
     c.ws.close();
   });
 
